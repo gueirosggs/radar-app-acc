@@ -1,0 +1,21 @@
+{
+  "name": "radar-app-acc",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Radar APP/ACC — CRCEA-SE. Simulador de treino e avaliação ATCO.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "ref": "python3 tests/ref/rosa_ref.py",
+    "relatorio:a5": "vite-node tests/relatorio_a5.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vite-node": "^6.0.0",
+    "vitest": "^5.1.2"
+  }
+}

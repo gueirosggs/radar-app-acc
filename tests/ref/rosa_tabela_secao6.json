@@ -1,0 +1,10 @@
+{
+  "_fonte": "Módulo de avaliação ATCO, seção 6; gerada por tests/ref/rosa_ref.py (referência oficial). Tolerância ±0,3 NM; gate exato.",
+  "angulos": [10, 15, 20, 30],
+  "cenarios": [
+    {"n": 4, "R": 30, "sep": [7.3, 10.5, 13.4, 17.8], "gate": 4},
+    {"n": 4, "R": 50, "sep": [12.0, 17.4, 22.1, 29.2], "gate": 4},
+    {"n": 8, "R": 30, "sep": [3.9, 5.7, 7.2, 9.6], "gate": 8},
+    {"n": 8, "R": 50, "sep": [6.5, 9.4, 11.9, 15.8], "gate": 8}
+  ]
+}

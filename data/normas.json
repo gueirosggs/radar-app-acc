@@ -1,0 +1,18 @@
+{
+  "_aviso": "Rótulo obrigatório (módulo, seção 0): conferir edição vigente antes de usar qualquer valor.",
+  "normas": [
+    {"id": "ICA_100_18", "titulo": "Habilitação Técnica para ATCO", "orgao": "DECEA", "vigencia": "desde 01/12/2020", "status": "conferir edição vigente"},
+    {"id": "ICA_63_47", "titulo": "SGPO (revogou a CIRCEA 100-72 em 23/12/2025)", "orgao": "DECEA", "status": "conferir edição vigente"},
+    {"id": "ICA_100_37", "titulo": "Serviços de Tráfego Aéreo", "ato": "Portaria DECEA/DNOR1 nº 1.537/2024; 2ª alteração em vigor desde 26/11/2026", "uso": "mínimos de separação radar 5 NM / 3 NM (A5)", "status": "conferir edição vigente"},
+    {"id": "NSCA_10_2", "titulo": "Relatórios exportados", "orgao": "COMAER", "status": "conferir edição vigente"},
+    {"id": "OACI_ANEXO_1", "titulo": "Anexo 1 — Licenças de Pessoal", "orgao": "OACI", "status": "conferir edição vigente"},
+    {"id": "DOC_9868", "titulo": "PANS-TRG", "orgao": "OACI", "status": "conferir edição vigente"},
+    {"id": "DOC_10056", "titulo": "Manual on Air Traffic Controller Competency-based Training and Assessment, Vol. I (2ª ed., 2022)", "orgao": "OACI", "status": "conferir edição vigente"},
+    {"id": "DOC_4444", "titulo": "PANS-ATM", "orgao": "OACI", "item": "8.7.3.4 (mínimos de esteira radar)", "status": "conferir edição vigente"},
+    {"id": "UE_2015_340", "titulo": "Regulamento (UE) 2015/340 (+ emenda CBTA)", "orgao": "UE", "status": "conferir edição vigente"},
+    {"id": "FEAST", "titulo": "First European Air traffic controller Selection Test", "orgao": "EUROCONTROL", "uso": "referência de método do Bloco B"},
+    {"id": "PARASURAMAN_RILEY_1997", "titulo": "Humans and Automation: Use, Misuse, Disuse, Abuse", "tipo": "literatura"},
+    {"id": "ENDSLEY_1988", "titulo": "SAGAT", "tipo": "literatura"},
+    {"id": "HART_STAVELAND_1988", "titulo": "NASA-TLX", "tipo": "literatura"}
+  ]
+}

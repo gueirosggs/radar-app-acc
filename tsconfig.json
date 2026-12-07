@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "Bundler",
+    "strict": true, "noUnusedLocals": true, "noUnusedParameters": true,
+    "resolveJsonModule": true, "skipLibCheck": true, "types": ["node", "vitest/globals"],
+    "lib": ["ES2022", "DOM"]
+  },
+  "include": ["core", "data", "view2d", "view3d", "ui", "tests", "main.ts"]
+}

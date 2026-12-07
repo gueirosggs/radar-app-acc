@@ -1,0 +1,16 @@
+4 anv 30 NM proa1 +10°: sep min 7.3 NM | gate 4/4
+4 anv 30 NM proa1 +15°: sep min 10.5 NM | gate 4/4
+4 anv 30 NM proa1 +20°: sep min 13.4 NM | gate 4/4
+4 anv 30 NM proa1 +30°: sep min 17.8 NM | gate 4/4
+4 anv 50 NM proa1 +10°: sep min 12.0 NM | gate 4/4
+4 anv 50 NM proa1 +15°: sep min 17.4 NM | gate 4/4
+4 anv 50 NM proa1 +20°: sep min 22.1 NM | gate 4/4
+4 anv 50 NM proa1 +30°: sep min 29.2 NM | gate 4/4
+8 anv 30 NM proa1 +10°: sep min 3.9 NM | gate 8/8
+8 anv 30 NM proa1 +15°: sep min 5.7 NM | gate 8/8
+8 anv 30 NM proa1 +20°: sep min 7.2 NM | gate 8/8
+8 anv 30 NM proa1 +30°: sep min 9.6 NM | gate 8/8
+8 anv 50 NM proa1 +10°: sep min 6.5 NM | gate 8/8
+8 anv 50 NM proa1 +15°: sep min 9.4 NM | gate 8/8
+8 anv 50 NM proa1 +20°: sep min 11.9 NM | gate 8/8
+8 anv 50 NM proa1 +30°: sep min 15.8 NM | gate 8/8
