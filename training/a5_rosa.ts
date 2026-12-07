@@ -19,9 +19,10 @@
  * - Razão de curva padrão 3°/s: curva padrão (taxa 1), parâmetro configurável do módulo.
  *
  * Este arquivo só simula e mede. A avaliação (sucesso, classificação) fica em assessment/a5_avaliacao.ts.
- * Pendência F1: passar a cinemática para core/sim.ts (motor único do radar) mantendo o aceite.
+ * Cinemática: core/sim.ts (motor único do radar), mesma ordem de operações da referência.
  */
-import { difAngular, distancia, norm360, rad, rumo } from '../core/geo';
+import { distancia, norm360, rad, rumo } from '../core/geo';
+import { novaAeronave, passoHorizontal, type Aeronave } from '../core/sim';
 
 /** Instrução ATC do exercício. */
 export type Instrucao =
@@ -51,11 +52,11 @@ export const CONFIG_A5_PADRAO: Omit<ConfigA5, 'n' | 'distanciaNm'> = {
   velocidadeKt: 250, razaoCurvaGrausS: 3, passoS: 1, meiaLarguraGateNm: 5, minimoSeparacaoNm: 5, nivelFL: 150,
 };
 
-export interface AeronaveA5 {
-  id: string; radial: number;
-  x: number; y: number; proa: number; proaAlvo: number;
+/** Aeronave do motor (core/sim.ts) + dados do exercício. */
+export interface AeronaveA5 extends Aeronave {
+  radial: number;
   cursoInicial: number; gx: number; gy: number;
-  voadaNm: number; instrucoesRecebidas: number;
+  instrucoesRecebidas: number;
   pendentes: InstrucaoProgramada[];
   gate: boolean | null;          // null = ainda não cruzou a linha do gate
   tempoGateS: number | null;
@@ -80,11 +81,11 @@ export function criarAeronaves(cfg: ConfigA5): AeronaveA5[] {
     const radial = (i * 360) / cfg.n;
     const x = R * Math.sin(rad(radial)), y = R * Math.cos(rad(radial));
     const curso = norm360(radial + 180);
-    return {
-      id: cfg.n === 8 ? ROTULOS8[i] : ROTULOS8[i * 2], radial, x, y, proa: curso, proaAlvo: curso,
-      cursoInicial: curso, gx: -x, gy: -y, voadaNm: 0, instrucoesRecebidas: 0,
-      pendentes: [], gate: null, tempoGateS: null,
-    };
+    const base = novaAeronave({
+      id: cfg.n === 8 ? ROTULOS8[i] : ROTULOS8[i * 2], x, y, proa: curso, gsKt: cfg.velocidadeKt,
+      altFt: cfg.nivelFL * 100, razaoCurvaGrausS: cfg.razaoCurvaGrausS,
+    });
+    return { ...base, radial, cursoInicial: curso, gx: -x, gy: -y, instrucoesRecebidas: 0, pendentes: [], gate: null, tempoGateS: null };
   });
 }
 
@@ -117,7 +118,6 @@ export function simularA5(cfg: ConfigA5, plano: (a: AeronaveA5) => InstrucaoProg
   }
 
   const dtH = cfg.passoS / 3600;                       // passo em horas
-  const passoCurva = cfg.razaoCurvaGrausS * cfg.passoS; // graus por passo
   const limiteH = (3 * cfg.distanciaNm) / cfg.velocidadeKt; // mesmo limite da referência
   let tH = 0, passos = 0;
   let sepMin = Infinity, tSep = 0, par: [string, string] = ['', ''];
@@ -125,13 +125,8 @@ export function simularA5(cfg: ConfigA5, plano: (a: AeronaveA5) => InstrucaoProg
   while (tH < limiteH && ac.some(a => a.gate === null)) {
     passos++;
     for (const a of ac) {
-      // 1) curva limitada pela razão de curva
-      const d = difAngular(a.proa, a.proaAlvo);
-      a.proa = norm360(a.proa + Math.max(-passoCurva, Math.min(passoCurva, d)));
-      // 2) avanço
-      a.x += cfg.velocidadeKt * dtH * Math.sin(rad(a.proa));
-      a.y += cfg.velocidadeKt * dtH * Math.cos(rad(a.proa));
-      a.voadaNm += cfg.velocidadeKt * dtH;
+      // 1) curva e 2) avanço: cinemática do motor único (core/sim.ts)
+      passoHorizontal(a, cfg.passoS);
       // 3) gatilhos por distância voada
       const prontos = a.pendentes.filter(p => p.gatilho.tipo === 'distancia_voada' && a.voadaNm >= p.gatilho.nm);
       for (const p of prontos) aplicar(a, p.instrucao);

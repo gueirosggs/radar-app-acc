@@ -26,3 +26,7 @@ As pistas de SBGR já são publicadas como 10/28. A numeração 09/27 ficou desa
 Duas paralelas com eixos a 1.800 m (THR 29L e 29R deslocadas 150 m para RESA). O treino usa a configuração
 de **uma pista**, preparado para **duas**: `airports.json` traz as duas; a escolha das pistas em uso fica na
 configuração do exercício.
+
+## Escopo (07/12/2026)
+Posições: APP-SP, APP-RJ, ACC-CW, ACC-BS e as TWRs da área (simuladores de torre existentes). SBBR fica no
+arquivo só como referência do ATM 015; não entra nos cenários. Exercício integrado APP + ACC + TWR: IN-01 (futuro).

@@ -1,0 +1,2 @@
+n=150 aeronaves | tick do núcleo: mediana 2.140 ms, p95 3.678 ms, máx 3.958 ms | orçamento 60 fps: 16,7 ms
+n=300 aeronaves | tick do núcleo: mediana 8.219 ms, p95 8.621 ms, máx 10.072 ms | orçamento 60 fps: 16,7 ms

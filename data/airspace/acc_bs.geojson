@@ -1,0 +1,45 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "ACC-BS (parte)",
+    "orgao": "ACC-BS",
+    "piso_ft": 0,
+    "teto_ft": 60000,
+    "fonte": "ILUSTRATIVO — Fase 1 (gerado por tools/gerar_espaco_ilustrativo.py); substituir por AIP ENR 2.1",
+    "vigencia": "n/a (ilustrativo)",
+    "prioridade": 10,
+    "ilustrativo": true
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -49.5,
+       -22.5
+      ],
+      [
+       -40.5,
+       -22.5
+      ],
+      [
+       -40.5,
+       -19.0
+      ],
+      [
+       -49.5,
+       -19.0
+      ],
+      [
+       -49.5,
+       -22.5
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

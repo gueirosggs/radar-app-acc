@@ -1,0 +1,12 @@
+{
+  "_fonte": "Prompt principal (núcleo e regras): o corredor da ponte aérea pertence ao ACC-CW; fases de delegação com datas a informar.",
+  "_premissa": "Na fase com dois APPs, cada aeronave fica com o APP mais próximo. Confirmar com a OPG.",
+  "volume": "Corredor SP-RJ",
+  "titular": "ACC-CW",
+  "fases": [
+    {"fase": "1", "descricao": "Delegado a APP-SP e APP-RJ", "inicio": null, "fim": null, "delegado": ["APP-SP", "APP-RJ"]},
+    {"fase": "2", "descricao": "Delegado ao APP-SP", "inicio": null, "fim": null, "delegado": ["APP-SP"]},
+    {"fase": "3", "descricao": "Delegado ao APP-RJ (vigente)", "inicio": null, "fim": null, "delegado": ["APP-RJ"]}
+  ],
+  "fase_vigente": "3"
+}

@@ -675,6 +675,36 @@
    ],
    "justificativa": "O Refresher Training da FAA serve para manter e atualizar o que o controlador já sabe; na UE, o refresher é parte do continuation training.",
    "estado": "planejado"
+  },
+  {
+   "id": "IN-01",
+   "nome": "Exercício integrado APP + ACC + TWR",
+   "finalidades": [
+    "formar",
+    "reciclar"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": null,
+   "descricao": "Mesmo tráfego atravessando ACC-CW/ACC-BS, APP-SP/APP-RJ e as TWRs da área, cada posição com um aluno; transferências e coordenações reais entre o radar e os simuladores de torre existentes.",
+   "metricas": [
+    "transferências corretas",
+    "coordenações no prazo",
+    "perdas de separação na interface entre órgãos",
+    "atraso total"
+   ],
+   "competencias": [
+    "coordenacao",
+    "trabalho_equipe",
+    "comunicacao",
+    "gestao_trafego_capacidade"
+   ],
+   "progressao": "2 posições (APP + TWR) → cadeia completa ACC → APP → TWR",
+   "fontes": [
+    "FAA_JO_3120_4S",
+    "ZAGREB_BEST"
+   ],
+   "justificativa": "A FAA treina Radar e Radar Associate em simulação simultânea; o integrado estende isso à interface entre órgãos. Depende da F5 (transferência para a TWR).",
+   "estado": "planejado"
   }
  ]
 }

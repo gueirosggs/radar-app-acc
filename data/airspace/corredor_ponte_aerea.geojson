@@ -1,0 +1,46 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "Corredor SP-RJ",
+    "orgao": "ACC-CW",
+    "piso_ft": 6000,
+    "teto_ft": 19500,
+    "fonte": "ILUSTRATIVO — Fase 1 (gerado por tools/gerar_espaco_ilustrativo.py); substituir por AIP ENR 2.1",
+    "vigencia": "n/a (ilustrativo)",
+    "prioridade": 40,
+    "ilustrativo": true,
+    "delegavel": true
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -45.95,
+       -23.45
+      ],
+      [
+       -43.85,
+       -23.45
+      ],
+      [
+       -43.85,
+       -22.95
+      ],
+      [
+       -45.95,
+       -22.95
+      ],
+      [
+       -45.95,
+       -23.45
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

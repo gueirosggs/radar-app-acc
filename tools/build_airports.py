@@ -129,7 +129,7 @@ for icao, nome, alat, alon, elev, amdt, fir, rwys in BRUTO:
     saida.append(dict(icao=icao, nome=nome, arp=dict(lat=dms(alat), lon=dms(alon)), elev_ft=elev, rotaer=amdt, fir_orgao=fir,
                       cabeceiras=list(cab.values()), paralelas=paralelas))
 
-doc = dict(_fonte='AISWEB/DECEA, ROTAER e distâncias declaradas, consulta 07/12/2026 (página atualizada em 03/12/2026). Uso Ostensivo.',
+doc = dict(_escopo='Escopo atual: APP-SP, APP-RJ, ACC-CW, ACC-BS e TWRs da área do CRCEA-SE. SBBR mantido só como referência do curso ATM 015 (FIR SBBS/CINDACTA 1), fora da área.', _fonte='AISWEB/DECEA, ROTAER e distâncias declaradas, consulta 07/12/2026 (página atualizada em 03/12/2026). Uso Ostensivo.',
            _aviso='Conferir edição vigente (AIRAC). Coordenadas WGS-84. Rumos verdadeiros e distâncias são derivados (Vincenty).',
            _regra_paralelas='ICAO Doc 4444: para esteira, paralelas com afastamento < 760 m tratadas como pista única (conferir edição vigente).',
            avisos=avisos, aerodromos=saida)
