@@ -1,0 +1,225 @@
+/**
+ * Tela 2D estilo STARS em Canvas 2D (prompt principal, REQUISITOS — 2D).
+ * Lê só o estado da Simulacao (fonte única com o 3D); não altera o motor, exceto pela seleção.
+ *
+ * Camadas: fundo (costa, volumes, pistas, anéis) em canvas fora da tela, redesenhado só quando a vista
+ * muda; por quadro: rastros, alvos, linhas de projeção, etiquetas, anel de seleção, régua.
+ * Interação: roda = zoom no cursor; arrastar = pan; clique = seleciona; Shift+arrastar ou botão direito = régua.
+ */
+import { type Simulacao, type Trafego, VOLUMES, AERODROMOS, PISTAS_EM_USO, cabeceira, naFinal } from '../core/cenario';
+import { PROJ_CRCEA_SE, paraNM } from '../core/projection';
+import { linhasEtiqueta } from '../core/etiqueta';
+import { rumo as rumoNM, norm360 } from '../core/geo';
+import coastRaw from '../data/coast.geojson?raw';
+import type { Tema } from './temas';
+
+export interface OpcoesTela {
+  tema: Tema;
+  console: string | null;      // APP-SP | APP-RJ | ACC-CW | ACC-BS | null (todas em destaque)
+  estendida: boolean;
+  projecaoMin: number;         // comprimento da linha de projeção (min de voo)
+  aneisNm: number;             // espaçamento dos anéis de distância
+  centroAneis: string;         // ICAO do centro dos anéis
+}
+
+const COSTA = (JSON.parse(coastRaw).features[0].geometry.coordinates as number[][]).map(([lon, lat]) => paraNM(PROJ_CRCEA_SE, lat, lon));
+
+export class Tela2D {
+  readonly cv: HTMLCanvasElement;
+  private ctx: CanvasRenderingContext2D;
+  private fundo = document.createElement('canvas');
+  private fundoSujo = true;
+  // vista: centro em NM e escala px/NM
+  cx = -20; cy = -10; esc = 2.6;
+  dpr = 1; W = 0; H = 0;
+  selecionada: string | null = null;
+  private regua: { x0: number; y0: number; x1: number; y1: number } | null = null;
+  onSelecionar: (id: string | null) => void = () => {};
+
+  constructor(cv: HTMLCanvasElement, public sim: Simulacao, public op: OpcoesTela) {
+    this.cv = cv; this.ctx = cv.getContext('2d')!;
+    new ResizeObserver(() => this.redimensionar()).observe(cv);
+    this.redimensionar(); this.eventos();
+  }
+
+  invalidarFundo() { this.fundoSujo = true; }
+
+  // ---------- coordenadas ----------
+  sx = (x: number) => this.W / 2 + (x - this.cx) * this.esc;
+  sy = (y: number) => this.H / 2 - (y - this.cy) * this.esc;
+  mx = (px: number) => this.cx + (px - this.W / 2) / this.esc;
+  my = (py: number) => this.cy - (py - this.H / 2) / this.esc;
+
+  private redimensionar() {
+    const r = this.cv.getBoundingClientRect();
+    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.W = Math.max(1, r.width); this.H = Math.max(1, r.height);
+    for (const c of [this.cv, this.fundo]) { c.width = Math.round(this.W * this.dpr); c.height = Math.round(this.H * this.dpr); }
+    this.fundoSujo = true;
+  }
+
+  // ---------- interação ----------
+  private eventos() {
+    const cv = this.cv;
+    let arr: { px: number; py: number; cx: number; cy: number; moveu: boolean; regua: boolean } | null = null;
+    const pos = (e: PointerEvent | WheelEvent | MouseEvent) => { const r = cv.getBoundingClientRect(); return { px: e.clientX - r.left, py: e.clientY - r.top }; };
+    cv.addEventListener('contextmenu', e => e.preventDefault());
+    cv.addEventListener('wheel', e => {
+      e.preventDefault();
+      const { px, py } = pos(e), x = this.mx(px), y = this.my(py);
+      this.esc = Math.min(40, Math.max(0.6, this.esc * Math.exp(-e.deltaY * 0.0015)));
+      this.cx = x - (px - this.W / 2) / this.esc; this.cy = y + (py - this.H / 2) / this.esc;
+      this.fundoSujo = true;
+    }, { passive: false });
+    cv.addEventListener('pointerdown', e => {
+      const { px, py } = pos(e); cv.setPointerCapture(e.pointerId);
+      const regua = e.shiftKey || e.button === 2;
+      arr = { px, py, cx: this.cx, cy: this.cy, moveu: false, regua };
+      if (regua) this.regua = { x0: this.mx(px), y0: this.my(py), x1: this.mx(px), y1: this.my(py) };
+    });
+    cv.addEventListener('pointermove', e => {
+      if (!arr) return;
+      const { px, py } = pos(e);
+      if (Math.hypot(px - arr.px, py - arr.py) > 4) arr.moveu = true;
+      if (arr.regua && this.regua) { this.regua.x1 = this.mx(px); this.regua.y1 = this.my(py); return; }
+      if (arr.moveu) { this.cx = arr.cx - (px - arr.px) / this.esc; this.cy = arr.cy + (py - arr.py) / this.esc; this.fundoSujo = true; }
+    });
+    cv.addEventListener('pointerup', e => {
+      if (!arr) return;
+      const { px, py } = pos(e);
+      if (!arr.moveu && !arr.regua) { this.selecionar(this.maisProxima(px, py)); }
+      if (arr.regua && !arr.moveu) this.regua = null;   // clique simples com Shift apaga a régua
+      arr = null;
+    });
+    // teclado: Esc limpa seleção e régua; +/- zoom
+    cv.tabIndex = 0;
+    cv.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { this.selecionar(null); this.regua = null; }
+      if (e.key === '+' || e.key === '=') { this.esc = Math.min(40, this.esc * 1.25); this.fundoSujo = true; }
+      if (e.key === '-') { this.esc = Math.max(0.6, this.esc / 1.25); this.fundoSujo = true; }
+    });
+  }
+
+  selecionar(id: string | null) { this.selecionada = id; this.onSelecionar(id); }
+
+  private maisProxima(px: number, py: number): string | null {
+    let melhor: string | null = null, dm = 14;
+    for (const tr of this.sim.trafegos) {
+      const p = this.sim.plotes.get(tr.a.id)?.at(-1); if (!p) continue;
+      const d = Math.hypot(this.sx(p.x) - px, this.sy(p.y) - py);
+      if (d < dm) { dm = d; melhor = tr.a.id; }
+    }
+    return melhor;
+  }
+
+  centrarEm(icao: string) { const a = AERODROMOS.find(x => x.icao === icao); if (!a) return; const p = paraNM(PROJ_CRCEA_SE, a.arp.lat, a.arp.lon); this.cx = p.x; this.cy = p.y; this.fundoSujo = true; }
+
+  // ---------- fundo ----------
+  private desenharFundo() {
+    const c = this.fundo.getContext('2d')!, t = this.op.tema;
+    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    c.fillStyle = t.fundo; c.fillRect(0, 0, this.W, this.H);
+    // anéis de distância
+    const ca = AERODROMOS.find(a => a.icao === this.op.centroAneis);
+    if (ca && this.op.aneisNm > 0) {
+      const p = paraNM(PROJ_CRCEA_SE, ca.arp.lat, ca.arp.lon);
+      c.strokeStyle = t.aneis; c.lineWidth = 1; c.fillStyle = t.mapa; c.font = '11px ui-monospace,Menlo,Consolas,monospace';
+      for (let r = this.op.aneisNm; r <= 300; r += this.op.aneisNm) {
+        c.beginPath(); c.arc(this.sx(p.x), this.sy(p.y), r * this.esc, 0, Math.PI * 2); c.stroke();
+        if (r * this.esc > 30) c.fillText(String(r), this.sx(p.x) + 3, this.sy(p.y) - r * this.esc - 3);
+      }
+    }
+    // costa
+    c.strokeStyle = t.costa; c.lineWidth = 1.2; c.beginPath();
+    COSTA.forEach((p, i) => (i ? c.lineTo(this.sx(p.x), this.sy(p.y)) : c.moveTo(this.sx(p.x), this.sy(p.y)))); c.stroke();
+    // volumes (tracejados: ilustrativos)
+    c.lineWidth = 1.4;
+    for (const v of VOLUMES) {
+      c.strokeStyle = t.volume[v.props.orgao] ?? t.mapa; c.setLineDash(v.props.ilustrativo ? [6, 5] : []);
+      for (const anel of v.aneis) { c.beginPath(); anel.forEach((p, i) => (i ? c.lineTo(this.sx(p.x), this.sy(p.y)) : c.moveTo(this.sx(p.x), this.sy(p.y)))); c.closePath(); c.stroke(); }
+      const a = v.aneis[0], mxp = a.reduce((s, p) => s + p.x, 0) / a.length, myp = Math.max(...a.map(p => p.y));
+      if (v.props.orgao.startsWith('APP') || v.props.delegavel) {
+        c.fillStyle = t.volume[v.props.orgao] ?? t.mapa; c.font = '12px system-ui,sans-serif';
+        c.fillText(`${v.props.nome} ${Math.round(v.props.piso_ft / 100).toString().padStart(3, '0')}–${Math.round(v.props.teto_ft / 100)}`, this.sx(mxp) - 40, this.sy(myp) + 16);
+      }
+    }
+    c.setLineDash([]);
+    // pistas e eixo estendido das pistas em uso (marcas a cada 5 NM até 15 NM)
+    c.font = '11px system-ui,sans-serif';
+    for (const a of AERODROMOS) {
+      if (a.icao === 'SBBR') continue;   // referência ATM 015, fora da área
+      const cab = a.cabeceiras;
+      c.strokeStyle = t.mapa; c.lineWidth = 2;
+      for (let i = 0; i + 1 < cab.length; i += 2) {
+        const p = paraNM(PROJ_CRCEA_SE, cab[i].lat, cab[i].lon), q = paraNM(PROJ_CRCEA_SE, cab[i + 1].lat, cab[i + 1].lon);
+        c.beginPath(); c.moveTo(this.sx(p.x), this.sy(p.y)); c.lineTo(this.sx(q.x), this.sy(q.y)); c.stroke();
+      }
+      const arp = paraNM(PROJ_CRCEA_SE, a.arp.lat, a.arp.lon);
+      c.fillStyle = t.mapa; c.fillText(a.icao, this.sx(arp.x) + 6, this.sy(arp.y) + 14);
+      const rwy = PISTAS_EM_USO[a.icao];
+      if (rwy) {
+        const th = cabeceira(a.icao, rwy), f = naFinal(th, 15);
+        c.lineWidth = 1; c.setLineDash([2, 4]);
+        c.beginPath(); c.moveTo(this.sx(th.x), this.sy(th.y)); c.lineTo(this.sx(f.x), this.sy(f.y)); c.stroke(); c.setLineDash([]);
+        for (const d of [5, 10, 15]) { const m = naFinal(th, d); c.fillRect(this.sx(m.x) - 1.5, this.sy(m.y) - 1.5, 3, 3); }
+      }
+    }
+    // aviso permanente (prompt principal: polígonos ilustrativos marcados na interface)
+    c.fillStyle = t.mapa; c.font = '12px system-ui,sans-serif';
+    c.fillText('ESPAÇO AÉREO E COSTA ILUSTRATIVOS · TRÁFEGO FICTÍCIO · NÃO USAR PARA OPERAÇÃO', 12, this.H - 12);
+    this.fundoSujo = false;
+  }
+
+  // ---------- quadro ----------
+  desenhar() {
+    if (this.fundoSujo) this.desenharFundo();
+    const c = this.ctx, t = this.op.tema;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.fundo, 0, 0);
+    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    const emPerda = new Set<string>(), emPrevisto = new Set<string>();
+    for (const al of this.sim.alertasSTCA) for (const id of [al.a, al.b]) (al.nivel === 'perda' ? emPerda : emPrevisto).add(id);
+    for (const al of this.sim.alertasEsteira) emPrevisto.add(al.seguidor);
+    const fonte = '12px ui-monospace,Menlo,Consolas,monospace';
+    c.font = fonte; c.textBaseline = 'top';
+    // esmaecidas primeiro, destaque por cima
+    const ordem = [...this.sim.trafegos].sort((u, v) => Number(this.destaque(u)) - Number(this.destaque(v)));
+    for (const tr of ordem) {
+      const h = this.sim.plotes.get(tr.a.id); if (!h?.length) continue;
+      const p = h[h.length - 1], X = this.sx(p.x), Y = this.sy(p.y);
+      if (X < -80 || Y < -60 || X > this.W + 80 || Y > this.H + 60) continue;
+      const dest = this.destaque(tr);
+      const cor = emPerda.has(tr.a.id) ? t.alerta : emPrevisto.has(tr.a.id) ? t.previsto : dest ? t.rotulo : t.esmaecido;
+      c.fillStyle = cor; c.strokeStyle = cor;
+      // rastro: 5 plotes anteriores, cada vez menores
+      for (let k = 0; k < h.length - 1; k++) { const r = 1 + k * 0.35; c.globalAlpha = 0.35 + 0.1 * k; c.fillRect(this.sx(h[k].x) - r, this.sy(h[k].y) - r, 2 * r, 2 * r); }
+      c.globalAlpha = 1;
+      // alvo
+      c.lineWidth = dest ? 1.6 : 1;
+      c.beginPath(); c.arc(X, Y, dest ? 4 : 3, 0, Math.PI * 2); dest ? c.fill() : c.stroke();
+      // linha de projeção: GS × tempo, na proa
+      const L = p.gsKt / 60 * this.op.projecaoMin * this.esc, rp = p.proa * Math.PI / 180;
+      c.beginPath(); c.moveTo(X, Y); c.lineTo(X + L * Math.sin(rp), Y - L * Math.cos(rp)); c.stroke();
+      // etiqueta com linha-guia
+      const lin = linhasEtiqueta({ indicativo: tr.a.id, altFt: p.altFt, gsKt: p.gsKt, vsFpm: p.vsFpm, cfl: tr.a.cfl, tipo: tr.a.tipo, esteira: tr.a.esteira }, this.op.estendida);
+      const ex = X + 16, ey = Y - 16 - lin.length * 13;
+      c.beginPath(); c.moveTo(X + 4, Y - 4); c.lineTo(ex - 2, ey + lin.length * 13); c.lineWidth = 1; c.stroke();
+      if (emPerda.has(tr.a.id)) lin[0] = `CA ${lin[0]}`;
+      lin.forEach((s, i) => c.fillText(s, ex, ey + i * 13));
+      if (tr.a.id === this.selecionada) { c.strokeStyle = t.selecao; c.lineWidth = 2; c.beginPath(); c.arc(X, Y, 11, 0, Math.PI * 2); c.stroke(); }
+    }
+    // régua de distância e rumo (verdadeiro)
+    if (this.regua) {
+      const r = this.regua, d = Math.hypot(r.x1 - r.x0, r.y1 - r.y0), b = norm360(rumoNM(r.x0, r.y0, r.x1, r.y1));
+      c.strokeStyle = t.regua; c.fillStyle = t.regua; c.lineWidth = 1.5; c.setLineDash([8, 4]);
+      c.beginPath(); c.moveTo(this.sx(r.x0), this.sy(r.y0)); c.lineTo(this.sx(r.x1), this.sy(r.y1)); c.stroke(); c.setLineDash([]);
+      c.font = '13px ui-monospace,Menlo,Consolas,monospace';
+      c.fillText(`${d.toFixed(1).replace('.', ',')} NM  ${String(Math.round(b) % 360).padStart(3, '0')}°V`, this.sx(r.x1) + 8, this.sy(r.y1) + 6);
+    }
+    c.textBaseline = 'alphabetic';
+  }
+
+  destaque(tr: Trafego) { return !this.op.console || tr.dono === this.op.console; }
+
+  /** Régua programática (testes e réplica). */
+  definirRegua(x0: number, y0: number, x1: number, y1: number) { this.regua = { x0, y0, x1, y1 }; }
+}

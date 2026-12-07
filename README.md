@@ -9,9 +9,11 @@ Idealização, concepção operacional, requisitos e validação crítica: Gilma
 ## Estrutura
 | Pasta | Conteúdo |
 |---|---|
-| `core/` | motor único do radar, sem dependência de desenho (hoje `geo.ts`; F1: sim, airspace, alerts, events, projection) |
+| `core/` | motor único do radar, sem dependência de desenho: geo, projection, sim, airspace, alerts, events, etiqueta, cenario |
 | `data/` | `normas.json` (fontes, rótulo "conferir edição vigente"), espaço aéreo e aeródromos |
-| `view2d/`, `view3d/`, `ui/` | tela STARS, cena 3D, painel (F1–F3 do prompt principal) |
+| `view2d/` | tela 2D estilo STARS em Canvas 2D (`docs/view2d.md`) |
+| `ui/` | painel: posição, tema/contraste, instruções, alertas, linha do tempo |
+| `view3d/` | cena 3D (F2, pendente) |
 | `training/` | anexo: exercícios sobre o mesmo motor (`a5_rosa.ts`, catálogo de 24 tipos) |
 | `assessment/` | anexo: avaliação e painel de desempenho (`a5_avaliacao.ts`) |
 | `tests/` | testes Vitest; `tests/ref/` guarda a referência oficial e as medições |
@@ -29,7 +31,9 @@ Requisitos: Node 22+, Python 3 (só para a referência).
 npm install
 npm test        # testes de aceite
 npm run dev     # servidor Vite
-npm run build   # checagem de tipos + build
+npm run build   # checagem de tipos + build (dist/)
+npm run bench:fps -- 150 15   # fps da tela 2D (indicativo; usa o Playwright do ambiente)
+npm run bench:core -- 150     # tick do núcleo
 ```
 
 ## Estado (07/12/2026)
@@ -37,4 +41,5 @@ npm run build   # checagem de tipos + build
 - Catálogo de 24 tipos de exercício (formar, perfil, reciclar): `docs/catalogo_exercicios.md`.
 - Aeródromos (9, inclusive SBBR do curso ATM 015) da AISWEB com verificação geométrica: `docs/aerodromos.md`.
 - F1 núcleo pronto (sim, airspace, alerts, events, projection; 44 testes): `docs/nucleo.md`.
-- Pendente: F1 tela 2D (STARS), núcleo de dados do anexo, A1–A4.
+- F1 tela 2D pronta (etiqueta, rastro, projeção, varredura, zoom/pan, anéis, régua, seleção, filtro por console, temas com contraste, tráfego fictício, instruções, linha do tempo); 61 fps com 150 aeronaves (indicativo): `docs/view2d.md`. **F1 fechada.**
+- Pendente: F2 (3D), núcleo de dados do anexo, A1–A4.

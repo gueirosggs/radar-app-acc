@@ -1,6 +1,77 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Radar APP/ACC — CRCEA-SE</title></head>
-<body><div id="app"></div><script type="module" src="/main.ts"></script></body>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Radar APP e ACC 2D/3D</title>
+<style>
+/* VOICE: console de controle — sóbrio, técnico, sem enfeite.
+   IDEA: a própria tela radar; o painel é a bancada ao lado do escopo.
+   PICTURE: o escopo 2D ocupa a maior parte; tudo o mais é controle e evidência (alertas, linha do tempo).
+   COLOUR and TYPE: escopo segue o tema escolhido; painel grafite #15181b com texto #e6e9ec; dados em monoespaçada.
+   LAYOUT: escopo à esquerda, painel 340 px à direita; abaixo de 900 px empilha (escopo 70vh, painel abaixo). */
+:root{color-scheme:dark;--bg:#0d0f11;--pn:#15181b;--ln:#2a2f35;--ink:#e6e9ec;--mut:#9aa3ab;--ac:#ff8c00;--ok:#5fd38d;--wa:#ffd60a;--er:#ff5a4f}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto minmax(0,1fr);height:100vh}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;padding:8px 14px;border-bottom:1px solid var(--ln);background:var(--pn)}
+header h1{font-size:16px;margin:0;font-weight:650}
+header p{margin:0;color:var(--mut);font-size:12.5px}
+#radar{width:100%;height:100%;display:block;cursor:crosshair;outline:none;touch-action:none}
+.escopo{position:relative;min-height:0}
+#painel{overflow-y:auto;background:var(--pn);border-left:1px solid var(--ln);padding:6px 12px 24px}
+.grp{border-bottom:1px solid var(--ln);padding:10px 0}
+.grp h2{font-size:13px;margin:0 0 6px;font-weight:650}
+.grp h2 small{color:var(--mut);font-weight:400}
+.lin{display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px;align-items:center;margin:5px 0}
+.lin>label:first-child{color:var(--mut);font-size:12.5px}
+.lin select,.lin .btns,.lin .cores{width:100%}
+.btns,.cores{display:flex;gap:6px;flex-wrap:wrap}
+.lin .btns select{width:auto}
+select,input,button{font:inherit;font-size:14px;color:var(--ink);background:#1d2125;border:1px solid var(--ln);border-radius:6px;min-height:34px;padding:4px 8px}
+input[type=number]{width:76px}input[type=color]{width:44px;padding:2px}
+button{cursor:pointer;background:#23292f}button:hover{border-color:#4a525a}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+#radar:focus{outline:none}
+.chk{display:flex;gap:6px;align-items:center;font-size:13px}.chk input{min-height:0}
+.contraste{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+.contraste caption{text-align:left;color:var(--mut);padding-bottom:3px}
+.contraste td{padding:2px 0}.contraste i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;border:1px solid #555}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.av{text-align:right;white-space:nowrap;padding-left:8px}.av.AA{color:var(--ok)}.av.grande{color:var(--wa)}.av.insuficiente{color:var(--er)}
+.met{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mut);margin:6px 0 0}
+.info{font:12.5px ui-monospace,Menlo,Consolas,monospace;margin:0 0 8px;color:var(--ink)}
+.instr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.instr label{display:flex;gap:6px;align-items:center;color:var(--mut);font-size:12.5px}
+.instr .sec{background:transparent}
+.lst{list-style:none;margin:0;padding:0;font-size:12.5px}
+.lst li{padding:4px 0;border-top:1px solid #1f2428}
+.lst li.perda{color:var(--er)}.lst li.previsto{color:var(--wa)}
+.lst time{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--mut);margin-right:6px}
+.lst b{font-weight:600;margin-right:4px}
+.lst li.stca b{color:var(--er)}.lst li.esteira b{color:var(--wa)}.lst li.transferencia b{color:#7fc8ff}.lst li.instrucao b{color:var(--ac)}
+.vazio{color:var(--mut)}
+.filtros{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.filtros button{min-height:30px;padding:2px 8px;font-size:12.5px}.filtros button.on{border-color:var(--ac);color:var(--ac)}
+#eventos{max-height:340px;overflow-y:auto}
+@media(max-width:900px){
+  body{overflow:auto}
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 70vh auto;height:auto}
+  #painel{border-left:0;border-top:1px solid var(--ln)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Radar APP e ACC — CRCEA-SE · tela 2D</h1>
+    <p>Fase 1: espaço aéreo e costa ilustrativos, tráfego fictício. Não usar para operação.</p>
+  </header>
+  <div class="escopo"><canvas id="radar" aria-label="Tela radar 2D"></canvas></div>
+  <aside id="painel" aria-label="Painel de controle"></aside>
+</div>
+<script type="module" src="/main.ts"></script>
+</body>
 </html>

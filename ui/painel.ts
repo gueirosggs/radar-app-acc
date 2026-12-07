@@ -1,0 +1,142 @@
+/**
+ * Painel lateral: posição de console, fase do corredor, tema e contraste, varredura, etiqueta, tráfego,
+ * aeronave selecionada (com instruções), alertas ativos e linha do tempo de eventos.
+ * Tudo que o operador faz vira evento (log) no motor — a linha do tempo é a evidência do exercício.
+ */
+import { DELEGACAO, type Simulacao } from '../core/cenario';
+import { linhasEtiqueta } from '../core/etiqueta';
+import type { TipoEvento } from '../core/events';
+import { TEMAS, relatorioContraste, temaPersonalizado } from '../view2d/temas';
+import type { Tela2D } from '../view2d/tela';
+
+const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+const hhmmss = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map(v => String(v).padStart(2, '0')).join(':');
+const ROT: Record<TipoEvento, string> = { transferencia: 'Transferência', stca: 'STCA', esteira: 'Esteira', instrucao: 'Instrução', sistema: 'Sistema' };
+
+export interface Controle { velocidade: number; pausado: boolean; reiniciar: (n: number, seed: number) => void }
+
+export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela: Tela2D, ctl: Controle) {
+  const $ = <T extends HTMLElement>(id: string) => raiz.querySelector<T>('#' + id)!;
+  const fases = DELEGACAO.fases.map(f => `<option value="${f.fase}">${esc(f.fase)} — ${esc(f.descricao)}</option>`).join('');
+  raiz.innerHTML = `
+  <section class="grp">
+    <div class="lin"><label for="console">Posição</label>
+      <select id="console"><option value="">Todas</option><option>APP-SP</option><option>APP-RJ</option><option>ACC-CW</option><option>ACC-BS</option></select></div>
+    <div class="lin"><label for="fase">Corredor SP-RJ</label><select id="fase">${fases}</select></div>
+    <div class="lin"><label for="tema">Tema</label><select id="tema"><option value="stars">STARS (inspirado)</option><option value="sagitario">SAGITARIO cinza (inspirado)</option><option value="pers">Personalizado</option></select></div>
+    <div class="lin" id="persCores" hidden><label>Cores</label><span class="cores">
+      <input type="color" id="cFundo" value="#101418" aria-label="Fundo"><input type="color" id="cRot" value="#e8f0ff" aria-label="Rótulo em destaque"><input type="color" id="cEsm" value="#6a8a6a" aria-label="Rótulo esmaecido"></span></div>
+    <table class="contraste" id="contraste"></table>
+  </section>
+  <section class="grp">
+    <div class="lin"><label for="varr">Varredura</label><select id="varr"><option value="4">4 s</option><option value="4.5" selected>4,5 s</option><option value="5">5 s</option></select></div>
+    <div class="lin"><label for="proj">Projeção</label><select id="proj"><option value="0.5">30 s</option><option value="1" selected>1 min</option><option value="2">2 min</option></select></div>
+    <div class="lin"><label for="aneis">Anéis</label><select id="aneis"><option value="0">sem</option><option value="5">5 NM</option><option value="10" selected>10 NM</option><option value="20">20 NM</option></select>
+      <select id="centro" aria-label="Centro dos anéis"><option>SBSP</option><option>SBGR</option><option>SBKP</option><option>SBRJ</option><option>SBGL</option></select></div>
+    <div class="lin"><label for="ext">Etiqueta</label><label class="chk"><input type="checkbox" id="ext"> estendida (CFL, ↑↓, tipo/esteira)</label></div>
+  </section>
+  <section class="grp">
+    <div class="lin"><label for="vel">Tempo</label><span class="btns">
+      <button id="pausa" type="button">Pausar</button>
+      <select id="vel"><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></span></div>
+    <div class="lin"><label for="nAnv">Tráfego</label><span class="btns">
+      <select id="nAnv"><option>30</option><option selected>60</option><option>100</option><option>150</option></select>
+      <input id="seed" type="number" value="7" min="1" aria-label="Semente">
+      <button id="reini" type="button">Reiniciar</button></span></div>
+    <p class="met" id="met"></p>
+  </section>
+  <section class="grp" id="sel"></section>
+  <section class="grp"><h2>Alertas ativos</h2><ul class="lst" id="alertas"></ul></section>
+  <section class="grp tl"><h2>Linha do tempo</h2>
+    <div class="filtros" id="filtros">${(['todos', 'transferencia', 'stca', 'esteira', 'instrucao', 'sistema'] as const).map(k =>
+      `<button type="button" data-f="${k}" class="${k === 'todos' ? 'on' : ''}">${k === 'todos' ? 'Todos' : ROT[k]}</button>`).join('')}</div>
+    <ol class="lst" id="eventos"></ol></section>`;
+
+  const sel = (id: string) => $<HTMLSelectElement>(id);
+  sel('fase').value = obterSim().cfg.fase;
+  const aplicarTema = () => {
+    const v = sel('tema').value;
+    $('persCores').hidden = v !== 'pers';
+    tela.op.tema = v === 'pers' ? temaPersonalizado(TEMAS.stars, $<HTMLInputElement>('cFundo').value, $<HTMLInputElement>('cRot').value, $<HTMLInputElement>('cEsm').value) : TEMAS[v];
+    tela.invalidarFundo();
+    const nomes: Record<string, string> = { rotulo: 'Rótulo (posição)', esmaecido: 'Rótulo (demais)', alerta: 'STCA perda', previsto: 'Previsto / esteira', selecao: 'Seleção' };
+    $('contraste').innerHTML = '<caption>Razão de contraste sobre o fundo (WCAG 2.1)</caption>' + relatorioContraste(tela.op.tema).map(r =>
+      `<tr><td><i style="background:${r.cor}"></i>${nomes[r.item]}</td><td class="n">${r.razao.toFixed(1).replace('.', ',')}:1</td><td class="av ${r.avaliacao}">${r.avaliacao === 'AA' ? '≥ 4,5' : r.avaliacao === 'grande' ? '≥ 3' : '< 3'}</td></tr>`).join('');
+  };
+  for (const id of ['tema', 'cFundo', 'cRot', 'cEsm']) $(id).addEventListener('input', aplicarTema);
+  aplicarTema();
+  sel('console').addEventListener('change', () => { tela.op.console = sel('console').value || null; });
+  sel('fase').addEventListener('change', () => obterSim().setFase(sel('fase').value));
+  sel('varr').addEventListener('change', () => { obterSim().cfg.periodoVarreduraS = Number(sel('varr').value); });
+  sel('proj').addEventListener('change', () => { tela.op.projecaoMin = Number(sel('proj').value); });
+  sel('aneis').addEventListener('change', () => { tela.op.aneisNm = Number(sel('aneis').value); tela.invalidarFundo(); });
+  sel('centro').addEventListener('change', () => { tela.op.centroAneis = sel('centro').value; tela.centrarEm(sel('centro').value); });
+  $<HTMLInputElement>('ext').addEventListener('change', e => { tela.op.estendida = (e.target as HTMLInputElement).checked; });
+  sel('vel').addEventListener('change', () => { ctl.velocidade = Number(sel('vel').value); });
+  $('pausa').addEventListener('click', () => { ctl.pausado = !ctl.pausado; $('pausa').textContent = ctl.pausado ? 'Continuar' : 'Pausar'; });
+  $('reini').addEventListener('click', () => { ctl.reiniciar(Number(sel('nAnv').value), Number($<HTMLInputElement>('seed').value) || 7); sel('fase').value = obterSim().cfg.fase; });
+
+  let filtro: TipoEvento | 'todos' = 'todos';
+  $('filtros').addEventListener('click', e => {
+    const b = (e.target as HTMLElement).closest('button'); if (!b) return;
+    filtro = b.dataset.f as typeof filtro;
+    $('filtros').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    atualizar(true);
+  });
+
+  // aeronave selecionada + instruções
+  let selId: string | null = null;
+  tela.onSelecionar = id => { selId = id; desenharSel(); };
+  function desenharSel() {
+    const sim = obterSim(), tr = sim.trafegos.find(t => t.a.id === selId);
+    if (!tr) { $('sel').innerHTML = '<h2>Aeronave</h2><p class="vazio">Clique num alvo para selecionar. Arraste para mover a vista, use a roda para o zoom e Shift + arrastar (ou botão direito) para a régua de distância e rumo.</p>'; return; }
+    const a = tr.a;
+    $('sel').innerHTML = `<h2>${esc(a.id)} <small>${esc(a.tipo)}/${esc(a.esteira)} · ${esc(tr.fluxo)}${tr.destino ? ' → ' + esc(tr.destino) + ' ' + esc(tr.pista ?? '') : ''}</small></h2>
+      <p class="info" id="selInfo"></p>
+      <form id="instr" class="instr">
+        <label>Proa <input id="iProa" type="number" min="0" max="360" step="5" inputmode="numeric"></label>
+        <select id="iSent" aria-label="Sentido"><option value="">menor ângulo</option><option value="D">à direita</option><option value="E">à esquerda</option></select>
+        <button data-t="proa">Proa</button>
+        <label>Nível <input id="iNiv" type="number" min="10" max="450" step="10" inputmode="numeric" placeholder="FL/100 ft"></label><button data-t="nivel">Nível</button>
+        <label>Vel. <input id="iVel" type="number" min="120" max="500" step="10" inputmode="numeric" placeholder="kt"></label><button data-t="velocidade">Velocidade</button>
+        <button data-t="rota" class="sec">Retomar navegação</button>
+      </form>`;
+    $<HTMLInputElement>('iProa').value = String(Math.round(a.proa / 5) * 5 % 360);
+    $<HTMLInputElement>('iNiv').value = String(Math.round(a.altAlvoFt / 100));
+    $<HTMLInputElement>('iVel').value = String(Math.round(a.gsAlvoKt / 10) * 10);
+    $('instr').addEventListener('submit', e => e.preventDefault());
+    $('instr').querySelectorAll<HTMLButtonElement>('button').forEach(b => b.addEventListener('click', () => {
+      const t = b.dataset.t as 'proa' | 'nivel' | 'velocidade' | 'rota';
+      const v = t === 'proa' ? Number($<HTMLInputElement>('iProa').value) : t === 'nivel' ? Number($<HTMLInputElement>('iNiv').value) * 100 : t === 'velocidade' ? Number($<HTMLInputElement>('iVel').value) : undefined;
+      if (v !== undefined && !Number.isFinite(v)) return;
+      obterSim().instruir(a.id, t, v, ($<HTMLSelectElement>('iSent').value || undefined) as 'D' | 'E' | undefined);
+      atualizar(true);
+    }));
+    atualizar(true);
+  }
+  desenharSel();
+
+  let ultimoN = -1;
+  function atualizar(forcar = false) {
+    const sim = obterSim();
+    const tr = sim.trafegos.find(t => t.a.id === selId);
+    if (selId && !tr) { tela.selecionar(null); }
+    if (tr && raiz.querySelector('#selInfo')) {
+      const p = sim.plotes.get(tr.a.id)?.at(-1);
+      const l = p ? linhasEtiqueta({ indicativo: tr.a.id, altFt: p.altFt, gsKt: p.gsKt, vsFpm: p.vsFpm, cfl: tr.a.cfl, tipo: tr.a.tipo, esteira: tr.a.esteira }, true) : [];
+      $('selInfo').textContent = `${l.slice(1).join('  ')} · proa ${String(Math.round(tr.a.proa)).padStart(3, '0')} · setor ${tr.volume ?? '—'} (${tr.dono ?? 'sem dono'})${tr.manual ? ' · sob vetoração' : ''}`;
+    }
+    const al = [
+      ...sim.alertasSTCA.map(x => `<li class="${x.nivel}">STCA ${x.nivel === 'perda' ? 'perda' : 'previsto ' + Math.round(x.emS) + ' s'} · ${esc(x.a)} × ${esc(x.b)} · ${x.horizNm.toFixed(1).replace('.', ',')} NM / ${Math.round(x.vertFt)} ft</li>`),
+      ...sim.alertasEsteira.map(x => `<li class="previsto">Esteira ${esc(x.grupoPista)} · ${esc(x.lider)} → ${esc(x.seguidor)} · ${x.espacamentoNm.toFixed(1).replace('.', ',')} de ${x.exigidoNm} NM</li>`),
+    ];
+    $('alertas').innerHTML = al.length ? al.join('') : '<li class="vazio">Nenhum</li>';
+    const ev = sim.log.lista(filtro === 'todos' ? undefined : filtro);
+    if (forcar || ev.length !== ultimoN) {
+      ultimoN = ev.length;
+      $('eventos').innerHTML = ev.slice(-150).reverse().map(e =>
+        `<li class="${e.tipo}"><time>${hhmmss(e.tSimS)}</time><b>${ROT[e.tipo]}</b> ${esc(e.texto)}</li>`).join('') || '<li class="vazio">Sem eventos</li>';
+    }
+  }
+  return { atualizar, mostrarMetricas: (s: string) => { $('met').textContent = s; }, redesenharSel: desenharSel };
+}

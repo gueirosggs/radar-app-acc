@@ -1,0 +1,12 @@
+# Medição F1 tela 2D — 2026-12-07 — INDICATIVA (Chromium headless, sem GPU, container)
+n=60 | fps por segundo: mín 60, mediana 61, máx 61 (15 amostras) | quadros 600
+desenho por quadro: mediana 0.30 ms, p95 0.40 ms | passo de 1 s do motor (15): mediana 0.80 ms, p95 1.70 ms | motor+desenho no pior quadro ≈ 2.10 ms | orçamento 60 fps: 16,7 ms
+sem erros na página
+n=150 | fps por segundo: mín 61, mediana 61, máx 61 (15 amostras) | quadros 600
+desenho por quadro: mediana 0.60 ms, p95 0.90 ms | passo de 1 s do motor (15): mediana 2.60 ms, p95 3.40 ms | motor+desenho no pior quadro ≈ 4.30 ms | orçamento 60 fps: 16,7 ms
+sem erros na página
+n=300 | fps por segundo: mín 60, mediana 61, máx 61 (14 amostras) | quadros 600
+desenho por quadro: mediana 1.00 ms, p95 1.60 ms | passo de 1 s do motor (15): mediana 9.20 ms, p95 11.40 ms | motor+desenho no pior quadro ≈ 13.00 ms | orçamento 60 fps: 16,7 ms
+sem erros na página
+
+n=150 aeronaves | tick do núcleo: mediana 2.106 ms, p95 3.698 ms, máx 4.230 ms | orçamento 60 fps: 16,7 ms
