@@ -25,4 +25,5 @@ npm run build   # checagem de tipos + build
 
 ## Estado (07/12/2026)
 - F1 parcial: motor do A5 + teste de aceite (16/16 dentro de ±0,3 NM; gate 16/16 exato). Ver `docs/A5_rosa_dos_ventos.md`.
+- Catálogo de 24 tipos de exercício (formar, perfil, reciclar): `docs/catalogo_exercicios.md`.
 - Pendente: prompt principal (interface 2D/3D), núcleo de dados (Aluno, Tentativa, Evento), A1–A4.
