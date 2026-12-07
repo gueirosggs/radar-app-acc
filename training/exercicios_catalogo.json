@@ -1,137 +1,680 @@
 {
-  "versao": "0.1 — 07/12/2026",
-  "aviso": "Exercícios originais, inspirados no que cada fonte MEDE. Não reproduzem itens de FEAST, ATSA/AT-SAT ou cursos da FAA Academy (conteúdo protegido; a EUROCONTROL desaconselha preparação específica para o FEAST). Pesos, limiares e escalas: validar com os instrutores. Conferir edição vigente das normas.",
-  "fontes": [
-    {"id": "FAA_JO_3120_4S", "titulo": "FAA Order JO 3120.4S — Air Traffic Technical Training", "url": "https://www.faa.gov/documentLibrary/media/Order/FAA_Order_JO_3120.4S.pdf", "tipo": "primaria", "lida": false, "nota": "Lido só em trechos via busca: Terminal Basic Radar Training (50034001), TSEW com cenários de complexidade nível 10+, Stage 6 controle não radar, En Route Stage 4, posições Radar e Radar Associate, Proficiency Training = Recurrent, Refresher, Supplemental e Skill Enhancement Training."},
-    {"id": "FAA_ATSAT", "titulo": "AT-SAT (antecessor do ATSA da FAA) — descrição dos 7 subtestes", "url": "https://www.atcquestions.com/help/atsat", "tipo": "secundaria", "lida": true, "nota": "Site de preparação, não oficial. Subtestes: Dials, Applied Math, Angles, Analogies, Scan, Letter Factory, Air Traffic Scenarios."},
-    {"id": "EC_FEAST", "titulo": "EUROCONTROL — First European Air Traffic Controller Selection Test", "url": "https://www.eurocontrol.int/service/first-european-air-traffic-controller-selection-test", "tipo": "primaria", "lida": true, "nota": "Página oficial: avalia conhecimentos, habilidades e aptidões relevantes para o trabalho de ATCO."},
-    {"id": "WIKI_FEAST", "titulo": "FEAST test (Wikipedia, com aviso de pesquisa original)", "url": "https://en.wikipedia.org/wiki/FEAST_test", "tipo": "secundaria", "lida": true, "nota": "FEAST I: testes cognitivos (decisão, raciocínio lógico, percepção visual, atenção, multitarefa, orientação espacial) + inglês; FEAST II: amostras de trabalho DART (radar dinâmico) e Multipass; FEAST III: personalidade."},
-    {"id": "EC_CCC", "titulo": "EUROCONTROL Specification for the ATCO Common Core Content Initial Training, Ed. 2.0", "url": "https://www.eurocontrol.int/sites/default/files/publication/files/ATCOSpec_Ed2.0.pdf", "tipo": "primaria", "lida": false, "nota": "Ementa de Basic e Rating training. Não lida nesta pesquisa; conferir objetivos antes de mapear."},
-    {"id": "ZAGREB_BEST", "titulo": "Air Traffic Controllers' Practical Part of Basic Training on Computer Based Simulation Device (Univ. de Zagreb / HUSK)", "url": "https://scispace.com/pdf/air-traffic-controllers-practical-part-of-basic-training-on-rhqgtnil1f.pdf", "tipo": "secundaria", "lida": true, "nota": "Basic training no padrão EUROCONTROL: 21 exercícios (7 TWR, 7 APP, 7 ACC) de ~45 min, que variam em tráfego, nº de aeronaves, nº de conflitos e fluxos; ciclo briefing em grupo → briefing individual → execução → debriefing individual e em grupo; lista diária de desempenho."},
-    {"id": "UE_2015_340", "titulo": "Regulamento (UE) 2015/340 — continuation training", "url": "https://www.gibraltarlaws.gov.gi/legislations/regulation-eu-no-2015340-5989", "tipo": "primaria", "lida": false, "nota": "Trecho: continuation training = refresher + conversion; inclui treino de situações anormais e de emergência com fraseologia aprovada. Conferir o texto consolidado da EASA (Easy Access Rules)."}
-  ],
-  "exercicios": [
-    {"id": "PF-01", "nome": "Leitura rápida de instrumentos", "finalidades": ["perfil"], "orgao": "TODOS", "bloco_modulo": null,
-     "descricao": "Painel com vários mostradores (altímetro, velocímetro, proa, razão de subida). Pergunta-se o valor de um mostrador por vez, com tempo limitado.",
-     "metricas": ["acertos %", "tempo médio de resposta s"], "competencias": ["consciencia_situacional"],
-     "progressao": "mais mostradores, escalas mistas, menos tempo", "fontes": ["FAA_ATSAT"],
-     "justificativa": "Equivale ao subteste Dials: precisão de leitura de informação numérica sob pressão de tempo.", "estado": "planejado"},
-    {"id": "PF-02", "nome": "Cálculo mental de tempo, velocidade e distância", "finalidades": ["perfil", "formar"], "orgao": "TODOS", "bloco_modulo": null,
-     "descricao": "Problemas sem papel: tempo até um fixo, velocidade no solo com vento, hora estimada de chegada, alcance entre duas aeronaves.",
-     "metricas": ["acertos %", "erro médio", "tempo s"], "competencias": ["solucao_problemas_decisao"],
-     "progressao": "inteiros → frações de minuto → vento e duas aeronaves", "fontes": ["FAA_ATSAT"],
-     "justificativa": "Equivale a Applied Math; é a base das estimativas que o controlador faz o tempo todo.", "estado": "planejado"},
-    {"id": "PF-03", "nome": "Estimativa de ângulos e rumos", "finalidades": ["perfil", "formar"], "orgao": "TODOS", "bloco_modulo": "A1/A3",
-     "descricao": "Estimar o ângulo entre duas retas ou o rumo de um segmento na tela, sem régua.",
-     "metricas": ["erro absoluto °", "tempo s"], "competencias": ["consciencia_situacional"],
-     "progressao": "retas grandes → curtas e rotacionadas", "fontes": ["FAA_ATSAT"],
-     "justificativa": "Equivale a Angles e já está previsto no módulo como A1/A3 (proa e rumo no olho).", "estado": "planejado"},
-    {"id": "PF-04", "nome": "Orientação espacial e rotação mental", "finalidades": ["perfil"], "orgao": "TODOS", "bloco_modulo": "A4",
-     "descricao": "Identificar a posição de um fixo após rotação ou espelhamento do vídeo-mapa; responder qual lado fica à esquerda de uma aeronave numa dada proa.",
-     "metricas": ["acertos %", "tempo s"], "competencias": ["consciencia_situacional"],
-     "progressao": "rotações de 90° → ângulos arbitrários", "fontes": ["WIKI_FEAST"],
-     "justificativa": "O FEAST I mede orientação espacial; o módulo já prevê o vídeo-mapa mental (A4).", "estado": "planejado"},
-    {"id": "PF-05", "nome": "Varredura e detecção de eventos", "finalidades": ["perfil", "reciclar"], "orgao": "TODOS", "bloco_modulo": "B5",
-     "descricao": "Muitos alvos na tela com etiquetas mudando; detectar os que atendem a uma regra (ex.: nível fora do autorizado) entre distratores.",
-     "metricas": ["tempo de detecção s", "eventos perdidos", "falsos alarmes"], "competencias": ["consciencia_situacional", "gestao_carga_trabalho"],
-     "progressao": "mais alvos e distratores, eventos mais raros", "fontes": ["FAA_ATSAT", "WIKI_FEAST"],
-     "justificativa": "Equivale a Scan (AT-SAT) e à atenção do FEAST I; na reciclagem, mede a vigilância com pouco tráfego.", "estado": "planejado"},
-    {"id": "PF-06", "nome": "Detecção de conflito com exposição curta", "finalidades": ["perfil", "formar"], "orgao": "TODOS", "bloco_modulo": "B2",
-     "descricao": "Duas ou mais aeronaves aparecem por poucos segundos; decidir se haverá perda de separação.",
-     "metricas": ["acertos", "falsos alarmes", "tempo s", "sensibilidade d'"], "competencias": ["separacao_conflitos", "consciencia_situacional"],
-     "progressao": "ângulos de cruzamento abertos → fechados; velocidades diferentes; componente vertical", "fontes": ["WIKI_FEAST", "ZAGREB_BEST"],
-     "justificativa": "A detecção de conflito é o núcleo do trabalho (Zagreb) e está prevista no módulo como B2.", "estado": "planejado"},
-    {"id": "PF-07", "nome": "Multitarefa com regras e prioridades", "finalidades": ["perfil"], "orgao": "TODOS", "bloco_modulo": "B4",
-     "descricao": "Tarefa principal de vetoração simples + tarefas secundárias (chamadas, pedidos de nível, alertas) com regras de prioridade dadas no início.",
-     "metricas": ["queda de desempenho na tarefa principal %", "atraso nas secundárias s", "erros de prioridade"], "competencias": ["gestao_carga_trabalho", "solucao_problemas_decisao"],
-     "progressao": "mais tarefas simultâneas; regras mudam no meio do exercício", "fontes": ["FAA_ATSAT", "WIKI_FEAST"],
-     "justificativa": "Mede o mesmo que Letter Factory e FEAST Multipass: priorizar e alternar tarefas.", "estado": "planejado"},
-    {"id": "PF-08", "nome": "Amostra de trabalho radar dinâmica", "finalidades": ["perfil"], "orgao": "TODOS", "bloco_modulo": "A5",
-     "descricao": "Setor simplificado em que o candidato, sem conhecimento de ATC, leva aeronaves aos seus destinos com instruções de proa, nível e velocidade, mantendo separação. A rosa dos ventos (A5) é a primeira versão.",
-     "metricas": ["perdas de separação", "aeronaves no destino %", "instruções por aeronave", "atraso s"], "competencias": ["separacao_conflitos", "gestao_trafego_capacidade", "solucao_problemas_decisao"],
-     "progressao": "4@50 → 4@30 → 8@50 → 8@30 (A5) → fluxos cruzados aleatórios", "fontes": ["WIKI_FEAST", "FAA_ATSAT"],
-     "justificativa": "Mesmo princípio do FEAST DART e do Air Traffic Scenarios: amostra de trabalho que prevê o desempenho no simulador.", "estado": "implementado"},
-    {"id": "PF-09", "nome": "Inglês aeronáutico — compreensão de mensagens", "finalidades": ["perfil", "reciclar"], "orgao": "TODOS", "bloco_modulo": null,
-     "descricao": "Áudio de cotejamento piloto–controlador, inclusive em linguagem simples (plain language); identificar o pedido e o erro de cotejamento.",
-     "metricas": ["acertos %", "erros de cotejamento detectados"], "competencias": ["comunicacao"],
-     "progressao": "fraseologia padrão → linguagem simples em situação anormal", "fontes": ["WIKI_FEAST"],
-     "justificativa": "O FEAST I inclui teste de inglês; a proficiência exigida da OACI é nível 4 (Anexo 1).", "estado": "planejado"},
-
-    {"id": "FO-01", "nome": "Monitoramento de setor e detecção de conflito", "finalidades": ["formar"], "orgao": "TODOS", "bloco_modulo": null,
-     "descricao": "Setor com tráfego que já vem separado; o aluno só monitora, identifica os conflitos previstos e os anuncia antes do STCA.",
-     "metricas": ["antecedência da detecção min", "conflitos não detectados"], "competencias": ["consciencia_situacional", "separacao_conflitos"],
-     "progressao": "1 conflito por exercício → vários simultâneos", "fontes": ["ZAGREB_BEST", "EC_CCC"],
-     "justificativa": "Os exercícios do basic training crescem em nº de aeronaves e de conflitos (Zagreb).", "estado": "planejado"},
-    {"id": "FO-02", "nome": "Separação por vetoração (lateral)", "finalidades": ["formar"], "orgao": "APP", "bloco_modulo": "A5",
-     "descricao": "Resolver conflitos só com proas: curva mínima suficiente e retorno à rota.",
-     "metricas": ["menor separação NM", "milhas extras voadas", "instruções por aeronave"], "competencias": ["separacao_conflitos"],
-     "progressao": "cruzamentos a 90° → convergentes de frente", "fontes": ["EC_CCC", "FAA_JO_3120_4S"],
-     "justificativa": "A vetoração é o conteúdo central do Terminal Basic Radar Training (FAA) e do rating radar (CCC).", "estado": "planejado"},
-    {"id": "FO-03", "nome": "Separação vertical e gestão de níveis", "finalidades": ["formar"], "orgao": "ACC", "bloco_modulo": null,
-     "descricao": "Subidas e descidas cruzando tráfego; autorizar níveis intermediários e verificar a razão necessária.",
-     "metricas": ["perdas de separação vertical", "níveis intermediários usados", "atraso na subida/descida min"], "competencias": ["separacao_conflitos", "gestao_trafego_capacidade"],
-     "progressao": "um cruzamento → vários em escada", "fontes": ["EC_CCC", "FAA_JO_3120_4S"],
-     "justificativa": "A separação vertical é a principal ferramenta em rota (En Route Stage 4 da FAA).", "estado": "planejado"},
-    {"id": "FO-04", "nome": "Controle de velocidade e sequenciamento", "finalidades": ["formar"], "orgao": "APP", "bloco_modulo": "C-APP1",
-     "descricao": "Sequência de chegadas para a final com espaçamento por esteira, usando velocidade e vetoração para a interceptação do ILS.",
-     "metricas": ["espaçamento real × exigido NM", "milhas extras voadas", "atraso"], "competencias": ["gestao_trafego_capacidade", "separacao_conflitos"],
-     "progressao": "3 → 12 chegadas; mix de categorias de esteira", "fontes": ["FAA_JO_3120_4S", "EC_CCC"],
-     "justificativa": "A FAA usa cenários TRACON de complexidade crescente (TSEW: nível 10+); o módulo já prevê o C-APP1.", "estado": "planejado"},
-    {"id": "FO-05", "nome": "Espera (holding) e escalonamento de níveis", "finalidades": ["formar", "reciclar"], "orgao": "APP", "bloco_modulo": null,
-     "descricao": "Pista fechada ou fila: enviar para espera, atribuir níveis na pilha, liberar na ordem certa.",
-     "metricas": ["tempo de espera total", "ordem de saída correta", "perdas de separação"], "competencias": ["gestao_trafego_capacidade", "solucao_problemas_decisao"],
-     "progressao": "1 espera → 2 esperas com transferência entre elas", "fontes": ["EC_CCC"],
-     "justificativa": "Técnica de gestão de capacidade da ementa de rating APP (CCC).", "estado": "planejado"},
-    {"id": "FO-06", "nome": "Coordenação e transferência entre setores", "finalidades": ["formar"], "orgao": "ACC", "bloco_modulo": "C-ACC1",
-     "descricao": "Dupla Radar + Assistente (planejador): coordenar níveis e pontos de transferência com o setor adjacente simulado.",
-     "metricas": ["coordenações corretas", "transferências fora do acordo", "antecedência da coordenação min"], "competencias": ["coordenacao", "trabalho_equipe", "comunicacao"],
-     "progressao": "1 setor adjacente → vários, com pedido de nível fora do acordo", "fontes": ["FAA_JO_3120_4S", "ZAGREB_BEST"],
-     "justificativa": "A FAA treina as posições Radar e Radar Associate em simulação simultânea; o módulo prevê o C-ACC1.", "estado": "planejado"},
-    {"id": "FO-07", "nome": "Controle convencional (não radar)", "finalidades": ["formar", "reciclar"], "orgao": "APP", "bloco_modulo": null,
-     "descricao": "Separação por tempo e por estimativas em fixos, com fichas de progressão de voo e reportes de posição.",
-     "metricas": ["erros de separação por tempo", "fichas atualizadas %"], "competencias": ["separacao_conflitos", "consciencia_situacional"],
-     "progressao": "2 aeronaves na mesma aerovia → aerovias que se cruzam", "fontes": ["FAA_JO_3120_4S", "EC_CCC"],
-     "justificativa": "A FAA mantém o Stage 6 (Nonradar); é também a base da contingência por falha de radar (ver RC-02).", "estado": "planejado"},
-    {"id": "FO-08", "nome": "Aeródromo: uso da pista", "finalidades": ["formar"], "orgao": "TWR", "bloco_modulo": "C-TWR1",
-     "descricao": "Pousos e decolagens intercalados numa pista única; decidir quem usa a pista e quando arremeter.",
-     "metricas": ["ocupação da pista %", "arremetidas provocadas", "atraso de decolagem"], "competencias": ["gestao_trafego_capacidade", "solucao_problemas_decisao"],
-     "progressao": "só chegadas → misto → misto com táxi cruzando a pista", "fontes": ["ZAGREB_BEST", "EC_CCC"],
-     "justificativa": "Zagreb aplica 7 exercícios de aeródromo no basic training; o módulo prevê o C-TWR1.", "estado": "planejado"},
-    {"id": "FO-09", "nome": "Fraseologia e cotejamento", "finalidades": ["formar", "reciclar"], "orgao": "TODOS", "bloco_modulo": null,
-     "descricao": "Pilotos simulados cotejam com erros (nível, proa, indicativo parecido); o aluno precisa detectar e corrigir.",
-     "metricas": ["erros de cotejamento não corrigidos", "transmissões fora do padrão"], "competencias": ["comunicacao"],
-     "progressao": "1 erro por exercício → indicativos semelhantes no mesmo setor", "fontes": ["ZAGREB_BEST", "UE_2015_340"],
-     "justificativa": "O briefing de cada exercício de Zagreb cobre a radiotelefonia; a UE exige fraseologia aprovada no treino de emergência.", "estado": "planejado"},
-
-    {"id": "RC-01", "nome": "Emergências em voo", "finalidades": ["reciclar", "formar"], "orgao": "TODOS", "bloco_modulo": "D",
-     "descricao": "Falha de motor, despressurização com descida de emergência, emergência médica, combustível mínimo, no meio do tráfego normal.",
-     "metricas": ["tempo até a primeira ação s", "perdas de separação durante a emergência", "itens do checklist cumpridos %"], "competencias": ["situacoes_fora_rotina", "solucao_problemas_decisao", "comunicacao"],
-     "progressao": "1 emergência com pouco tráfego → emergência com tráfego de pico", "fontes": ["UE_2015_340", "FAA_JO_3120_4S"],
-     "justificativa": "A reciclagem da UE inclui situações anormais e de emergência; a FAA prevê treino de Refresher para situações pouco frequentes.", "estado": "planejado"},
-    {"id": "RC-02", "nome": "Sistema degradado: falha de radar ou de comunicação", "finalidades": ["reciclar"], "orgao": "TODOS", "bloco_modulo": "D",
-     "descricao": "O radar cai ou a frequência falha no meio do exercício; o controlador passa para separação convencional ou usa a frequência alternativa.",
-     "metricas": ["tempo para reorganizar s", "perdas de separação na transição", "aeronaves contatadas"], "competencias": ["situacoes_fora_rotina", "consciencia_situacional", "gestao_carga_trabalho"],
-     "progressao": "falha parcial anunciada → falha total sem aviso", "fontes": ["UE_2015_340", "FAA_JO_3120_4S"],
-     "justificativa": "A reciclagem exige situações anormais; a transição usa a base do FO-07.", "estado": "planejado"},
-    {"id": "RC-03", "nome": "Mudança operacional: troca de pista ou setor bloqueado por meteorologia", "finalidades": ["reciclar", "formar"], "orgao": "APP", "bloco_modulo": "D",
-     "descricao": "Troca de pista em uso com tráfego na final, ou formação meteorológica bloqueando parte do setor e exigindo desvios.",
-     "metricas": ["tempo para reorganizar", "perdas de separação durante a mudança", "milhas extras"], "competencias": ["situacoes_fora_rotina", "gestao_trafego_capacidade"],
-     "progressao": "mudança anunciada com antecedência → mudança imediata", "fontes": ["UE_2015_340"],
-     "justificativa": "Já previsto no bloco D do módulo; é situação anormal da reciclagem da UE.", "estado": "planejado"},
-    {"id": "RC-04", "nome": "Pico de tráfego (ganho de habilidade)", "finalidades": ["reciclar"], "orgao": "TODOS", "bloco_modulo": null,
-     "descricao": "Cenário do próprio órgão acima da demanda usual, para manter a técnica de gestão de capacidade.",
-     "metricas": ["movimentos/hora atendidos", "atraso médio", "perdas de separação", "NASA-TLX"], "competencias": ["gestao_trafego_capacidade", "gestao_carga_trabalho", "autogestao"],
-     "progressao": "+10% → +30% da demanda de pico real", "fontes": ["FAA_JO_3120_4S"],
-     "justificativa": "Equivale ao Skill Enhancement Training da FAA (parte do Proficiency Training).", "estado": "planejado"},
-    {"id": "RC-05", "nome": "Baixa demanda prolongada (vigilância)", "finalidades": ["reciclar"], "orgao": "TODOS", "bloco_modulo": null,
-     "descricao": "Turno longo com pouco tráfego e um evento raro inserido (ex.: desvio de nível não autorizado, aeronave sem transponder).",
-     "metricas": ["tempo de detecção do evento raro", "evento perdido (sim/não)"], "competencias": ["consciencia_situacional", "autogestao"],
-     "progressao": "evento aos 15 min → evento aos 60 min", "fontes": ["FAA_JO_3120_4S"],
-     "justificativa": "A FAA associa o Recurrent Training a fatores humanos e à gestão de risco; a queda de vigilância com pouco tráfego é um risco conhecido.", "estado": "planejado"},
-    {"id": "RC-06", "nome": "Atualização de normas e procedimentos", "finalidades": ["reciclar"], "orgao": "TODOS", "bloco_modulo": null,
-     "descricao": "Cenário curto que exercita uma regra nova ou alterada (ex.: alteração da ICA 100-37) e questionário de verificação.",
-     "metricas": ["aplicação correta da regra nova %", "acertos no questionário %"], "competencias": ["solucao_problemas_decisao"],
-     "progressao": "regra isolada → regra combinada com tráfego", "fontes": ["FAA_JO_3120_4S", "UE_2015_340"],
-     "justificativa": "O Refresher Training da FAA serve para manter e atualizar o que o controlador já sabe; na UE, o refresher é parte do continuation training.", "estado": "planejado"}
-  ]
+ "versao": "0.1 — 07/12/2026",
+ "aviso": "Exercícios originais, inspirados no que cada fonte MEDE. Não reproduzem itens de FEAST, ATSA/AT-SAT ou cursos da FAA Academy (conteúdo protegido; a EUROCONTROL desaconselha preparação específica para o FEAST). Pesos, limiares e escalas: validar com os instrutores. Conferir edição vigente das normas.",
+ "fontes": [
+  {
+   "id": "FAA_JO_3120_4S",
+   "titulo": "FAA Order JO 3120.4S — Air Traffic Technical Training",
+   "url": "https://www.faa.gov/documentLibrary/media/Order/FAA_Order_JO_3120.4S.pdf",
+   "tipo": "primaria",
+   "lida": false,
+   "nota": "Lido só em trechos via busca: Terminal Basic Radar Training (50034001), TSEW com cenários de complexidade nível 10+, Stage 6 controle não radar, En Route Stage 4, posições Radar e Radar Associate, Proficiency Training = Recurrent, Refresher, Supplemental e Skill Enhancement Training."
+  },
+  {
+   "id": "FAA_ATSAT",
+   "titulo": "AT-SAT (antecessor do ATSA da FAA) — descrição dos 7 subtestes",
+   "url": "https://www.atcquestions.com/help/atsat",
+   "tipo": "secundaria",
+   "lida": true,
+   "nota": "Site de preparação, não oficial. Subtestes: Dials, Applied Math, Angles, Analogies, Scan, Letter Factory, Air Traffic Scenarios."
+  },
+  {
+   "id": "EC_FEAST",
+   "titulo": "EUROCONTROL — First European Air Traffic Controller Selection Test",
+   "url": "https://www.eurocontrol.int/service/first-european-air-traffic-controller-selection-test",
+   "tipo": "primaria",
+   "lida": true,
+   "nota": "Página oficial: avalia conhecimentos, habilidades e aptidões relevantes para o trabalho de ATCO."
+  },
+  {
+   "id": "WIKI_FEAST",
+   "titulo": "FEAST test (Wikipedia, com aviso de pesquisa original)",
+   "url": "https://en.wikipedia.org/wiki/FEAST_test",
+   "tipo": "secundaria",
+   "lida": true,
+   "nota": "FEAST I: testes cognitivos (decisão, raciocínio lógico, percepção visual, atenção, multitarefa, orientação espacial) + inglês; FEAST II: amostras de trabalho DART (radar dinâmico) e Multipass; FEAST III: personalidade."
+  },
+  {
+   "id": "EC_CCC",
+   "titulo": "EUROCONTROL Specification for the ATCO Common Core Content Initial Training, Ed. 2.0",
+   "url": "https://www.eurocontrol.int/sites/default/files/publication/files/ATCOSpec_Ed2.0.pdf",
+   "tipo": "primaria",
+   "lida": false,
+   "nota": "Ementa de Basic e Rating training. Não lida nesta pesquisa; conferir objetivos antes de mapear."
+  },
+  {
+   "id": "ZAGREB_BEST",
+   "titulo": "Air Traffic Controllers' Practical Part of Basic Training on Computer Based Simulation Device (Univ. de Zagreb / HUSK)",
+   "url": "https://scispace.com/pdf/air-traffic-controllers-practical-part-of-basic-training-on-rhqgtnil1f.pdf",
+   "tipo": "secundaria",
+   "lida": true,
+   "nota": "Basic training no padrão EUROCONTROL: 21 exercícios (7 TWR, 7 APP, 7 ACC) de ~45 min, que variam em tráfego, nº de aeronaves, nº de conflitos e fluxos; ciclo briefing em grupo → briefing individual → execução → debriefing individual e em grupo; lista diária de desempenho."
+  },
+  {
+   "id": "UE_2015_340",
+   "titulo": "Regulamento (UE) 2015/340 — continuation training",
+   "url": "https://www.gibraltarlaws.gov.gi/legislations/regulation-eu-no-2015340-5989",
+   "tipo": "primaria",
+   "lida": false,
+   "nota": "Trecho: continuation training = refresher + conversion; inclui treino de situações anormais e de emergência com fraseologia aprovada. Conferir o texto consolidado da EASA (Easy Access Rules)."
+  }
+ ],
+ "exercicios": [
+  {
+   "id": "PF-01",
+   "nome": "Leitura rápida de instrumentos",
+   "finalidades": [
+    "perfil"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": null,
+   "descricao": "Painel com vários mostradores (altímetro, velocímetro, proa, razão de subida). Pergunta-se o valor de um mostrador por vez, com tempo limitado.",
+   "metricas": [
+    "acertos %",
+    "tempo médio de resposta s"
+   ],
+   "competencias": [
+    "consciencia_situacional"
+   ],
+   "progressao": "mais mostradores, escalas mistas, menos tempo",
+   "fontes": [
+    "FAA_ATSAT"
+   ],
+   "justificativa": "Equivale ao subteste Dials: precisão de leitura de informação numérica sob pressão de tempo.",
+   "estado": "planejado"
+  },
+  {
+   "id": "PF-02",
+   "nome": "Cálculo mental de tempo, velocidade e distância",
+   "finalidades": [
+    "perfil",
+    "formar"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": null,
+   "descricao": "Problemas sem papel: tempo até um fixo, velocidade no solo com vento, hora estimada de chegada, alcance entre duas aeronaves.",
+   "metricas": [
+    "acertos %",
+    "erro médio",
+    "tempo s"
+   ],
+   "competencias": [
+    "solucao_problemas_decisao"
+   ],
+   "progressao": "inteiros → frações de minuto → vento e duas aeronaves",
+   "fontes": [
+    "FAA_ATSAT"
+   ],
+   "justificativa": "Equivale a Applied Math; é a base das estimativas que o controlador faz o tempo todo.",
+   "estado": "planejado"
+  },
+  {
+   "id": "PF-03",
+   "nome": "Estimativa de ângulos e rumos",
+   "finalidades": [
+    "perfil",
+    "formar"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": "A1/A3",
+   "descricao": "Estimar o ângulo entre duas retas ou o rumo de um segmento na tela, sem régua.",
+   "metricas": [
+    "erro absoluto °",
+    "tempo s"
+   ],
+   "competencias": [
+    "consciencia_situacional"
+   ],
+   "progressao": "retas grandes → curtas e rotacionadas",
+   "fontes": [
+    "FAA_ATSAT"
+   ],
+   "justificativa": "Equivale a Angles e já está previsto no módulo como A1/A3 (proa e rumo no olho).",
+   "estado": "planejado"
+  },
+  {
+   "id": "PF-04",
+   "nome": "Orientação espacial e rotação mental",
+   "finalidades": [
+    "perfil"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": "A4",
+   "descricao": "Identificar a posição de um fixo após rotação ou espelhamento do vídeo-mapa; responder qual lado fica à esquerda de uma aeronave numa dada proa.",
+   "metricas": [
+    "acertos %",
+    "tempo s"
+   ],
+   "competencias": [
+    "consciencia_situacional"
+   ],
+   "progressao": "rotações de 90° → ângulos arbitrários",
+   "fontes": [
+    "WIKI_FEAST"
+   ],
+   "justificativa": "O FEAST I mede orientação espacial; o módulo já prevê o vídeo-mapa mental (A4).",
+   "estado": "planejado"
+  },
+  {
+   "id": "PF-05",
+   "nome": "Varredura e detecção de eventos",
+   "finalidades": [
+    "perfil",
+    "reciclar"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": "B5",
+   "descricao": "Muitos alvos na tela com etiquetas mudando; detectar os que atendem a uma regra (ex.: nível fora do autorizado) entre distratores.",
+   "metricas": [
+    "tempo de detecção s",
+    "eventos perdidos",
+    "falsos alarmes"
+   ],
+   "competencias": [
+    "consciencia_situacional",
+    "gestao_carga_trabalho"
+   ],
+   "progressao": "mais alvos e distratores, eventos mais raros",
+   "fontes": [
+    "FAA_ATSAT",
+    "WIKI_FEAST"
+   ],
+   "justificativa": "Equivale a Scan (AT-SAT) e à atenção do FEAST I; na reciclagem, mede a vigilância com pouco tráfego.",
+   "estado": "planejado"
+  },
+  {
+   "id": "PF-06",
+   "nome": "Detecção de conflito com exposição curta",
+   "finalidades": [
+    "perfil",
+    "formar"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": "B2",
+   "descricao": "Duas ou mais aeronaves aparecem por poucos segundos; decidir se haverá perda de separação.",
+   "metricas": [
+    "acertos",
+    "falsos alarmes",
+    "tempo s",
+    "sensibilidade d'"
+   ],
+   "competencias": [
+    "separacao_conflitos",
+    "consciencia_situacional"
+   ],
+   "progressao": "ângulos de cruzamento abertos → fechados; velocidades diferentes; componente vertical",
+   "fontes": [
+    "WIKI_FEAST",
+    "ZAGREB_BEST"
+   ],
+   "justificativa": "A detecção de conflito é o núcleo do trabalho (Zagreb) e está prevista no módulo como B2.",
+   "estado": "planejado"
+  },
+  {
+   "id": "PF-07",
+   "nome": "Multitarefa com regras e prioridades",
+   "finalidades": [
+    "perfil"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": "B4",
+   "descricao": "Tarefa principal de vetoração simples + tarefas secundárias (chamadas, pedidos de nível, alertas) com regras de prioridade dadas no início.",
+   "metricas": [
+    "queda de desempenho na tarefa principal %",
+    "atraso nas secundárias s",
+    "erros de prioridade"
+   ],
+   "competencias": [
+    "gestao_carga_trabalho",
+    "solucao_problemas_decisao"
+   ],
+   "progressao": "mais tarefas simultâneas; regras mudam no meio do exercício",
+   "fontes": [
+    "FAA_ATSAT",
+    "WIKI_FEAST"
+   ],
+   "justificativa": "Mede o mesmo que Letter Factory e FEAST Multipass: priorizar e alternar tarefas.",
+   "estado": "planejado"
+  },
+  {
+   "id": "PF-08",
+   "nome": "Amostra de trabalho radar dinâmica",
+   "finalidades": [
+    "perfil"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": "A5",
+   "descricao": "Setor simplificado em que o candidato, sem conhecimento de ATC, leva aeronaves aos seus destinos com instruções de proa, nível e velocidade, mantendo separação. A rosa dos ventos (A5) é a primeira versão.",
+   "metricas": [
+    "perdas de separação",
+    "aeronaves no destino %",
+    "instruções por aeronave",
+    "atraso s"
+   ],
+   "competencias": [
+    "separacao_conflitos",
+    "gestao_trafego_capacidade",
+    "solucao_problemas_decisao"
+   ],
+   "progressao": "4@50 → 4@30 → 8@50 → 8@30 (A5) → fluxos cruzados aleatórios",
+   "fontes": [
+    "WIKI_FEAST",
+    "FAA_ATSAT"
+   ],
+   "justificativa": "Mesmo princípio do FEAST DART e do Air Traffic Scenarios: amostra de trabalho que prevê o desempenho no simulador.",
+   "estado": "implementado"
+  },
+  {
+   "id": "PF-09",
+   "nome": "Inglês aeronáutico — compreensão de mensagens",
+   "finalidades": [
+    "perfil",
+    "reciclar"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": null,
+   "descricao": "Áudio de cotejamento piloto–controlador, inclusive em linguagem simples (plain language); identificar o pedido e o erro de cotejamento.",
+   "metricas": [
+    "acertos %",
+    "erros de cotejamento detectados"
+   ],
+   "competencias": [
+    "comunicacao"
+   ],
+   "progressao": "fraseologia padrão → linguagem simples em situação anormal",
+   "fontes": [
+    "WIKI_FEAST"
+   ],
+   "justificativa": "O FEAST I inclui teste de inglês; a proficiência exigida da OACI é nível 4 (Anexo 1).",
+   "estado": "planejado"
+  },
+  {
+   "id": "FO-01",
+   "nome": "Monitoramento de setor e detecção de conflito",
+   "finalidades": [
+    "formar"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": null,
+   "descricao": "Setor com tráfego que já vem separado; o aluno só monitora, identifica os conflitos previstos e os anuncia antes do STCA.",
+   "metricas": [
+    "antecedência da detecção min",
+    "conflitos não detectados"
+   ],
+   "competencias": [
+    "consciencia_situacional",
+    "separacao_conflitos"
+   ],
+   "progressao": "1 conflito por exercício → vários simultâneos",
+   "fontes": [
+    "ZAGREB_BEST",
+    "EC_CCC"
+   ],
+   "justificativa": "Os exercícios do basic training crescem em nº de aeronaves e de conflitos (Zagreb).",
+   "estado": "planejado"
+  },
+  {
+   "id": "FO-02",
+   "nome": "Separação por vetoração (lateral)",
+   "finalidades": [
+    "formar"
+   ],
+   "orgao": "APP",
+   "bloco_modulo": "A5",
+   "descricao": "Resolver conflitos só com proas: curva mínima suficiente e retorno à rota.",
+   "metricas": [
+    "menor separação NM",
+    "milhas extras voadas",
+    "instruções por aeronave"
+   ],
+   "competencias": [
+    "separacao_conflitos"
+   ],
+   "progressao": "cruzamentos a 90° → convergentes de frente",
+   "fontes": [
+    "EC_CCC",
+    "FAA_JO_3120_4S"
+   ],
+   "justificativa": "A vetoração é o conteúdo central do Terminal Basic Radar Training (FAA) e do rating radar (CCC).",
+   "estado": "planejado"
+  },
+  {
+   "id": "FO-03",
+   "nome": "Separação vertical e gestão de níveis",
+   "finalidades": [
+    "formar"
+   ],
+   "orgao": "ACC",
+   "bloco_modulo": null,
+   "descricao": "Subidas e descidas cruzando tráfego; autorizar níveis intermediários e verificar a razão necessária.",
+   "metricas": [
+    "perdas de separação vertical",
+    "níveis intermediários usados",
+    "atraso na subida/descida min"
+   ],
+   "competencias": [
+    "separacao_conflitos",
+    "gestao_trafego_capacidade"
+   ],
+   "progressao": "um cruzamento → vários em escada",
+   "fontes": [
+    "EC_CCC",
+    "FAA_JO_3120_4S"
+   ],
+   "justificativa": "A separação vertical é a principal ferramenta em rota (En Route Stage 4 da FAA).",
+   "estado": "planejado"
+  },
+  {
+   "id": "FO-04",
+   "nome": "Controle de velocidade e sequenciamento",
+   "finalidades": [
+    "formar"
+   ],
+   "orgao": "APP",
+   "bloco_modulo": "C-APP1",
+   "descricao": "Sequência de chegadas para a final com espaçamento por esteira, usando velocidade e vetoração para a interceptação do ILS.",
+   "metricas": [
+    "espaçamento real × exigido NM",
+    "milhas extras voadas",
+    "atraso"
+   ],
+   "competencias": [
+    "gestao_trafego_capacidade",
+    "separacao_conflitos"
+   ],
+   "progressao": "3 → 12 chegadas; mix de categorias de esteira",
+   "fontes": [
+    "FAA_JO_3120_4S",
+    "EC_CCC"
+   ],
+   "justificativa": "A FAA usa cenários TRACON de complexidade crescente (TSEW: nível 10+); o módulo já prevê o C-APP1.",
+   "estado": "planejado"
+  },
+  {
+   "id": "FO-05",
+   "nome": "Espera (holding) e escalonamento de níveis",
+   "finalidades": [
+    "formar",
+    "reciclar"
+   ],
+   "orgao": "APP",
+   "bloco_modulo": null,
+   "descricao": "Pista fechada ou fila: enviar para espera, atribuir níveis na pilha, liberar na ordem certa.",
+   "metricas": [
+    "tempo de espera total",
+    "ordem de saída correta",
+    "perdas de separação"
+   ],
+   "competencias": [
+    "gestao_trafego_capacidade",
+    "solucao_problemas_decisao"
+   ],
+   "progressao": "1 espera → 2 esperas com transferência entre elas",
+   "fontes": [
+    "EC_CCC"
+   ],
+   "justificativa": "Técnica de gestão de capacidade da ementa de rating APP (CCC).",
+   "estado": "planejado"
+  },
+  {
+   "id": "FO-06",
+   "nome": "Coordenação e transferência entre setores",
+   "finalidades": [
+    "formar"
+   ],
+   "orgao": "ACC",
+   "bloco_modulo": "C-ACC1",
+   "descricao": "Dupla Radar + Assistente (planejador): coordenar níveis e pontos de transferência com o setor adjacente simulado.",
+   "metricas": [
+    "coordenações corretas",
+    "transferências fora do acordo",
+    "antecedência da coordenação min"
+   ],
+   "competencias": [
+    "coordenacao",
+    "trabalho_equipe",
+    "comunicacao"
+   ],
+   "progressao": "1 setor adjacente → vários, com pedido de nível fora do acordo",
+   "fontes": [
+    "FAA_JO_3120_4S",
+    "ZAGREB_BEST"
+   ],
+   "justificativa": "A FAA treina as posições Radar e Radar Associate em simulação simultânea; o módulo prevê o C-ACC1.",
+   "estado": "planejado"
+  },
+  {
+   "id": "FO-07",
+   "nome": "Controle convencional (não radar)",
+   "finalidades": [
+    "formar",
+    "reciclar"
+   ],
+   "orgao": "APP",
+   "bloco_modulo": null,
+   "descricao": "Separação por tempo e por estimativas em fixos, com fichas de progressão de voo e reportes de posição.",
+   "metricas": [
+    "erros de separação por tempo",
+    "fichas atualizadas %"
+   ],
+   "competencias": [
+    "separacao_conflitos",
+    "consciencia_situacional"
+   ],
+   "progressao": "2 aeronaves na mesma aerovia → aerovias que se cruzam",
+   "fontes": [
+    "FAA_JO_3120_4S",
+    "EC_CCC"
+   ],
+   "justificativa": "A FAA mantém o Stage 6 (Nonradar); é também a base da contingência por falha de radar (ver RC-02).",
+   "estado": "planejado"
+  },
+  {
+   "id": "FO-08",
+   "nome": "Aeródromo: uso da pista",
+   "finalidades": [
+    "formar"
+   ],
+   "orgao": "TWR",
+   "bloco_modulo": "C-TWR1",
+   "descricao": "Pousos e decolagens intercalados numa pista única; decidir quem usa a pista e quando arremeter.",
+   "metricas": [
+    "ocupação da pista %",
+    "arremetidas provocadas",
+    "atraso de decolagem"
+   ],
+   "competencias": [
+    "gestao_trafego_capacidade",
+    "solucao_problemas_decisao"
+   ],
+   "progressao": "só chegadas → misto → misto com táxi cruzando a pista",
+   "fontes": [
+    "ZAGREB_BEST",
+    "EC_CCC"
+   ],
+   "justificativa": "Zagreb aplica 7 exercícios de aeródromo no basic training; o módulo prevê o C-TWR1. Executado nos simuladores de torre já existentes para cada aeródromo da área do CRCEA-SE; este projeto só importa o resultado e faz a transferência radar ↔ TWR (F5 do prompt principal).",
+   "estado": "externo"
+  },
+  {
+   "id": "FO-09",
+   "nome": "Fraseologia e cotejamento",
+   "finalidades": [
+    "formar",
+    "reciclar"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": null,
+   "descricao": "Pilotos simulados cotejam com erros (nível, proa, indicativo parecido); o aluno precisa detectar e corrigir.",
+   "metricas": [
+    "erros de cotejamento não corrigidos",
+    "transmissões fora do padrão"
+   ],
+   "competencias": [
+    "comunicacao"
+   ],
+   "progressao": "1 erro por exercício → indicativos semelhantes no mesmo setor",
+   "fontes": [
+    "ZAGREB_BEST",
+    "UE_2015_340"
+   ],
+   "justificativa": "O briefing de cada exercício de Zagreb cobre a radiotelefonia; a UE exige fraseologia aprovada no treino de emergência.",
+   "estado": "planejado"
+  },
+  {
+   "id": "RC-01",
+   "nome": "Emergências em voo",
+   "finalidades": [
+    "reciclar",
+    "formar"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": "D",
+   "descricao": "Falha de motor, despressurização com descida de emergência, emergência médica, combustível mínimo, no meio do tráfego normal.",
+   "metricas": [
+    "tempo até a primeira ação s",
+    "perdas de separação durante a emergência",
+    "itens do checklist cumpridos %"
+   ],
+   "competencias": [
+    "situacoes_fora_rotina",
+    "solucao_problemas_decisao",
+    "comunicacao"
+   ],
+   "progressao": "1 emergência com pouco tráfego → emergência com tráfego de pico",
+   "fontes": [
+    "UE_2015_340",
+    "FAA_JO_3120_4S"
+   ],
+   "justificativa": "A reciclagem da UE inclui situações anormais e de emergência; a FAA prevê treino de Refresher para situações pouco frequentes.",
+   "estado": "planejado"
+  },
+  {
+   "id": "RC-02",
+   "nome": "Sistema degradado: falha de radar ou de comunicação",
+   "finalidades": [
+    "reciclar"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": "D",
+   "descricao": "O radar cai ou a frequência falha no meio do exercício; o controlador passa para separação convencional ou usa a frequência alternativa.",
+   "metricas": [
+    "tempo para reorganizar s",
+    "perdas de separação na transição",
+    "aeronaves contatadas"
+   ],
+   "competencias": [
+    "situacoes_fora_rotina",
+    "consciencia_situacional",
+    "gestao_carga_trabalho"
+   ],
+   "progressao": "falha parcial anunciada → falha total sem aviso",
+   "fontes": [
+    "UE_2015_340",
+    "FAA_JO_3120_4S"
+   ],
+   "justificativa": "A reciclagem exige situações anormais; a transição usa a base do FO-07.",
+   "estado": "planejado"
+  },
+  {
+   "id": "RC-03",
+   "nome": "Mudança operacional: troca de pista ou setor bloqueado por meteorologia",
+   "finalidades": [
+    "reciclar",
+    "formar"
+   ],
+   "orgao": "APP",
+   "bloco_modulo": "D",
+   "descricao": "Troca de pista em uso com tráfego na final, ou formação meteorológica bloqueando parte do setor e exigindo desvios.",
+   "metricas": [
+    "tempo para reorganizar",
+    "perdas de separação durante a mudança",
+    "milhas extras"
+   ],
+   "competencias": [
+    "situacoes_fora_rotina",
+    "gestao_trafego_capacidade"
+   ],
+   "progressao": "mudança anunciada com antecedência → mudança imediata",
+   "fontes": [
+    "UE_2015_340"
+   ],
+   "justificativa": "Já previsto no bloco D do módulo; é situação anormal da reciclagem da UE.",
+   "estado": "planejado"
+  },
+  {
+   "id": "RC-04",
+   "nome": "Pico de tráfego (ganho de habilidade)",
+   "finalidades": [
+    "reciclar"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": null,
+   "descricao": "Cenário do próprio órgão acima da demanda usual, para manter a técnica de gestão de capacidade.",
+   "metricas": [
+    "movimentos/hora atendidos",
+    "atraso médio",
+    "perdas de separação",
+    "NASA-TLX"
+   ],
+   "competencias": [
+    "gestao_trafego_capacidade",
+    "gestao_carga_trabalho",
+    "autogestao"
+   ],
+   "progressao": "+10% → +30% da demanda de pico real",
+   "fontes": [
+    "FAA_JO_3120_4S"
+   ],
+   "justificativa": "Equivale ao Skill Enhancement Training da FAA (parte do Proficiency Training).",
+   "estado": "planejado"
+  },
+  {
+   "id": "RC-05",
+   "nome": "Baixa demanda prolongada (vigilância)",
+   "finalidades": [
+    "reciclar"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": null,
+   "descricao": "Turno longo com pouco tráfego e um evento raro inserido (ex.: desvio de nível não autorizado, aeronave sem transponder).",
+   "metricas": [
+    "tempo de detecção do evento raro",
+    "evento perdido (sim/não)"
+   ],
+   "competencias": [
+    "consciencia_situacional",
+    "autogestao"
+   ],
+   "progressao": "evento aos 15 min → evento aos 60 min",
+   "fontes": [
+    "FAA_JO_3120_4S"
+   ],
+   "justificativa": "A FAA associa o Recurrent Training a fatores humanos e à gestão de risco; a queda de vigilância com pouco tráfego é um risco conhecido.",
+   "estado": "planejado"
+  },
+  {
+   "id": "RC-06",
+   "nome": "Atualização de normas e procedimentos",
+   "finalidades": [
+    "reciclar"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": null,
+   "descricao": "Cenário curto que exercita uma regra nova ou alterada (ex.: alteração da ICA 100-37) e questionário de verificação.",
+   "metricas": [
+    "aplicação correta da regra nova %",
+    "acertos no questionário %"
+   ],
+   "competencias": [
+    "solucao_problemas_decisao"
+   ],
+   "progressao": "regra isolada → regra combinada com tráfego",
+   "fontes": [
+    "FAA_JO_3120_4S",
+    "UE_2015_340"
+   ],
+   "justificativa": "O Refresher Training da FAA serve para manter e atualizar o que o controlador já sabe; na UE, o refresher é parte do continuation training.",
+   "estado": "planejado"
+  }
+ ]
 }

@@ -26,3 +26,7 @@ Um exercício pode servir a mais de uma finalidade (ex.: FO-07 convencional tamb
 - Exercícios originais: medem as mesmas aptidões, sem copiar itens de testes protegidos.
 - FEAST III (personalidade) ficou fora: é avaliação psicológica (o módulo diz que a indicação "não a substitui").
 - O limiar de 75% e as faixas de nota de Zagreb são de uma instituição; não viram regra aqui.
+
+## Torre (TWR)
+O CRCEA-SE já tem simuladores de torre para cada aeródromo da área. FO-08 (uso da pista) e C-TWR1 ficam
+`externo`: rodam lá; este projeto importa o resultado para o perfil e o painel e faz a transferência radar ↔ TWR (F5).

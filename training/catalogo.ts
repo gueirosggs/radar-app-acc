@@ -24,7 +24,7 @@ export interface TipoExercicio {
   progressao: string;               // como a dificuldade cresce
   fontes: string[];                 // ids em `fontes`
   justificativa: string;            // por que existe, em uma frase, ligada à fonte
-  estado: 'implementado' | 'planejado';
+  estado: 'implementado' | 'planejado' | 'externo'; // externo = roda em outro simulador (ex.: torre); aqui só o resultado
 }
 
 export interface Catalogo { versao: string; aviso: string; fontes: Fonte[]; exercicios: TipoExercicio[] }
