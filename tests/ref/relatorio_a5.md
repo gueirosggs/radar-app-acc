@@ -1,6 +1,6 @@
 # Relatório A5 — referência × motor
 
-Gerado em 2026-12-07T00:04:54.486Z.
+Gerado em 2026-12-07T00:11:16.411Z.
 
 | Cenário | X | Tabela (ref.) | Ref. sem arred. | Motor | Dif. motor − tabela | Dif. motor − ref. | Gate ref. | Gate motor | Situação |
 |---|---|---|---|---|---|---|---|---|---|

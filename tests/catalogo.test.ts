@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import cat from '../data/exercicios_catalogo.json';
-import { porFinalidade, validarCatalogo, type Catalogo } from '../core';
+import cat from '../training/exercicios_catalogo.json';
+import { porFinalidade, validarCatalogo, type Catalogo } from '../training';
 
 const c = cat as Catalogo;
 describe('catálogo de exercícios', () => {

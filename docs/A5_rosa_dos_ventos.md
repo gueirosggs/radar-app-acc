@@ -6,7 +6,7 @@ Módulo de avaliação ATCO, seções 3 (A5) e 6 (aceite). Idealização e valid
 ## Premissas da referência (`tests/ref/rosa_ref.py`, arquivo oficial, copiado sem alteração)
 SHA-256: `9fe3b6217dcda9a97ff72ea1737fd537f42dbdf3a26325ee29b1633030fe3837`
 
-| Premissa | Valor | Onde no motor |
+| Premissa | Valor | Onde no código (`training/a5_rosa.ts`) |
 |---|---|---|
 | Velocidade | 250 kt, todas iguais | `CONFIG_A5_PADRAO.velocidadeKt` |
 | Nível | o mesmo para todas (FL150) | `nivelFL` |

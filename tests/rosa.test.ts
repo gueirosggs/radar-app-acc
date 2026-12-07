@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import tabela from './ref/rosa_tabela_secao6.json';
-import { CONFIG_A5_PADRAO, procedimentoReferencia, simularA5 } from '../core';
+import { CONFIG_A5_PADRAO, procedimentoReferencia, simularA5 } from '../training';
+import { avaliarA5 } from '../assessment';
 
 const TOL_NM = 0.3;
 
@@ -24,15 +25,17 @@ describe('A5 rosa dos ventos × referência oficial', () => {
 describe('A5 regras de avaliação (seção 3)', () => {
   it('8 anv 30 NM +10°: passa no gate, mas há perda de separação (3,9 < 5 NM) → não é sucesso', () => {
     const r = simularA5({ ...CONFIG_A5_PADRAO, n: 8, distanciaNm: 30 }, () => procedimentoReferencia(10, 30));
+    const a = avaliarA5(r, CONFIG_A5_PADRAO);
     expect(r.noGate).toBe(8);
-    expect(r.perdaSeparacao).toBe(true);
-    expect(r.sucesso).toBe(false);
+    expect(a.perdaSeparacao).toBe(true);
+    expect(a.sucesso).toBe(false);
   });
   it('procedimento de referência = 2 instruções por aeronave → ideal', () => {
     const r = simularA5({ ...CONFIG_A5_PADRAO, n: 4, distanciaNm: 50 }, () => procedimentoReferencia(30, 50));
+    const a = avaliarA5(r, CONFIG_A5_PADRAO);
     expect(r.totalInstrucoes).toBe(8);
-    expect(r.classificacaoInstrucoes).toBe('ideal');
-    expect(r.sucesso).toBe(true);
+    expect(a.classificacaoInstrucoes).toBe('ideal');
+    expect(a.sucesso).toBe(true);
   });
   it('sem instrução, todas convergem ao centro (separação ~0)', () => {
     const r = simularA5({ ...CONFIG_A5_PADRAO, n: 4, distanciaNm: 30 }, () => []);

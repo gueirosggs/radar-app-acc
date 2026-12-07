@@ -5,5 +5,5 @@
     "resolveJsonModule": true, "skipLibCheck": true, "types": ["node", "vitest/globals"],
     "lib": ["ES2022", "DOM"]
   },
-  "include": ["core", "data", "view2d", "view3d", "ui", "tests", "main.ts"]
+  "include": ["core", "training", "assessment", "data", "view2d", "view3d", "ui", "tests", "main.ts"]
 }

@@ -1,6 +1,6 @@
 # Catálogo de tipos de exercício ATCO
 
-Dados em `data/exercicios_catalogo.json`; tipos e validação em `core/catalogo.ts`; teste em `tests/catalogo.test.ts`.
+Dados em `training/exercicios_catalogo.json`; tipos e validação em `training/catalogo.ts`; teste em `tests/catalogo.test.ts`.
 Pesquisa feita em 07/12/2026, com Firecrawl.
 
 ## Finalidades

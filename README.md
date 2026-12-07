@@ -9,11 +9,19 @@ Idealização, concepção operacional, requisitos e validação crítica: Gilma
 ## Estrutura
 | Pasta | Conteúdo |
 |---|---|
-| `core/` | motor de simulação, sem dependência de interface (`geo.ts`, `exercicios/a5_rosa.ts`) |
-| `data/` | `normas.json` (fontes, rótulo "conferir edição vigente") e configurações |
-| `view2d/`, `view3d/`, `ui/` | aguardam o prompt principal |
+| `core/` | motor único do radar, sem dependência de desenho (hoje `geo.ts`; F1: sim, airspace, alerts, events, projection) |
+| `data/` | `normas.json` (fontes, rótulo "conferir edição vigente"), espaço aéreo e aeródromos |
+| `view2d/`, `view3d/`, `ui/` | tela STARS, cena 3D, painel (F1–F3 do prompt principal) |
+| `training/` | anexo: exercícios sobre o mesmo motor (`a5_rosa.ts`, catálogo de 24 tipos) |
+| `assessment/` | anexo: avaliação e painel de desempenho (`a5_avaliacao.ts`) |
 | `tests/` | testes Vitest; `tests/ref/` guarda a referência oficial e as medições |
 | `docs/` | documentação por exercício |
+
+## Por que um só repositório
+Os exercícios rodam no mesmo motor do radar (vetoração, STCA, esteira, telas 2D/3D). Separar duplicaria o motor
+e os dois divergiriam: é o mesmo princípio de fonte única do 2D e do 3D.
+**Separação prevista na F4:** os dados de desempenho dos estagiários vão para um serviço à parte, com acesso por
+papel. O código continua aqui; o simulador pode ser aberto, as notas não.
 
 ## Instalação e uso
 Requisitos: Node 22+, Python 3 (só para a referência).

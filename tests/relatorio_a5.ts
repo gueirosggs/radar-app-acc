@@ -5,7 +5,7 @@
 import { writeFileSync } from 'node:fs';
 import tabela from './ref/rosa_tabela_secao6.json';
 import valores from './ref/rosa_ref_valores.json';
-import { CONFIG_A5_PADRAO, procedimentoReferencia, simularA5 } from '../core';
+import { CONFIG_A5_PADRAO, procedimentoReferencia, simularA5 } from '../training';
 
 const f = (v: number, d = 1) => v.toFixed(d).replace('.', ',');
 const linhas = ['| Cenário | X | Tabela (ref.) | Ref. sem arred. | Motor | Dif. motor − tabela | Dif. motor − ref. | Gate ref. | Gate motor | Situação |',

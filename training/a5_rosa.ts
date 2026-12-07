@@ -18,9 +18,10 @@
  * - Separação mínima radar 5 NM ou 3 NM: ICA 100-37 (id "ICA_100_37").
  * - Razão de curva padrão 3°/s: curva padrão (taxa 1), parâmetro configurável do módulo.
  *
- * O resultado é EVIDÊNCIA para o instrutor; não é critério automático de reprovação (seção 0).
+ * Este arquivo só simula e mede. A avaliação (sucesso, classificação) fica em assessment/a5_avaliacao.ts.
+ * Pendência F1: passar a cinemática para core/sim.ts (motor único do radar) mantendo o aceite.
  */
-import { difAngular, distancia, norm360, rad, rumo } from '../geo';
+import { difAngular, distancia, norm360, rad, rumo } from '../core/geo';
 
 /** Instrução ATC do exercício. */
 export type Instrucao =
@@ -66,10 +67,7 @@ export interface ResultadoA5 {
   parSeparacaoMinima: [string, string];
   noGate: number;                // aeronaves que cruzaram a linha do gate dentro da largura
   total: number;
-  perdaSeparacao: boolean;       // separacaoMinimaNm < minimoSeparacaoNm
-  sucesso: boolean;              // todas no gate E sem perda de separação (seção 3, A5)
   totalInstrucoes: number;
-  classificacaoInstrucoes: 'ideal' | 'aceitavel' | 'abaixo_do_padrao';
   tempoUltimaNoGateS: number | null;
   duracaoS: number;
 }
@@ -160,15 +158,10 @@ export function simularA5(cfg: ConfigA5, plano: (a: AeronaveA5) => InstrucaoProg
 
   const noGate = ac.filter(a => a.gate).length;
   const totalInstrucoes = ac.reduce((s, a) => s + a.instrucoesRecebidas, 0);
-  const porAnv = totalInstrucoes / cfg.n;
-  const perda = sepMin < cfg.minimoSeparacaoNm;
   const tempos = ac.map(a => a.tempoGateS).filter((t): t is number => t !== null);
   return {
     separacaoMinimaNm: sepMin, instanteSeparacaoMinimaS: tSep, parSeparacaoMinima: par,
-    noGate, total: cfg.n, perdaSeparacao: perda, sucesso: noGate === cfg.n && !perda,
-    totalInstrucoes,
-    // seção 3: ideal 2/aeronave; aceitável 3/aeronave; acima de 3 = abaixo do padrão
-    classificacaoInstrucoes: porAnv <= 2 ? 'ideal' : porAnv <= 3 ? 'aceitavel' : 'abaixo_do_padrao',
+    noGate, total: cfg.n, totalInstrucoes,
     tempoUltimaNoGateS: tempos.length === cfg.n ? Math.max(...tempos) : null,
     duracaoS: passos * cfg.passoS,
   };
