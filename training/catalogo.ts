@@ -1,6 +1,6 @@
 /**
  * Catálogo de tipos de exercício ATCO por finalidade: FORMAR, PERFIL (testar aptidão) e RECICLAR.
- * Dados em data/exercicios_catalogo.json; fontes em data/normas.json e na lista `fontes` do catálogo.
+ * Dados em training/exercicios_catalogo.json; fontes em data/normas.json e na lista `fontes` do catálogo.
  * Princípio (módulo, seção 0): todo resultado é evidência; nenhum é critério automático de reprovação.
  */
 export type Finalidade = 'formar' | 'perfil' | 'reciclar';
