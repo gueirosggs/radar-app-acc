@@ -42,4 +42,5 @@ npm run bench:core -- 150     # tick do núcleo
 - Aeródromos (9, inclusive SBBR do curso ATM 015) da AISWEB com verificação geométrica: `docs/aerodromos.md`.
 - F1 núcleo pronto (sim, airspace, alerts, events, projection; 44 testes): `docs/nucleo.md`.
 - F1 tela 2D pronta (etiqueta, rastro, projeção, varredura, zoom/pan, anéis, régua, seleção, filtro por console, temas com contraste, tráfego fictício, instruções, linha do tempo); 61 fps com 150 aeronaves (indicativo): `docs/view2d.md`. **F1 fechada.**
+- Estudo de tela para sala iluminada, handoff, plano de voo, desempenho (BADA/OpenAP) e lado piloto: `docs/estudo_ihm_desempenho_pseudopiloto.md` (decisões pendentes na seção 5).
 - Pendente: F2 (3D), núcleo de dados do anexo, A1–A4.
