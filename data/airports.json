@@ -1,0 +1,562 @@
+{
+ "_fonte": "AISWEB/DECEA, ROTAER e distâncias declaradas, consulta 07/12/2026 (página atualizada em 03/12/2026). Uso Ostensivo.",
+ "_aviso": "Conferir edição vigente (AIRAC). Coordenadas WGS-84. Rumos verdadeiros e distâncias são derivados (Vincenty).",
+ "_regra_paralelas": "ICAO Doc 4444: para esteira, paralelas com afastamento < 760 m tratadas como pista única (conferir edição vigente).",
+ "avisos": [],
+ "aerodromos": [
+  {
+   "icao": "SBBR",
+   "nome": "Brasília",
+   "arp": {
+    "lat": -15.871111111111112,
+    "lon": -47.91861111111111
+   },
+   "elev_ft": 3498,
+   "rotaer": "D-AMDT 27/26",
+   "fir_orgao": "SBBS (CINDACTA 1)",
+   "cabeceiras": [
+    {
+     "rwy": "11R",
+     "tora_m": 3150,
+     "toda_m": 3300,
+     "asda_m": 3150,
+     "lda_m": 3150,
+     "lat": -15.880669444444445,
+     "lon": -47.939988888888884,
+     "deslocamento_m": 0,
+     "precisao_coord": "0,01\"",
+     "rumo_verdadeiro_deg": 86.2,
+     "dist_thr_thr_m": 3149,
+     "coord_representa": "cabeceira deslocada (em uso)"
+    },
+    {
+     "rwy": "29L",
+     "tora_m": 3300,
+     "toda_m": 3300,
+     "asda_m": 3300,
+     "lda_m": 3150,
+     "lat": -15.878783333333335,
+     "lon": -47.910647222222224,
+     "deslocamento_m": 150,
+     "precisao_coord": "0,01\"",
+     "rumo_verdadeiro_deg": 266.2,
+     "dist_thr_thr_m": 3149,
+     "coord_representa": "cabeceira deslocada (em uso)"
+    },
+    {
+     "rwy": "11L",
+     "tora_m": 3050,
+     "toda_m": 3200,
+     "asda_m": 3050,
+     "lda_m": 3050,
+     "lat": -15.863572222222222,
+     "lon": -47.92756111111111,
+     "deslocamento_m": 0,
+     "precisao_coord": "0,01\"",
+     "rumo_verdadeiro_deg": 86.19,
+     "dist_thr_thr_m": 3050,
+     "coord_representa": "cabeceira deslocada (em uso)"
+    },
+    {
+     "rwy": "29R",
+     "tora_m": 3200,
+     "toda_m": 3200,
+     "asda_m": 3200,
+     "lda_m": 3050,
+     "lat": -15.861738888888889,
+     "lon": -47.89915,
+     "deslocamento_m": 150,
+     "precisao_coord": "0,01\"",
+     "rumo_verdadeiro_deg": 266.18,
+     "dist_thr_thr_m": 3050,
+     "coord_representa": "cabeceira deslocada (em uso)"
+    }
+   ],
+   "paralelas": [
+    {
+     "pistas": [
+      "11R/29L",
+      "11L/29R"
+     ],
+     "afastamento_eixos_m": 1800,
+     "esteira_pista_unica": false
+    }
+   ]
+  },
+  {
+   "icao": "SBSP",
+   "nome": "São Paulo/Congonhas",
+   "arp": {
+    "lat": -23.62611111111111,
+    "lon": -46.656388888888884
+   },
+   "elev_ft": 2634,
+   "rotaer": "D-AMDT 47/26 (D-AMDT 50/26 publicada)",
+   "fir_orgao": "SBBS (CRCEA-SE)",
+   "cabeceiras": [
+    {
+     "rwy": "17L",
+     "tora_m": 1345,
+     "toda_m": 1345,
+     "asda_m": 1345,
+     "lda_m": 1195,
+     "lat": -23.620833333333334,
+     "lon": -46.658055555555556,
+     "deslocamento_m": 0,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 147.08,
+     "dist_thr_thr_m": 1356,
+     "coord_representa": "extremidade física da pista"
+    },
+    {
+     "rwy": "35R",
+     "tora_m": 1345,
+     "toda_m": 1345,
+     "asda_m": 1345,
+     "lda_m": 1195,
+     "lat": -23.63111111111111,
+     "lon": -46.65083333333333,
+     "deslocamento_m": 0,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 327.08,
+     "dist_thr_thr_m": 1356,
+     "coord_representa": "extremidade física da pista"
+    },
+    {
+     "rwy": "17R",
+     "tora_m": 1760,
+     "toda_m": 1883,
+     "asda_m": 1760,
+     "lda_m": 1660,
+     "lat": -23.620833333333334,
+     "lon": -46.660555555555554,
+     "deslocamento_m": 103,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 146.87,
+     "dist_thr_thr_m": 1763,
+     "coord_representa": "extremidade física da pista"
+    },
+    {
+     "rwy": "35L",
+     "tora_m": 1760,
+     "toda_m": 1883,
+     "asda_m": 1760,
+     "lda_m": 1660,
+     "lat": -23.634166666666665,
+     "lon": -46.651111111111106,
+     "deslocamento_m": 27,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 326.87,
+     "dist_thr_thr_m": 1763,
+     "coord_representa": "extremidade física da pista"
+    }
+   ],
+   "paralelas": [
+    {
+     "pistas": [
+      "17L/35R",
+      "17R/35L"
+     ],
+     "afastamento_eixos_m": 214,
+     "esteira_pista_unica": true
+    }
+   ]
+  },
+  {
+   "icao": "SBGR",
+   "nome": "Guarulhos",
+   "arp": {
+    "lat": -23.435555555555556,
+    "lon": -46.473055555555554
+   },
+   "elev_ft": 2461,
+   "rotaer": "D-AMDT 49/26",
+   "fir_orgao": "SBBS (CRCEA-SE)",
+   "cabeceiras": [
+    {
+     "rwy": "10L",
+     "tora_m": 3700,
+     "toda_m": 3700,
+     "asda_m": 3760,
+     "lda_m": 3610,
+     "lat": -23.434166666666666,
+     "lon": -46.4825,
+     "deslocamento_m": 90,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 73.41,
+     "dist_thr_thr_m": 3555,
+     "coord_representa": "cabeceira deslocada (em uso)"
+    },
+    {
+     "rwy": "28R",
+     "tora_m": 3700,
+     "toda_m": 3700,
+     "asda_m": 3760,
+     "lda_m": 3640,
+     "lat": -23.425,
+     "lon": -46.44916666666666,
+     "deslocamento_m": 60,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 253.4,
+     "dist_thr_thr_m": 3555,
+     "coord_representa": "cabeceira deslocada (em uso)"
+    },
+    {
+     "rwy": "10R",
+     "tora_m": 3000,
+     "toda_m": 3300,
+     "asda_m": 3060,
+     "lda_m": 3000,
+     "lat": -23.43888888888889,
+     "lon": -46.48694444444445,
+     "deslocamento_m": 0,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 73.28,
+     "dist_thr_thr_m": 2994,
+     "coord_representa": "extremidade física da pista"
+    },
+    {
+     "rwy": "28L",
+     "tora_m": 3000,
+     "toda_m": 3000,
+     "asda_m": 3060,
+     "lda_m": 3000,
+     "lat": -23.43111111111111,
+     "lon": -46.45888888888889,
+     "deslocamento_m": 0,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 253.27,
+     "dist_thr_thr_m": 2994,
+     "coord_representa": "extremidade física da pista"
+    }
+   ],
+   "paralelas": [
+    {
+     "pistas": [
+      "10L/28R",
+      "10R/28L"
+     ],
+     "afastamento_eixos_m": 372,
+     "esteira_pista_unica": true
+    }
+   ]
+  },
+  {
+   "icao": "SBKP",
+   "nome": "Viracopos",
+   "arp": {
+    "lat": -23.006944444444443,
+    "lon": -47.13444444444444
+   },
+   "elev_ft": 2170,
+   "rotaer": "D-AMDT 47/26 (D-AMDT 50/26 publicada)",
+   "fir_orgao": "SBBS (CRCEA-SE)",
+   "cabeceiras": [
+    {
+     "rwy": "15",
+     "tora_m": 3150,
+     "toda_m": 3390,
+     "asda_m": 3150,
+     "lda_m": 3150,
+     "lat": -22.998611111111114,
+     "lon": -47.14694444444444,
+     "deslocamento_m": 0,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 127.54,
+     "dist_thr_thr_m": 3232,
+     "coord_representa": "extremidade física da pista"
+    },
+    {
+     "rwy": "33",
+     "tora_m": 3240,
+     "toda_m": 3390,
+     "asda_m": 3240,
+     "lda_m": 3150,
+     "lat": -23.01638888888889,
+     "lon": -47.121944444444445,
+     "deslocamento_m": 0,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 307.53,
+     "dist_thr_thr_m": 3232,
+     "coord_representa": "extremidade física da pista"
+    }
+   ],
+   "paralelas": []
+  },
+  {
+   "icao": "SBMT",
+   "nome": "Campo de Marte",
+   "arp": {
+    "lat": -23.509166666666665,
+    "lon": -46.6375
+   },
+   "elev_ft": 2372,
+   "rotaer": "D-AMDT 49/26",
+   "fir_orgao": "SBBS (CRCEA-SE)",
+   "cabeceiras": [
+    {
+     "rwy": "12",
+     "tora_m": 1450,
+     "toda_m": 1450,
+     "asda_m": 1524,
+     "lda_m": 1224,
+     "lat": -23.50831388888889,
+     "lon": -46.64245555555556,
+     "deslocamento_m": 300,
+     "precisao_coord": "0,01\"",
+     "rumo_verdadeiro_deg": 100.28,
+     "dist_thr_thr_m": 1147,
+     "coord_representa": "cabeceira deslocada (em uso)"
+    },
+    {
+     "rwy": "30",
+     "tora_m": 1300,
+     "toda_m": 1300,
+     "asda_m": 1510,
+     "lda_m": 1360,
+     "lat": -23.51016111111111,
+     "lon": -46.63140555555555,
+     "deslocamento_m": 150,
+     "precisao_coord": "0,01\"",
+     "rumo_verdadeiro_deg": 280.27,
+     "dist_thr_thr_m": 1147,
+     "coord_representa": "cabeceira deslocada (em uso)"
+    }
+   ],
+   "paralelas": []
+  },
+  {
+   "icao": "SBSJ",
+   "nome": "São José dos Campos",
+   "arp": {
+    "lat": -23.228888888888886,
+    "lon": -45.87111111111111
+   },
+   "elev_ft": 2123,
+   "rotaer": "D-AMDT 42/26",
+   "fir_orgao": "SBBS (CRCEA-SE)",
+   "cabeceiras": [
+    {
+     "rwy": "16",
+     "tora_m": 2675,
+     "toda_m": 2675,
+     "asda_m": 2958,
+     "lda_m": 2675,
+     "lat": -23.21972222222222,
+     "lon": -45.871944444444445,
+     "deslocamento_m": 0,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 134.58,
+     "dist_thr_thr_m": 2674,
+     "coord_representa": "extremidade física da pista"
+    },
+    {
+     "rwy": "34",
+     "tora_m": 2675,
+     "toda_m": 2675,
+     "asda_m": 2675,
+     "lda_m": 2675,
+     "lat": -23.236666666666668,
+     "lon": -45.85333333333333,
+     "deslocamento_m": 0,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 314.57,
+     "dist_thr_thr_m": 2674,
+     "coord_representa": "extremidade física da pista"
+    }
+   ],
+   "paralelas": []
+  },
+  {
+   "icao": "SBRJ",
+   "nome": "Rio de Janeiro/Santos Dumont",
+   "arp": {
+    "lat": -22.91,
+    "lon": -43.1625
+   },
+   "elev_ft": 10,
+   "rotaer": "D-AMDT 33/26",
+   "fir_orgao": "SBCW (CRCEA-SE)",
+   "cabeceiras": [
+    {
+     "rwy": "02L",
+     "tora_m": 1260,
+     "toda_m": 1260,
+     "asda_m": 1260,
+     "lda_m": 1260,
+     "lat": -22.91583333333333,
+     "lon": -43.163333333333334,
+     "deslocamento_m": 0,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 357.35,
+     "dist_thr_thr_m": 1232,
+     "coord_representa": "extremidade física da pista"
+    },
+    {
+     "rwy": "20R",
+     "tora_m": 1260,
+     "toda_m": 1260,
+     "asda_m": 1260,
+     "lda_m": 1260,
+     "lat": -22.904722222222222,
+     "lon": -43.163888888888884,
+     "deslocamento_m": 0,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 177.35,
+     "dist_thr_thr_m": 1232,
+     "coord_representa": "extremidade física da pista"
+    },
+    {
+     "rwy": "02R",
+     "tora_m": 1323,
+     "toda_m": 1323,
+     "asda_m": 1323,
+     "lda_m": 1323,
+     "lat": -22.91638888888889,
+     "lon": -43.1625,
+     "deslocamento_m": 0,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 356.21,
+     "dist_thr_thr_m": 1295,
+     "coord_representa": "extremidade física da pista"
+    },
+    {
+     "rwy": "20L",
+     "tora_m": 1323,
+     "toda_m": 1323,
+     "asda_m": 1323,
+     "lda_m": 1323,
+     "lat": -22.904722222222222,
+     "lon": -43.163333333333334,
+     "deslocamento_m": 0,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 176.21,
+     "dist_thr_thr_m": 1295,
+     "coord_representa": "extremidade física da pista"
+    }
+   ],
+   "paralelas": [
+    {
+     "pistas": [
+      "02L/20R",
+      "02R/20L"
+     ],
+     "afastamento_eixos_m": 83,
+     "esteira_pista_unica": true
+    }
+   ]
+  },
+  {
+   "icao": "SBGL",
+   "nome": "Rio de Janeiro/Galeão",
+   "arp": {
+    "lat": -22.810000000000002,
+    "lon": -43.25055555555556
+   },
+   "elev_ft": 28,
+   "rotaer": "D-AMDT 41/26",
+   "fir_orgao": "SBCW (CRCEA-SE)",
+   "cabeceiras": [
+    {
+     "rwy": "10",
+     "tora_m": 4000,
+     "toda_m": 4000,
+     "asda_m": 4000,
+     "lda_m": 4000,
+     "lat": -22.801944444444445,
+     "lon": -43.25527777777778,
+     "deslocamento_m": 0,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 74.38,
+     "dist_thr_thr_m": 3998,
+     "coord_representa": "extremidade física da pista"
+    },
+    {
+     "rwy": "28",
+     "tora_m": 4000,
+     "toda_m": 4000,
+     "asda_m": 4000,
+     "lda_m": 4000,
+     "lat": -22.792222222222225,
+     "lon": -43.217777777777776,
+     "deslocamento_m": 0,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 254.37,
+     "dist_thr_thr_m": 3998,
+     "coord_representa": "extremidade física da pista"
+    },
+    {
+     "rwy": "15",
+     "tora_m": 3060,
+     "toda_m": 3180,
+     "asda_m": 3060,
+     "lda_m": 2930,
+     "lat": -22.813055555555557,
+     "lon": -43.26277777777778,
+     "deslocamento_m": 130,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 125.73,
+     "dist_thr_thr_m": 2950,
+     "coord_representa": "cabeceira deslocada (em uso)"
+    },
+    {
+     "rwy": "33",
+     "tora_m": 3050,
+     "toda_m": 3180,
+     "asda_m": 3050,
+     "lda_m": 2930,
+     "lat": -22.828611111111112,
+     "lon": -43.239444444444445,
+     "deslocamento_m": 120,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 305.72,
+     "dist_thr_thr_m": 2950,
+     "coord_representa": "cabeceira deslocada (em uso)"
+    }
+   ],
+   "paralelas": []
+  },
+  {
+   "icao": "SBJR",
+   "nome": "Jacarepaguá",
+   "arp": {
+    "lat": -22.9875,
+    "lon": -43.37
+   },
+   "elev_ft": 10,
+   "rotaer": "D-AMDT 48/26",
+   "fir_orgao": "SBCW (CRCEA-SE)",
+   "cabeceiras": [
+    {
+     "rwy": "03",
+     "tora_m": 900,
+     "toda_m": 900,
+     "asda_m": 900,
+     "lda_m": 900,
+     "lat": -22.990833333333335,
+     "lon": -43.3725,
+     "deslocamento_m": 0,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 3.65,
+     "dist_thr_thr_m": 894,
+     "coord_representa": "extremidade física da pista"
+    },
+    {
+     "rwy": "21",
+     "tora_m": 900,
+     "toda_m": 900,
+     "asda_m": 900,
+     "lda_m": 900,
+     "lat": -22.982777777777777,
+     "lon": -43.371944444444445,
+     "deslocamento_m": 0,
+     "precisao_coord": "1\" (~30 m)",
+     "rumo_verdadeiro_deg": 183.65,
+     "dist_thr_thr_m": 894,
+     "coord_representa": "extremidade física da pista"
+    }
+   ],
+   "paralelas": []
+  }
+ ]
+}

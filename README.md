@@ -35,4 +35,5 @@ npm run build   # checagem de tipos + build
 ## Estado (07/12/2026)
 - F1 parcial: motor do A5 + teste de aceite (16/16 dentro de ±0,3 NM; gate 16/16 exato). Ver `docs/A5_rosa_dos_ventos.md`.
 - Catálogo de 24 tipos de exercício (formar, perfil, reciclar): `docs/catalogo_exercicios.md`.
-- Pendente: prompt principal (interface 2D/3D), núcleo de dados (Aluno, Tentativa, Evento), A1–A4.
+- Aeródromos (9, inclusive SBBR do curso ATM 015) da AISWEB com verificação geométrica: `docs/aerodromos.md`.
+- Pendente: F1 do prompt principal (núcleo sim/airspace/alerts/events/projection + tela 2D), núcleo de dados do anexo, A1–A4.
