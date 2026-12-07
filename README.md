@@ -1,6 +1,7 @@
 # radar-app-acc — Radar APP/ACC (CRCEA-SE)
 
-Simulador de treino e avaliação de controladores (ATCO). Vite + TypeScript.
+Simulador/visualizador radar APP/ACC (2D STARS + 3D) com módulo de treino e avaliação ATCO. Vite + TypeScript.
+Especificação: `docs/prompt_principal.md` (principal) e `docs/modulo_avaliacao_atco.md` (anexo).
 Idealização, concepção operacional, requisitos e validação crítica: Gilmar Gueiros da Silva.
 
 > O sistema produz **evidência**. Não decide habilitação; a decisão segue a ICA 100-18 e a cadeia de comando.
