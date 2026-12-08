@@ -12,13 +12,16 @@
     "relatorio:a5": "vite-node tests/relatorio_a5.ts",
     "bench:fps": "node tests/bench_fps.mjs",
     "bench:core": "vite-node tests/bench_core.ts",
-    "demanda": "vite-node tools/importar_demanda.ts --"
+    "demanda": "vite-node tools/importar_demanda.ts --",
+    "servidor": "vite-node tools/servidor_rede_iniciar.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/ws": "^8.18.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vite-node": "^6.0.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "ws": "^8.23.1"
   }
 }

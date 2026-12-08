@@ -89,9 +89,17 @@ export class MestreEspelho {
   readonly replicas = new Map<string, { console: string | null; vistoMs: number }>();
   aoMudarReplicas: () => void = () => {};
 
-  constructor(private canal: CanalEspelho | null, private agoraMs: () => number = () => performance.now()) {
-    canal?.ouvir(m => this.receber(m));
+  /** Canais por onde o diário sai: navegador (BroadcastChannel) e, se ligada, a rede (core/espelho_rede.ts). */
+  private canais: CanalEspelho[] = [];
+  private readonly canal = { enviar: (m: MsgEspelho) => { for (const c of this.canais) c.enviar(m); } };
+
+  constructor(canal: CanalEspelho | null, private agoraMs: () => number = () => performance.now()) {
+    if (canal) this.adicionarCanal(canal);
   }
+
+  /** Liga mais um canal (ex.: servidor de rede): as réplicas dele pedem o diário com "ola". */
+  adicionarCanal(c: CanalEspelho) { this.canais.push(c); c.ouvir(m => this.receber(m)); }
+  removerCanal(c: CanalEspelho) { this.canais = this.canais.filter(x => x !== c); }
 
   /** Cria (ou recria) a simulação: nova época; as réplicas recomeçam. */
   iniciar(cfg: Partial<ConfigCenario>): Simulacao {
@@ -99,7 +107,7 @@ export class MestreEspelho {
     this.cfgInicio = cfgTransportavel(this.sim.cfg);
     this.epoca++; this.diario = []; this.seq = 0;
     this.proxy = envolver(this.sim, (m, a) => this.chamar(m, a), (k, v) => this.ajustar(k, v));
-    this.canal?.enviar({ tipo: 'inicio', epoca: this.epoca, cfg: this.cfgInicio, diario: [], seq: 0, para: null });
+    this.canal.enviar({ tipo: 'inicio', epoca: this.epoca, cfg: this.cfgInicio, diario: [], seq: 0, para: null });
     this.publicarConsoles(true);
     return this.proxy;
   }
@@ -107,7 +115,7 @@ export class MestreEspelho {
   private registrar(e: EntradaDiario) {
     const u = this.diario[this.diario.length - 1];
     if (e.k === 'passo' && u?.k === 'passo') u.n += e.n; else this.diario.push(e.k === 'passo' ? { ...e } : e);
-    this.canal?.enviar({ tipo: 'entrada', epoca: this.epoca, seq: this.seq++, e });
+    this.canal.enviar({ tipo: 'entrada', epoca: this.epoca, seq: this.seq++, e });
   }
 
   private chamar(m: Metodo, a: unknown[]) {
@@ -136,7 +144,7 @@ export class MestreEspelho {
       this.replicas.set(m.replica, { console: m.console, vistoMs: this.agoraMs() });
       this.publicarConsoles();
       if (m.tipo === 'ola' || novo)
-        this.canal?.enviar({ tipo: 'inicio', epoca: this.epoca, cfg: this.cfgInicio, diario: this.diario.map(e => ({ ...e })), seq: this.seq, para: m.replica });
+        this.canal.enviar({ tipo: 'inicio', epoca: this.epoca, cfg: this.cfgInicio, diario: this.diario.map(e => ({ ...e })), seq: this.seq, para: m.replica });
       if (novo) this.aoMudarReplicas();
     } else if (m.tipo === 'tchau') {
       if (this.replicas.delete(m.replica)) { this.publicarConsoles(); this.aoMudarReplicas(); }
@@ -162,6 +170,7 @@ export class ReplicaEspelho {
   proxy: Simulacao | null = null;
   epoca = -1;
   private seqEsperada = 0;
+  private pedindo = false;
   /** Chamado a cada nova época (cenário recriado no mestre). */
   aoIniciar: (proxy: Simulacao) => void = () => {};
 
@@ -173,6 +182,8 @@ export class ReplicaEspelho {
   /** Sinal de vida (chamar a cada poucos segundos); leva o console atual. */
   vivo() { this.canal.enviar({ tipo: 'vivo', replica: this.id, console: this.console }); }
   sair() { this.canal.enviar({ tipo: 'tchau', replica: this.id }); }
+  /** Pede o diário inteiro de novo (ex.: a conexão de rede caiu e voltou; entradas podem ter sido perdidas). */
+  ressincronizar() { this.canal.enviar({ tipo: 'ola', replica: this.id, console: this.console }); }
 
   receber(m: MsgEspelho) {
     if (m.tipo === 'inicio') {
@@ -181,7 +192,7 @@ export class ReplicaEspelho {
       // a cópia nasce com a configuração do mestre (mesmo console e mesmos automáticos na construção)
       const sim = new Simulacao(m.cfg);
       for (const e of m.diario) aplicarEntrada(sim, e);
-      this.sim = sim; this.epoca = m.epoca; this.seqEsperada = m.seq;
+      this.sim = sim; this.epoca = m.epoca; this.seqEsperada = m.seq; this.pedindo = false;
       // console desta tela: só para a interface (os automáticos vêm da lista do diário)
       sim.cfg.operador = this.console;
       this.proxy = envolver(sim,
@@ -191,6 +202,8 @@ export class ReplicaEspelho {
       this.aoIniciar(this.proxy);
     } else if (m.tipo === 'entrada') {
       if (!this.sim || m.epoca !== this.epoca || m.seq < this.seqEsperada) return;
+      // lacuna (mensagens perdidas, ex.: rede caiu): pede o diário inteiro em vez de divergir
+      if (m.seq > this.seqEsperada) { if (!this.pedindo) { this.pedindo = true; this.ressincronizar(); } return; }
       aplicarEntrada(this.sim, m.e); this.seqEsperada = m.seq + 1;
     }
   }

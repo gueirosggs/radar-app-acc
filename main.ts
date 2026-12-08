@@ -23,7 +23,8 @@ import { montarSecaoDemanda } from './ui/demanda_ui';
 import { montarSecaoFicha } from './ui/ficha_painel';
 import { montarSecaoRoteiro } from './ui/roteiro_ui';
 import { montarMenuContexto } from './ui/menu_contexto';
-import { MestreEspelho, ReplicaEspelho, canalNavegador } from './core/espelho';
+import { MestreEspelho, ReplicaEspelho, canalNavegador, type CanalEspelho } from './core/espelho';
+import { canalRede, urlRedeMesmaOrigem } from './core/espelho_rede';
 import { montarSecaoTelas } from './ui/telas_setor';
 import { ESPACO_ATIVO } from './core/cenario';
 
@@ -117,13 +118,31 @@ async function iniciarSetor() {
   const painelEl = document.querySelector<HTMLElement>('#painel')!;
   try { await carregarOpenAP(); }
   catch (e) { painelEl.textContent = `Falha ao carregar os dados de desempenho (openap/wrap.json): ${(e as Error).message}`; throw e; }
-  const canal = canalNavegador();
-  const c = new URLSearchParams(location.hash.split('?')[1] ?? '').get('c');
+  const hq = new URLSearchParams(location.hash.split('?')[1] ?? '');
+  const c = hq.get('c'), sala = hq.get('sala');
   document.title = `${c ?? 'Setor'} — Radar APP e ACC`;
+  let canal: CanalEspelho | null, aoConectar: ((f: () => void) => void) | null = null;
+  if (sala) {
+    // rede: chave digitada aqui (não vai na URL); guardada só nesta aba
+    let chave = sessionStorage.getItem(`radar-chave-${sala}`);
+    if (chave === null) {
+      painelEl.innerHTML = `<form id="fChave" class="grp"><h2>${c ?? 'Setor'} — sala ${sala}</h2><div class="lin"><label for="chave">Chave</label><input id="chave" type="password" autocomplete="off" required></div><button>Entrar</button><p class="fonte">Peça a chave ao instrutor.</p></form>`;
+      chave = await new Promise<string>(ok => painelEl.querySelector('#fChave')!.addEventListener('submit', e => { e.preventDefault(); ok(painelEl.querySelector<HTMLInputElement>('#chave')!.value); }));
+    }
+    const cr = canalRede(urlRedeMesmaOrigem(), sala, chave);
+    cr.aoEstado = (e, motivo) => {
+      if (e === 'recusado') { sessionStorage.removeItem(`radar-chave-${sala}`); painelEl.textContent = `Entrada recusada pelo servidor: ${motivo ?? ''}. Recarregue a página para tentar de novo.`; }
+      else if (e === 'conectado') sessionStorage.setItem(`radar-chave-${sala}`, chave!);
+      const av = document.querySelector('#replicaAviso'); if (av) av.textContent = e === 'conectado' ? `Tela de setor em rede (sala ${sala}): tempo, tráfego, espaço e cenário são do instrutor.` : 'Sem conexão com o servidor; tentando de novo…';
+    };
+    canal = cr; aoConectar = f => { cr.aoConectar = f; };
+  } else canal = canalNavegador();
   if (!canal) { painelEl.textContent = 'Este navegador não oferece BroadcastChannel: a tela de setor não funciona aqui.'; return; }
-  painelEl.textContent = 'Aguardando a tela do instrutor (abra-a neste mesmo navegador)…';
+  painelEl.textContent = sala ? 'Conectando ao servidor e aguardando a tela do instrutor…' : 'Aguardando a tela do instrutor (abra-a neste mesmo navegador)…';
   const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   const rep = new ReplicaEspelho(canal, id, c);
+  aoConectar?.(() => rep.ressincronizar());   // reconexão: entradas podem ter sido perdidas; pede o diário inteiro
+  setInterval(() => rep.vivo(), 3000);         // sinal de vida; antes do 1º diário também serve de "ola" (instrutor entrou depois)
   const sim0 = await new Promise<Simulacao>(ok => { rep.aoIniciar = ok; });
   let sim = sim0;
   painelEl.textContent = '';
@@ -141,7 +160,6 @@ async function iniciarSetor() {
   rep.aoIniciar = p => { sim = p; tela.sim = p; tela.invalidarFundo(); tela.selecionar(null); sincEspaco(); painel.atualizar(true); };
   montarMenuContexto(tela, () => sim, () => { painel.atualizar(true); painel.redesenharSel(); });
   Object.assign(window, { __radar: { tela, obterSim: () => sim, replica: rep } });
-  setInterval(() => rep.vivo(), 3000);
   addEventListener('pagehide', () => rep.sair());
   let ultPainel = 0;
   function quadro(t: number) {

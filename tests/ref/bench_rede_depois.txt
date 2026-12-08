@@ -1,0 +1,5 @@
+08/12/2026 — telas de setor em rede (WebSocket, tools/servidor_rede.ts)
+antes: sem rede (só BroadcastChannel; mensagem por passo ≤ 62 bytes — bench_varias_telas_depois.txt).
+depois: ida instrutor→servidor→setor, localhost, 1000 mensagens "passo": mediana 0.244 ms, p95 0.473 ms, máx 5.853 ms.
+Na rede local real somar a latência da LAN (tipicamente < 5 ms); na internet, a do enlace. O passo do motor é 1 s de simulação:
+a margem é grande. Motor sem mudança (bench:core inalterado).

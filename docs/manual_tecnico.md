@@ -36,6 +36,9 @@ Atualizado em 08/12/2026. Fontes completas das normas: `data/normas.json`.
 | Várias telas: canal | `radar-app-acc/espelho/v1` (BroadcastChannel; mesmo navegador) | `core/espelho.ts` `CANAL_ESPELHO` | projeto | projeto |
 | Várias telas: silêncio para tirar a tela da lista | 10 000 ms (sinal `vivo` a cada 3 000 ms) | `REPLICA_SILENCIO_MS`; `main.ts` `iniciarSetor` | projeto (3 sinais perdidos) | projeto |
 | Várias telas: chamadas registradas no diário | `passo1s`, `instruir`, `handoff`, `marcarConflito`, `pedidoFalado`, `setFase` + mudanças de `cfg` | `METODOS_DIARIO` | projeto (lockstep determinístico) | projeto |
+| Rede: servidor | porta 8080 (`PORTA`), interface 127.0.0.1 (`HOST`; 0.0.0.0 = rede local), chave `RADAR_CHAVE` obrigatória fora de 127.0.0.1; WebSocket em `/espelho`; marca `rede.json` | `tools/servidor_rede.ts`, `tools/servidor_rede_iniciar.ts` | projeto; protocolo WebSocket RFC 6455 (biblioteca `ws`, MIT) | projeto |
+| Rede: limites do servidor | mensagem ≤ 8 MiB; 40 conexões/sala; 5 s para entrar; ping 20 s; 5 chaves erradas/IP/min → bloqueio 60 s; fila > 16 MiB derruba cliente lento; sala `[A-Za-z0-9_-]{1,40}` | `LIMITES` em `tools/servidor_rede.ts` | projeto | projeto |
+| Rede: reconexão | 1 s, dobrando até 15 s; fila offline ≤ 1000 mensagens; lacuna de sequência → diário inteiro | `RECONEXAO_MAX_MS` em `core/espelho_rede.ts`; `ReplicaEspelho` | projeto | projeto |
 | Consoles humanos | console do instrutor + consoles das telas de setor abertas; os demais são automáticos | `cfg.consolesHumanos`, `automatico()` | projeto | projeto |
 
 ## 2. Rotas, fixos e plano de voo

@@ -63,3 +63,18 @@ describe('várias telas de setor: espelho por diário', () => {
     expect(mestre.sim.cfg.consolesHumanos).toEqual(['ACC-CW', 'APP-SP']);
   });
 });
+
+describe('espelho: lacuna no diário', () => {
+  it('entrada perdida faz a réplica pedir o diário inteiro e voltar a ficar idêntica', () => {
+    const novo = barramento(), mestre = new MestreEspelho(novo());
+    const sim = mestre.iniciar({ n: 20, seed: 4, operador: 'APP-SP' });
+    // canal com perda: descarta 3 entradas seguidas
+    const base = novo(); let perder = 0;
+    const comPerda: CanalEspelho = { enviar: m => base.enviar(m), ouvir: cb => base.ouvir(m => { if (m.tipo === 'entrada' && perder > 0) { perder--; return; } cb(m); }) };
+    const rep = new ReplicaEspelho(comPerda, 'p', 'ACC-CW');
+    for (let k = 0; k < 50; k++) sim.passo1s();
+    perder = 3;
+    for (let k = 0; k < 50; k++) sim.passo1s();
+    expect(foto(rep.sim!)).toBe(foto(mestre.sim));
+  });
+});

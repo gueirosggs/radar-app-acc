@@ -33,6 +33,7 @@ npm install
 npm test        # testes de aceite
 npm run dev     # servidor Vite
 npm run build   # checagem de tipos + build (dist/)
+npm run servidor  # telas de setor em rede (após o build; ver docs/varias_telas.md)
 npm run bench:fps -- 150 15   # fps da tela 2D (indicativo; usa o Playwright do ambiente)
 npm run bench:core -- 150     # tick do núcleo
 ```
@@ -53,7 +54,8 @@ npm run bench:core -- 150     # tick do núcleo
 - Fichas eletrônicas de acompanhamento e avaliação para tablet (`ficha.html`): `docs/fichas_eletronicas.md`.
 - Cenários prontos FO-01 a FO-06, passos 1 a 3 da progressão (FO-06 com passo 4: pedidos de nível, desvio, direto e descida) (tráfego fixo que cria a situação de treino, métricas no painel e na ficha): `docs/cenarios_prontos.md`.
 - Espaço "Setorizado": APP-SP, ACC-CW e ACC-BS por setor, com frequências fictícias: `docs/setorizacao_frequencias.md`.
-- Várias telas: cada setor de ACC/APP em outra janela/monitor (réplica da tela do instrutor): `docs/varias_telas.md`.
+- Várias telas: cada setor de ACC/APP em outra janela/monitor ou, com `npm run servidor`, em outro computador da rede (réplica da tela do instrutor): `docs/varias_telas.md`.
+- Tela com norte magnético no alto (gira 22°W; opção de norte verdadeiro): `docs/view2d.md`.
 - Botão direito na aeronave abre o menu de alterações; clicar de novo na etiqueta da selecionada gira a posição dela; o menu abre fora do tráfego e pode ser arrastado (régua: Shift+arrastar): `docs/view2d.md`.
 - Variante de espaço aéreo "TMA-SP anos 2000" com setores S1–S5 e VFR (reconstrução ilustrativa, a validar com a carta da época): `docs/variante_tma_sp_2000.md`.
 - Partidas por SID ilustrativa (fixos `D`/`S`, níveis pela regra semicircular): `docs/plano_de_voo.md` §1.1.

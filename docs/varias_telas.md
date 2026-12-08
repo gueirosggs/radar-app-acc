@@ -31,10 +31,36 @@ Lockstep determinístico por diário (sem envio de estado):
   `automatico(o)` usa essa lista; sem espelho, vale o comportamento anterior (só o console do operador é humano).
 - Reiniciar, trocar espaço ou roteiro no mestre abre **nova época**: as réplicas recomeçam do zero.
 
+## Em rede: outros computadores (`npm run servidor`)
+
+Para participantes em outros computadores (ex.: o grupo de ex-ATCO do APP-SP), a tela do instrutor e as telas
+de setor conversam por um servidor WebSocket que só repassa mensagens (`tools/servidor_rede.ts`).
+
+1. No computador do instrutor: `npm run build`, depois suba o servidor com a chave combinada (não fica em
+   arquivo nem no repositório):
+   - só este computador (teste): `npm run servidor`
+   - rede local: `HOST=0.0.0.0 RADAR_CHAVE=<chave> npm run servidor` (Windows PowerShell:
+     `$env:HOST='0.0.0.0'; $env:RADAR_CHAVE='<chave>'; npm run servidor`). Fora de 127.0.0.1 a chave é obrigatória.
+   O servidor mostra os endereços (`http://<IP>:8080/`). Libere a porta no firewall do computador.
+2. O instrutor abre esse endereço, em **Telas de setor → Rede** informa a sala e a chave e clica **Ligar rede**.
+3. Escolhe o setor: aparece o **link do setor** (`…/#setor?c=APP-SP%20S1&sala=treino`). Envia o link a cada
+   participante e a chave em separado (outro meio).
+4. O participante abre o link e digita a chave (fica só naquela aba). A tela entra quando o instrutor estiver ligado.
+
+Comportamento: a sala isola turmas; chave errada é recusada (5 erros por IP em 1 min bloqueiam por 1 min);
+conexão que cai volta sozinha (1, 2, 4… até 15 s) e pede o diário inteiro; mensagem perdida é detectada pelo
+número de sequência e também provoca a ressincronização. O servidor não guarda nem registra o conteúdo.
+
+**Internet** (participantes em casa): o servidor não tem TLS. Ponha um proxy reverso com HTTPS na frente
+(ex.: Caddy, nginx) ou use uma VPN; sem isso a chave e o tráfego vão em claro. Não exponha a porta 8080
+diretamente na internet. A página publicada no Claude (artifact) não acessa o servidor: a rede só funciona
+com a página aberta pelo endereço do servidor (ela confere `rede.json`).
+
 ## Limites (conhecidos)
 
-- Mesmo navegador e mesmo computador (BroadcastChannel). Vários monitores: sim. Outro computador na rede:
-  não — exigiria um servidor (WebSocket) e fica para decisão futura.
+- Sem rede: mesmo navegador e mesmo computador (BroadcastChannel). Vários monitores: sim.
+- Com rede: depende do computador do instrutor ligado; se ele cair, as telas param até ele voltar (a simulação
+  só existe lá).
 - O instrutor manda no tempo: pausar/acelerar vale para todas as telas.
 - A resposta a um comando na réplica não traz a validação do motor (ex.: nível fora do envelope); o resultado
   real aparece na linha do tempo quando a entrada volta.
