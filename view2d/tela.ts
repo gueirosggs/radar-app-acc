@@ -7,7 +7,7 @@
  * Interação: roda = zoom no cursor; arrastar = pan; clique (alvo ou etiqueta) = seleciona; segundo clique na etiqueta da selecionada = gira a etiqueta; Shift+arrastar = régua;
  * botão direito = menu de alterações (onMenu); segundo clique na etiqueta da aeronave selecionada = gira a etiqueta (8 posições).
  */
-import { type Simulacao, type Trafego, VOLUMES, AERODROMOS, PISTAS_EM_USO, cabeceira, naFinal, frequencia } from '../core/cenario';
+import { type Simulacao, type Trafego, VOLUMES, AERODROMOS, PISTAS_EM_USO, cabeceira, naFinal, frequencia, setoresDoConsole } from '../core/cenario';
 import { PROJ_CRCEA_SE, paraNM } from '../core/projection';
 import { linhasEtiqueta } from '../core/etiqueta';
 import { rumo as rumoNM, norm360 } from '../core/geo';
@@ -370,7 +370,7 @@ export class Tela2D {
   }
 
   /** Em destaque: aeronaves sob controle do console (pelo handoff, não pela geometria). */
-  destaque(tr: Trafego) { return !this.op.console || tr.ho.controle === this.op.console; }
+  destaque(tr: Trafego) { return !this.op.console || setoresDoConsole(this.op.console).includes(tr.ho.controle); }
 
   /** Estado de handoff para a caixa, visto pelo console do operador (core/handoff.ts). */
   estadoHandoff(tr: Trafego): EstadoCaixa | null {

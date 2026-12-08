@@ -20,7 +20,7 @@
 import type { Simulacao } from './cenario';
 import { executar } from './comandos';
 import { pedidoFala, type Fala } from './fala';
-import { descreverPedido } from './cenario';
+import { descreverPedido, setoresDoConsole } from './cenario';
 
 export const AERONAVES_POR_PILOTO = 6;
 export const CANAL = 'radar-app-acc/pseudopiloto';
@@ -70,7 +70,9 @@ export class Distribuidor {
 /** Estado para as estações: aeronaves na frequência do console, com a posição de cada uma. */
 export function montarEstado(sim: Simulacao, dist: Distribuidor): Estado {
   const op = sim.cfg.operador;
-  const naFreq = op ? sim.trafegos.filter(t => t.ho.comunicacao === op) : [];
+  // console agrupado: frequências acopladas — todas as aeronaves na frequência de qualquer setor do console
+  const meus = setoresDoConsole(op);
+  const naFreq = op ? sim.trafegos.filter(t => meus.includes(t.ho.comunicacao)) : [];
   const pos = dist.atualizar(naFreq.map(t => t.a.id)), aFalar = sim.pedidosAFalar();
   const itens = naFreq.map((t): ItemPiloto => {
     const v = sim.velocidades(t.a.id)!, a = t.a, vi = t.velInstruida;

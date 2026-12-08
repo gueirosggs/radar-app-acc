@@ -1,0 +1,6 @@
+# Copiar para /etc/radar-app-acc/ambiente (chmod 600, dono root). NÃO versionar o arquivo real.
+# Atrás do Caddy (HTTPS), o servidor escuta só em 127.0.0.1.
+HOST=127.0.0.1
+PORTA=8080
+# Gerar: openssl rand -base64 24   — trocar a cada turma/sessão de treino
+RADAR_CHAVE=troque-por-uma-chave-gerada

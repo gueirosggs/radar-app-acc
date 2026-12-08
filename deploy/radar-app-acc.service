@@ -1,0 +1,31 @@
+# systemd — servidor das telas em rede (tools/servidor_rede.ts). Ver docs/implantacao_vps.md.
+# Copiar para /etc/systemd/system/radar-app-acc.service. A chave fica em /etc/radar-app-acc/ambiente (fora do git).
+[Unit]
+Description=Radar APP/ACC - servidor de telas em rede
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=radar
+Group=radar
+WorkingDirectory=/opt/radar-app-acc
+EnvironmentFile=/etc/radar-app-acc/ambiente
+ExecStart=/usr/bin/npx --no-install vite-node tools/servidor_rede_iniciar.ts
+Restart=on-failure
+RestartSec=3
+# endurecimento: só lê o código e o dist/; sem acesso a /home, sem escalar privilégio
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/opt/radar-app-acc/node_modules/.vite /opt/radar-app-acc/node_modules/.vite-node
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

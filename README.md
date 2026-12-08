@@ -55,6 +55,8 @@ npm run bench:core -- 150     # tick do núcleo
 - Cenários prontos FO-01 a FO-06, passos 1 a 3 da progressão (FO-06 com passo 4: pedidos de nível, desvio, direto e descida) (tráfego fixo que cria a situação de treino, métricas no painel e na ficha): `docs/cenarios_prontos.md`.
 - Espaço "Setorizado": APP-SP, ACC-CW e ACC-BS por setor, com frequências fictícias: `docs/setorizacao_frequencias.md`.
 - Várias telas: cada setor de ACC/APP em outra janela/monitor ou, com `npm run servidor`, em outro computador da rede (réplica da tela do instrutor): `docs/varias_telas.md`.
+- Console com vários setores (APP-SP 2000: 6 setores; console único, alimentação, cruzamentos, finais ou o seu agrupamento): `docs/consoles_agrupados.md`.
+- Publicar em VPS (HTTPS com Caddy, serviço systemd, chave fora do git): `docs/implantacao_vps.md` e `deploy/`.
 - Tela com norte magnético no alto (gira 22°W; opção de norte verdadeiro): `docs/view2d.md`.
 - Botão direito na aeronave abre o menu de alterações; clicar de novo na etiqueta da selecionada gira a posição dela; o menu abre fora do tráfego e pode ser arrastado (régua: Shift+arrastar): `docs/view2d.md`.
 - Variante de espaço aéreo "TMA-SP anos 2000" com setores S1–S5 e VFR (reconstrução ilustrativa, a validar com a carta da época): `docs/variante_tma_sp_2000.md`.

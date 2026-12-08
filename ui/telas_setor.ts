@@ -9,7 +9,7 @@
  * liga "Rede" com uma sala e a chave combinada; cada participante abre o link do setor no navegador dele e
  * digita a chave. O diário passa a sair também pelo WebSocket (core/espelho_rede.ts).
  */
-import { ESPACO_ATIVO, comFrequencia } from '../core/cenario';
+import { ESPACO_ATIVO, comFrequencia, juntarConsole } from '../core/cenario';
 import type { MestreEspelho } from '../core/espelho';
 import { canalRede, urlRedeMesmaOrigem, type CanalRede } from '../core/espelho_rede';
 
@@ -36,8 +36,10 @@ export function montarSecaoTelas(raiz: HTMLElement, espelho: MestreEspelho | nul
   const sel = s.querySelector<HTMLSelectElement>('#telaSetor')!, lista = s.querySelector('#telasAbertas')!, nota = s.querySelector('#telasNota')!;
   const opcoes = () => {
     const v = sel.value;
-    sel.innerHTML = ESPACO_ATIVO.consoles.map(c => `<option value="${esc(c)}">${esc(comFrequencia(c))}</option>`).join('');
-    if (ESPACO_ATIVO.consoles.includes(v)) sel.value = v;
+    const grupos = (ESPACO_ATIVO.agrupamentos ?? []).map(g => ({ v: juntarConsole(g.setores), t: g.nome }));
+    sel.innerHTML = `<optgroup label="Um setor">${ESPACO_ATIVO.consoles.map(c => `<option value="${esc(c)}">${esc(comFrequencia(c))}</option>`).join('')}</optgroup>`
+      + (grupos.length ? `<optgroup label="Setores agrupados num console">${grupos.map(g => `<option value="${esc(g.v)}">${esc(g.t)}</option>`).join('')}</optgroup>` : '');
+    if ([...sel.options].some(o => o.value === v)) sel.value = v;
   };
   opcoes(); sel.addEventListener('focus', opcoes); sel.addEventListener('pointerdown', opcoes);
   const listar = () => {

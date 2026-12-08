@@ -1,0 +1,17 @@
+# Caddy — HTTPS automático (Let's Encrypt) e proxy para o servidor local (inclui WebSocket /espelho).
+# Copiar o bloco para /etc/caddy/Caddyfile, trocando o domínio. Ver docs/implantacao_vps.md.
+radar.exemplo.com.br {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+	}
+	# Opcional (recomendado): senha de acesso à página inteira, além da chave da sala.
+	# Gerar o hash com: caddy hash-password
+	# basic_auth {
+	# 	treino <hash-gerado>
+	# }
+	reverse_proxy 127.0.0.1:8080
+}

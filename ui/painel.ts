@@ -4,7 +4,7 @@
  * instruções e plano de voo), alertas ativos e linha do tempo de eventos.
  * Tudo que o operador faz vira evento (log) no motor — a linha do tempo é a evidência do exercício.
  */
-import { DELEGACAO, ESPACOS, ESPACO_ATIVO, comFrequencia, frequencia, type Simulacao, type Trafego } from '../core/cenario';
+import { DELEGACAO, ESPACOS, ESPACO_ATIVO, comFrequencia, frequencia, juntarConsole, setoresDoConsole, type Simulacao, type Trafego } from '../core/cenario';
 import { executar } from '../core/comandos';
 import { linhasEtiqueta } from '../core/etiqueta';
 import type { TipoEvento } from '../core/events';
@@ -42,7 +42,8 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   raiz.innerHTML = `
   <section class="grp">
     <div class="lin"><label for="espaco">Espaço aéreo</label><select id="espaco">${ESPACOS.map(e => `<option value="${e.id}">${esc(e.nome)}</option>`).join('')}</select></div>
-    <div class="lin"><label for="console">Posição</label><select id="console"></select></div>
+    <div class="lin"><label for="console">Posição</label><select id="console" title="Um setor, um agrupamento pronto (console único, alimentação, cruzamentos, finais) ou monte o seu nas caixas abaixo"></select></div>
+    <div class="lin soma" id="somaSetores" hidden></div>
     <div class="lin"><label for="fase">Corredor SP-RJ</label><select id="fase">${fases}</select></div>
     <div class="lin"><label for="tema">Tema</label><select id="tema"><option value="iluminada" selected>Sala iluminada (padrão)</option><option value="stars">STARS (inspirado)</option><option value="sagitario">SAGITARIO cinza (inspirado)</option><option value="pers">Personalizado</option></select></div>
     <div class="lin" id="persCores" hidden><label>Cores</label><span class="cores">
@@ -114,15 +115,42 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   /** Posições do espaço aéreo em uso (a variante TMA-SP 2000 divide o APP-SP em S1–S5 e VFR). */
   const preencherConsoles = () => {
     const atual = obterSim().cfg.operador ?? '';
-    sel('console').innerHTML = `<option value="">Todas</option>${ESPACO_ATIVO.consoles.map(o => `<option value="${esc(o)}">${esc(comFrequencia(o))}</option>`).join('')}`;
-    sel('console').value = ESPACO_ATIVO.consoles.includes(atual) ? atual : '';
+    const opc = (v: string, t: string) => `<option value="${esc(v)}">${esc(t)}</option>`;
+    const grupos = (ESPACO_ATIVO.agrupamentos ?? []).map(g => ({ v: juntarConsole(g.setores), t: g.nome }));
+    const conhecidos = new Set(['', ...ESPACO_ATIVO.consoles, ...grupos.map(g => g.v)]);
+    sel('console').innerHTML = `<option value="">Todas (observação)</option>
+      <optgroup label="Um setor">${ESPACO_ATIVO.consoles.map(o => opc(o, comFrequencia(o))).join('')}</optgroup>
+      ${grupos.length ? `<optgroup label="Setores agrupados num console">${grupos.map(g => opc(g.v, g.t)).join('')}</optgroup>` : ''}
+      ${conhecidos.has(atual) ? '' : `<optgroup label="Meu agrupamento">${opc(atual, atual)}</optgroup>`}`;
+    sel('console').value = atual;
+    desenharSoma();
   };
+  /**
+   * "Somar setores ao meu console": com um console escolhido, caixas com os setores do mesmo órgão (ex.: os 6 do
+   * APP-SP 2000). Marcar junta o setor ao console (agrupamento); os não marcados seguem automáticos.
+   */
+  function desenharSoma() {
+    const atual = obterSim().cfg.operador, meus = setoresDoConsole(atual);
+    const orgaos = new Set(meus.map(x => x.split(' ')[0]));
+    const candidatos = ESPACO_ATIVO.consoles.filter(c => orgaos.has(c.split(' ')[0]));
+    const caixa = $('somaSetores');
+    if (!atual || candidatos.length < 2) { caixa.hidden = true; caixa.innerHTML = ''; return; }
+    caixa.hidden = false;
+    caixa.innerHTML = `<span class="fonte" title="Setores marcados ficam no seu console (passagem entre eles automática). Os demais seguem no automático: plano de voo, saídas, chegadas e final; o instrutor pode vetorá-los.">Setores no meu console:</span>
+      ${candidatos.map(c => `<label class="chk"><input type="checkbox" value="${esc(c)}"${meus.includes(c) ? ' checked' : ''}> ${esc(c.split(' ').slice(1).join(' ') || c)}</label>`).join(' ')}`;
+  }
+  $('somaSetores').addEventListener('change', () => {
+    const marcados = [...$('somaSetores').querySelectorAll<HTMLInputElement>('input:checked')].map(i => i.value);
+    const ordem = ESPACO_ATIVO.consoles.filter(c => marcados.includes(c));
+    if (!ordem.length) { desenharSoma(); return; }   // pelo menos um setor (para observar, use "Todas")
+    obterSim().cfg.operador = juntarConsole(ordem); preencherConsoles(); sel('console').dispatchEvent(new Event('change'));
+  });
   preencherConsoles();
   sel('espaco').value = ESPACO_ATIVO.id;
   sel('espaco').addEventListener('change', () => {
     ctl.trocarEspaco(sel('espaco').value); preencherConsoles(); sel('console').dispatchEvent(new Event('change'));
   });
-  sel('console').addEventListener('change', () => { tela.op.console = sel('console').value || null; obterSim().cfg.operador = tela.op.console; desenharSel(); });
+  sel('console').addEventListener('change', () => { tela.op.console = sel('console').value || null; obterSim().cfg.operador = tela.op.console; desenharSoma(); desenharSel(); });
   sel('fase').addEventListener('change', () => obterSim().setFase(sel('fase').value));
   sel('curva').value = obterSim().cfg.curva;
   sel('curva').addEventListener('change', () => { const sim = obterSim(); sim.cfg.curva = sel('curva').value as 'desempenho' | 'padrao'; sim.log.add(sim.tS, 'sistema', `Razão de curva: ${sim.cfg.curva === 'padrao' ? 'razão padrão (critério ATM002)' : 'desempenho do tipo (25°)'}`); });
@@ -224,10 +252,10 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   function desenharStrips(sim: Simulacao) {
     const op = sim.cfg.operador;
     if (!op) { if (ultStrips !== '-') { ultStrips = '-'; $('stripsOp').textContent = ''; $('strips').innerHTML = '<p class="vazio">Escolha a posição para ver as strips do console.</p>'; } return; }
-    const ant = sim.cfg.handoff.antecedenciaS;
+    const ant = sim.cfg.handoff.antecedenciaS, meus = setoresDoConsole(op);
     const ORD: Record<string, number> = { pendenteEntrada: 0, transferido: 1, pendenteSaida: 2, assumido: 3, notificado: 4, comTransferida: 5, naoConcernido: 6 };
     const linhas = sim.trafegos
-      .filter(t => t.ho.controle === op || t.ho.comunicacao === op || t.ho.oferta?.para === op || (t.proximo?.orgao === op && t.proximo.emS <= ant))
+      .filter(t => { const m = (o?: string | null) => !!o && meus.includes(o); return m(t.ho.controle) || m(t.ho.comunicacao) || m(t.ho.oferta?.para) || (m(t.proximo?.orgao) && t.proximo!.emS <= ant); })
       .map(t => ({ t, st: sim.estadoHandoff(t.a.id, op) ?? 'naoConcernido' }))
       .sort((x, y) => ORD[x.st] - ORD[y.st] || x.t.a.id.localeCompare(y.t.a.id));
     const fl = (n?: number) => n === undefined ? '—' : String(Math.round(n / 100)).padStart(3, '0');

@@ -56,24 +56,57 @@ const vols = (...arqs: string[]) => carregarVolumes(arqs.flatMap(t => JSON.parse
  * sem carta da época (tools/gerar_tma_sp_2000.py; docs/variante_tma_sp_2000.md). `apelidos`: troca o órgão da
  * delegação do corredor (delegacao.json fala em "APP-SP"; na variante, quem recebe é o S3).
  */
-export interface EspacoAereo { id: string; nome: string; volumes: Volume[]; consoles: string[]; apelidos: Record<string, string> }
+export interface EspacoAereo {
+  id: string; nome: string; volumes: Volume[]; consoles: string[]; apelidos: Record<string, string>;
+  /**
+   * Agrupamentos prontos de setores num só console (treino: console único, alimentação, cruzamentos, finais).
+   * Escolhas de projeto, a validar com o instrutor; o controlador também monta o seu marcando setores no painel.
+   */
+  agrupamentos?: { nome: string; setores: string[] }[];
+}
 export const ESPACOS: EspacoAereo[] = [
   { id: 'padrao', nome: 'Padrão (ilustrativo, Fase 1)', volumes: vols(tmaSp, tmaRj, corredor, accCw, accBs),
     consoles: ['APP-SP', 'APP-RJ', 'ACC-CW', 'ACC-BS'], apelidos: {} },
   { id: 'setorizado', nome: 'Setorizado (APP-SP, ACC-CW e ACC-BS por setor; ilustrativo)', volumes: vols(setorizado, tmaRj, corredor),
     consoles: ['APP-SP 1', 'APP-SP 2', 'APP-SP 3', 'APP-SP 4', 'APP-RJ', 'ACC-CW 1', 'ACC-CW 2', 'ACC-CW 3', 'ACC-CW 4', 'ACC-BS 1', 'ACC-BS 2', 'ACC-BS 3', 'ACC-BS 4'],
     // corredor SP-RJ: titular ACC-CW → setor 3 (leste baixo); delegado ao APP-SP → setor 2 (norte). Escolha de projeto.
-    apelidos: { 'ACC-CW': 'ACC-CW 3', 'APP-SP': 'APP-SP 2' } },
+    apelidos: { 'ACC-CW': 'ACC-CW 3', 'APP-SP': 'APP-SP 2' },
+    agrupamentos: [
+      { nome: 'APP-SP completo (console único)', setores: ['APP-SP 1', 'APP-SP 2', 'APP-SP 3', 'APP-SP 4'] },
+      { nome: 'ACC-CW completo (console único)', setores: ['ACC-CW 1', 'ACC-CW 2', 'ACC-CW 3', 'ACC-CW 4'] },
+      { nome: 'ACC-BS completo (console único)', setores: ['ACC-BS 1', 'ACC-BS 2', 'ACC-BS 3', 'ACC-BS 4'] },
+      { nome: 'ACC-CW baixo (1 + 3)', setores: ['ACC-CW 1', 'ACC-CW 3'] },
+      { nome: 'ACC-CW alto (2 + 4)', setores: ['ACC-CW 2', 'ACC-CW 4'] },
+    ] },
   { id: 'tma-sp-2000', nome: 'TMA-SP anos 2000 (reconstrução ilustrativa)', volumes: vols(tmaSp2000, tmaRj, corredor, accCw, accBs),
-    consoles: ['APP-SP S1', 'APP-SP S2', 'APP-SP S3', 'APP-SP S4', 'APP-SP S5', 'APP-SP VFR', 'APP-RJ', 'ACC-CW', 'ACC-BS'], apelidos: { 'APP-SP': 'APP-SP S3' } },
+    consoles: ['APP-SP S1', 'APP-SP S2', 'APP-SP S3', 'APP-SP S4', 'APP-SP S5', 'APP-SP VFR', 'APP-RJ', 'ACC-CW', 'ACC-BS'], apelidos: { 'APP-SP': 'APP-SP S3' },
+    agrupamentos: [
+      { nome: 'APP-SP completo (6 setores, console único)', setores: ['APP-SP S1', 'APP-SP S2', 'APP-SP S3', 'APP-SP S4', 'APP-SP S5', 'APP-SP VFR'] },
+      { nome: 'Alimentação (S1 + S2)', setores: ['APP-SP S1', 'APP-SP S2'] },
+      { nome: 'Cruzamentos: alimentação + transição/saída (S1 + S2 + S3)', setores: ['APP-SP S1', 'APP-SP S2', 'APP-SP S3'] },
+      { nome: 'Finais (S4 + S5)', setores: ['APP-SP S4', 'APP-SP S5'] },
+      { nome: 'IFR completo sem VFR (S1 a S5)', setores: ['APP-SP S1', 'APP-SP S2', 'APP-SP S3', 'APP-SP S4', 'APP-SP S5'] },
+    ] },
 ];
 /**
  * Frequência de cada órgão/setor: FICTÍCIA (data/frequencias_ilustrativas.json; não é a da AIP). Setor sem
  * frequência própria usa a do órgão ("APP-SP 9" → "APP-SP").
  */
 export const FREQUENCIAS = (frequenciasJson as { frequencias: Record<string, string> }).frequencias;
-export const frequencia = (orgao: string | null | undefined): string | null =>
-  orgao ? FREQUENCIAS[orgao] ?? FREQUENCIAS[orgao.split(' ')[0]] ?? null : null;
+/**
+ * Console de um controlador = um ou mais setores, escritos "APP-SP S1 + APP-SP S4" (agrupamento de setores
+ * num só console). Os setores agrupados funcionam como um: a passagem entre eles é automática e interna.
+ */
+export const SEP_CONSOLE = ' + ';
+export const setoresDoConsole = (c: string | null | undefined): string[] => c ? c.split('+').map(x => x.trim()).filter(Boolean) : [];
+export const juntarConsole = (setores: string[]) => [...new Set(setores)].join(SEP_CONSOLE);
+const freq1 = (o: string) => FREQUENCIAS[o] ?? FREQUENCIAS[o.split(' ')[0]] ?? null;
+/** Frequência do setor; de um console agrupado, as frequências dos setores (acopladas) separadas por "/". */
+export const frequencia = (orgao: string | null | undefined): string | null => {
+  const ss = setoresDoConsole(orgao); if (!ss.length) return null;
+  const fs = [...new Set(ss.map(freq1).filter((f): f is string => !!f))];
+  return fs.length ? fs.join('/') : null;
+};
 /** "ACC-CW 2 (125,425)". */
 export const comFrequencia = (orgao: string) => { const f = frequencia(orgao); return f ? `${orgao} (${f})` : orgao; };
 
@@ -808,7 +841,13 @@ export class Simulacao {
    * Setor automático = sem humano. Com várias telas de setor (core/espelho.ts), os consoles humanos são a lista
    * `consolesHumanos` (igual em todas as abas); sem ela, só o console desta tela (`operador`).
    */
-  private automatico(orgao: string) { return this.cfg.consolesHumanos ? !this.cfg.consolesHumanos.includes(orgao) : orgao !== this.cfg.operador; }
+  private automatico(orgao: string) { return !this.consolesHumanosLista().some(c => setoresDoConsole(c).includes(orgao)); }
+  /** Durante a passagem interna (setores do mesmo console), o registro marca `interno` e conta como automático. */
+  private passagemInterna = false;
+  /** Consoles com humano (cada um pode agrupar setores). */
+  private consolesHumanosLista(): string[] { return this.cfg.consolesHumanos ?? (this.cfg.operador ? [this.cfg.operador] : []); }
+  /** Os dois setores estão agrupados no mesmo console humano? (passagem interna, sem handoff à mão) */
+  mesmoConsole(a: string, b: string) { return a !== b && this.consolesHumanosLista().some(c => { const ss = setoresDoConsole(c); return ss.includes(a) && ss.includes(b); }); }
 
   /**
    * Posição prevista daqui a `t` s: pela rota (fixo a fixo, altitude interpolada até o nível do fixo) ou,
@@ -849,18 +888,29 @@ export class Simulacao {
   /** Executa uma ação de handoff e registra (com sucesso ou recusa) na linha do tempo. */
   handoff(id: string, acao: AcaoHandoff, por: string, para?: string): boolean {
     const tr = this.trafegos.find(t => t.a.id === id); if (!tr) return false;
+    // console agrupado: age o setor do agrupamento envolvido na ação
+    const ss = setoresDoConsole(por);
+    if (ss.length > 1) {
+      const h = tr.ho, alvo = acao === 'aceitar' || acao === 'recusar' ? h.oferta?.para : acao === 'transferirCom' ? h.aceito?.de : acao === 'retomar' ? h.oferta?.de : h.controle;
+      por = alvo && ss.includes(alvo) ? alvo : ss[0];
+    }
     const r = aplicar(tr.ho, acao, por, this.tS, para);
     // na transferência de comunicação, a frequência do novo setor (fictícia) — é o que o controlador fala
     const freq = r.ok && acao === 'transferirCom' ? frequencia(tr.ho.comunicacao) : null;
     this.log.add(this.tS, 'handoff', `${id}: ${r.ok ? r.texto : `${acao} recusado — ${r.texto}`}${freq ? ` (${freq})` : ''}`,
-      { id, acao, por, para: para ?? null, ok: r.ok, automatico: this.automatico(por) });
+      { id, acao, por, para: para ?? null, ok: r.ok, automatico: this.automatico(por) || this.passagemInterna, interno: this.passagemInterna });
     return r.ok;
   }
 
   /** Estado da aeronave vista pelo setor (para a caixa na tela e o painel). */
   estadoHandoff(id: string, setor: string): EstadoSetor | null {
     const tr = this.trafegos.find(t => t.a.id === id); if (!tr) return null;
-    return estadoPara(tr.ho, setor, tr.proximo?.orgao);
+    const ss = setoresDoConsole(setor);
+    if (ss.length <= 1) return estadoPara(tr.ho, setor, tr.proximo?.orgao);
+    // console agrupado: o estado mais urgente entre os setores (passagens internas não contam como pendência)
+    const ORDEM: EstadoSetor[] = ['pendenteEntrada', 'transferido', 'pendenteSaida', 'assumido', 'comTransferida', 'notificado', 'naoConcernido'];
+    const ests = ss.map(s => estadoPara(tr.ho, s, tr.proximo && ss.includes(tr.proximo.orgao) && ss.includes(tr.ho.controle) ? null : tr.proximo?.orgao));
+    return ORDEM.find(e => ests.includes(e)) ?? 'naoConcernido';
   }
 
   /** Setores automáticos oferecem, aceitam e transferem a comunicação; o console do operador só à mão. */
@@ -868,6 +918,13 @@ export class Simulacao {
     const H = this.cfg.handoff;
     for (const tr of this.trafegos) {
       const r = tr.ho, px = tr.proximo;
+      // passagem interna entre setores do mesmo console humano: automática ao cruzar o limite (sem trabalho à mão)
+      if (!r.oferta && !r.aceito && px && px.emS === 0 && this.mesmoConsole(r.controle, px.orgao)) {
+        const de = r.controle; this.passagemInterna = true;
+        if (this.handoff(tr.a.id, 'oferecer', de, px.orgao) && this.handoff(tr.a.id, 'aceitar', px.orgao)) this.handoff(tr.a.id, 'transferirCom', de);
+        this.passagemInterna = false;
+        continue;
+      }
       if (r.oferta) {
         // setor automático retoma a oferta se a previsão mudou (aeronave vetorada para outro setor)
         if (this.automatico(r.oferta.de) && px?.orgao !== r.oferta.para && this.tS - r.oferta.tS > 30) this.handoff(tr.a.id, 'retomar', r.oferta.de);

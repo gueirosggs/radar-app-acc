@@ -1,0 +1,5 @@
+Bench — consoles agrupados (APP-SP 2000, 6 setores; transferência interna automática)
+Comando: npm run bench:core (n=150 passos)
+Depois:  mediana 1,755 ms · p95 2,974 ms
+Referência anterior (bench_corredor_090m_depois.txt): p95 ≈ 2,8–3,3 ms → dentro do ruído.
+Testes: 165 aprovados (tests/agrupamento.test.ts: 4 novos).
