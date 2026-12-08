@@ -5,53 +5,74 @@
  * Parâmetros de URL opcionais (uso local/medição): ?n=150&seed=7
  * Os dados de desempenho (OpenAP, GPL-3.0) vêm de ./openap/wrap.json, arquivo separado do pacote:
  * a simulação só começa depois de carregá-los.
+ *
+ * `#pseudopiloto` (ex.: aberta pelo botão do painel): a página vira a estação do pseudopiloto, sem
+ * simulação própria — recebe o estado da tela do controlador e manda comandos (core/pseudopiloto.ts).
  */
 import { Simulacao } from './core/cenario';
 import { Tela2D } from './view2d/tela';
 import { TEMAS } from './view2d/temas';
 import { montarPainel, type Controle } from './ui/painel';
 import { carregarOpenAP } from './core/desempenho';
+import { MestrePiloto, montarEstacao, montarSecaoPiloto, transporteCanal } from './ui/estacao_piloto';
 
-try { await carregarOpenAP(); }
-catch (e) {
-  document.querySelector('#painel')!.textContent = `Falha ao carregar os dados de desempenho (openap/wrap.json): ${(e as Error).message}`;
-  throw e;
+function iniciarPseudopiloto() {
+  document.title = 'Pseudopiloto — Radar APP e ACC';
+  const tr = transporteCanal();
+  document.body.innerHTML = '<main class="pp-pagina"><h1>Estação do pseudopiloto <small>modo A</small></h1><div id="ppRaiz"></div></main>';
+  if (tr) montarEstacao(document.querySelector('#ppRaiz')!, tr);
+  else document.querySelector('#ppRaiz')!.textContent = 'Este navegador não oferece BroadcastChannel: use a estação dentro da tela do controlador ("Estação nesta página").';
 }
 
-const q = new URLSearchParams(location.search);
-let sim = new Simulacao({ n: Number(q.get('n')) || 60, seed: Number(q.get('seed')) || 7 });
-const tela = new Tela2D(document.querySelector<HTMLCanvasElement>('#radar')!, sim,
-  { tema: TEMAS.iluminada, console: null, estendida: false, projecaoMin: 1, aneisNm: 10, centroAneis: 'SBSP' });
 
-const ctl: Controle = {
-  velocidade: 1, pausado: false,
-  reiniciar: (n, seed) => { sim = new Simulacao({ n, seed, periodoVarreduraS: sim.cfg.periodoVarreduraS, fase: sim.cfg.fase, operador: sim.cfg.operador }); tela.sim = sim; tela.selecionar(null); painel.atualizar(true); },
-};
-const painel = montarPainel(document.querySelector('#painel')!, () => sim, tela, ctl);
-const nSel = document.querySelector<HTMLSelectElement>('#nAnv'); if (nSel && q.get('n')) nSel.value = q.get('n')!;
+async function iniciarControlador() {
+  try { await carregarOpenAP(); }
+  catch (e) {
+    document.querySelector('#painel')!.textContent = `Falha ao carregar os dados de desempenho (openap/wrap.json): ${(e as Error).message}`;
+    throw e;
+  }
 
-// métricas: fps (1 s móvel), tempo de motor e de desenho por quadro
-const M = { quadros: [] as number[], motorMs: [] as number[], desenhoMs: [] as number[], passoMs: [] as number[], fps: 0 };
-(window as unknown as { __metricas: typeof M }).__metricas = M;
-const pct = (v: number[], p: number) => { if (!v.length) return 0; const s = [...v].sort((a, b) => a - b); return s[Math.floor(p * (s.length - 1))]; };
+  const q = new URLSearchParams(location.search);
+  let sim = new Simulacao({ n: Number(q.get('n')) || 60, seed: Number(q.get('seed')) || 7 });
+  const tela = new Tela2D(document.querySelector<HTMLCanvasElement>('#radar')!, sim,
+    { tema: TEMAS.iluminada, console: null, estendida: false, projecaoMin: 1, aneisNm: 10, centroAneis: 'SBSP' });
 
-let ant = performance.now(), acum = 0, ultPainel = 0;
-function quadro(t: number) {
-  const dt = Math.min(0.25, (t - ant) / 1000); ant = t;
-  M.quadros.push(t); while (M.quadros.length && t - M.quadros[0] > 1000) M.quadros.shift();
-  M.fps = M.quadros.length;
-  const t0 = performance.now();
-  if (!ctl.pausado) { acum += dt * ctl.velocidade; let k = 0; while (acum >= 1 && k++ < 16) { const p0 = performance.now(); sim.passo1s(); M.passoMs.push(performance.now() - p0); if (M.passoMs.length > 600) M.passoMs.shift(); acum -= 1; } }
-  const t1 = performance.now();
-  tela.desenhar();
-  const t2 = performance.now();
-  M.motorMs.push(t1 - t0); M.desenhoMs.push(t2 - t1);
-  if (M.motorMs.length > 600) { M.motorMs.shift(); M.desenhoMs.shift(); }
-  if (t - ultPainel > 500) {
-    ultPainel = t; painel.atualizar();
-    const h = Math.floor(sim.tS / 3600), m = Math.floor(sim.tS / 60) % 60, s = sim.tS % 60;
-    painel.mostrarMetricas(`T+${[h, m, s].map(v => String(v).padStart(2, '0')).join(':')} · ${sim.trafegos.length} anv · ${M.fps} fps · desenho p95 ${pct(M.desenhoMs, 0.95).toFixed(1).replace('.', ',')} ms · passo do motor p95 ${pct(M.passoMs, 0.95).toFixed(1).replace('.', ',')} ms (indicativo)`);
+  const ctl: Controle = {
+    velocidade: 1, pausado: false,
+    reiniciar: (n, seed) => { sim = new Simulacao({ n, seed, periodoVarreduraS: sim.cfg.periodoVarreduraS, fase: sim.cfg.fase, operador: sim.cfg.operador, curva: sim.cfg.curva }); tela.sim = sim; tela.selecionar(null); painel.atualizar(true); },
+  };
+  const painel = montarPainel(document.querySelector('#painel')!, () => sim, tela, ctl);
+  const mestre = new MestrePiloto(() => sim);
+  montarSecaoPiloto(document.querySelector('#painel')!, mestre);
+  const nSel = document.querySelector<HTMLSelectElement>('#nAnv'); if (nSel && q.get('n')) nSel.value = q.get('n')!;
+
+  // métricas: fps (1 s móvel), tempo de motor e de desenho por quadro
+  const M = { quadros: [] as number[], motorMs: [] as number[], desenhoMs: [] as number[], passoMs: [] as number[], fps: 0 };
+  (window as unknown as { __metricas: typeof M }).__metricas = M;
+  const pct = (v: number[], p: number) => { if (!v.length) return 0; const s = [...v].sort((a, b) => a - b); return s[Math.floor(p * (s.length - 1))]; };
+
+  let ant = performance.now(), acum = 0, ultPainel = 0, ultPiloto = 0;
+  function quadro(t: number) {
+    const dt = Math.min(0.25, (t - ant) / 1000); ant = t;
+    M.quadros.push(t); while (M.quadros.length && t - M.quadros[0] > 1000) M.quadros.shift();
+    M.fps = M.quadros.length;
+    const t0 = performance.now();
+    if (!ctl.pausado) { acum += dt * ctl.velocidade; let k = 0; while (acum >= 1 && k++ < 16) { const p0 = performance.now(); sim.passo1s(); M.passoMs.push(performance.now() - p0); if (M.passoMs.length > 600) M.passoMs.shift(); acum -= 1; } }
+    const t1 = performance.now();
+    tela.desenhar();
+    const t2 = performance.now();
+    M.motorMs.push(t1 - t0); M.desenhoMs.push(t2 - t1);
+    if (M.motorMs.length > 600) { M.motorMs.shift(); M.desenhoMs.shift(); }
+    if (t - ultPiloto > 1000) { ultPiloto = t; mestre.publicarEstado(); }
+    if (t - ultPainel > 500) {
+      ultPainel = t; painel.atualizar();
+      const h = Math.floor(sim.tS / 3600), m = Math.floor(sim.tS / 60) % 60, s = sim.tS % 60;
+      painel.mostrarMetricas(`T+${[h, m, s].map(v => String(v).padStart(2, '0')).join(':')} · ${sim.trafegos.length} anv · ${M.fps} fps · desenho p95 ${pct(M.desenhoMs, 0.95).toFixed(1).replace('.', ',')} ms · passo do motor p95 ${pct(M.passoMs, 0.95).toFixed(1).replace('.', ',')} ms (indicativo)`);
+    }
+    requestAnimationFrame(quadro);
   }
   requestAnimationFrame(quadro);
 }
-requestAnimationFrame(quadro);
+
+if (location.hash.startsWith('#pseudopiloto')) iniciarPseudopiloto();
+else await iniciarControlador();

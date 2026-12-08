@@ -250,7 +250,7 @@ core/desempenho.ts   interface ModeloDesempenho { cas/mach por fase, rocd(alt, p
 | 2 | Atmosfera ISA, CAS/TAS/Mach e vento no motor; `ModeloDesempenho` com OpenAP — **feito 08/12/2026** (`docs/desempenho.md`) | — |
 | 3 | Máquina de estados de handoff + transferência de comunicações + eventos — **feito 08/12/2026** (`docs/handoff.md`) | — |
 | 4 | Comandos de plano de voo (CFL/XFL, direto, rota, espera, SSR) e strip eletrônica — **feito 08/12/2026** (`docs/plano_de_voo.md`) | 3 |
-| 5 | Estação de pseudopiloto (modo A), mesma página ou janela separada | 4 |
+| 5 | Estação de pseudopiloto (modo A), mesma página ou janela separada — **feito 08/12/2026** (`docs/pseudopiloto.md`) | 4 |
 | 6 | IA por texto com cotejamento (modo B) | 4, decisão 4 |
 | 7 | BadaProvider com carga local | decisão 2 |
 | 8 | IA por voz (modo C) | 6 e medição em português |

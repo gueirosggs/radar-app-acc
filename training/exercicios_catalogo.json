@@ -57,6 +57,54 @@
    "tipo": "primaria",
    "lida": false,
    "nota": "Trecho: continuation training = refresher + conversion; inclui treino de situações anormais e de emergência com fraseologia aprovada. Conferir o texto consolidado da EASA (Easy Access Rules)."
+  },
+  {
+   "id": "ICEA_ATM002_2021",
+   "titulo": "ICEA — Manual do Aluno e Manual do Instrutor ATM002 (Curso Básico de Vigilância ATS), 28/05/2021",
+   "url": "documento interno de ensino (acervo do idealizador); só critérios e estrutura resumidos aqui",
+   "tipo": "primaria",
+   "lida": true,
+   "nota": "exercícios 001–067: valores estimados, identificação, vetoração com gates, conflitos por geometria, CPDLC"
+  },
+  {
+   "id": "ICEA_ATM015_PUD_2021",
+   "titulo": "ICEA — PUD ATM015 (Técnicas do Serviço de Vigilância ATS em Rota e TMA), vers. 30/06/2021",
+   "url": "documento interno de ensino (acervo do idealizador)",
+   "tipo": "primaria",
+   "lida": true,
+   "nota": "352 h; ACC 157 h, APP 115 h, integrada 44 h; prática conjunta com passagem de serviço"
+  },
+  {
+   "id": "ICEA_ATM015_SIST_2022",
+   "titulo": "ICEA — Sistemática de Avaliação ATM015, 26/08/2022, e fichas (FAI) ACC e prática integrada",
+   "url": "documento interno de ensino (acervo do idealizador)",
+   "tipo": "primaria",
+   "lida": true,
+   "nota": "anexos A–AA não lidos"
+  },
+  {
+   "id": "NASA_2014_TRANSICAO",
+   "titulo": "NASA — transições de carga de trabalho em controle de tráfego aéreo (NTRS 20140008607)",
+   "url": "https://ntrs.nasa.gov/api/citations/20140008607/downloads/20140008607.pdf",
+   "tipo": "primaria",
+   "lida": false,
+   "nota": "citada por resumo de busca"
+  },
+  {
+   "id": "NASA_2019_COMPLEX",
+   "titulo": "NASA — dificuldade × complexidade de cenários ATC (NTRS 20190000364)",
+   "url": "https://ntrs.nasa.gov/api/citations/20190000364/downloads/20190000364.pdf",
+   "tipo": "primaria",
+   "lida": false,
+   "nota": "número de aeronaves como principal variável de carga"
+  },
+  {
+   "id": "ICAO_DOC_9868",
+   "titulo": "ICAO Doc 9868 PANS-TRG, 3ª ed. (2020) — ATCO Competency Framework",
+   "url": "https://www.icao.int/sites/default/files/publications/catalogue/cat_2026_en.pdf",
+   "tipo": "primaria",
+   "lida": false,
+   "nota": "edição conferida no catálogo ICAO 2026; nomes das 10 unidades por apresentação ICAO MID 2018"
   }
  ],
  "exercicios": [
@@ -704,6 +752,324 @@
     "ZAGREB_BEST"
    ],
    "justificativa": "A FAA treina Radar e Radar Associate em simulação simultânea; o integrado estende isso à interface entre órgãos. Depende da F5 (transferência para a TWR).",
+   "estado": "planejado"
+  },
+  {
+   "id": "FO-10",
+   "nome": "Valores estimados: rumo, distância, velocidade e ETO",
+   "finalidades": [
+    "formar"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": null,
+   "descricao": "Antes de instruir, o aluno estima proa para um fixo, distância, velocidade no solo e hora estimada; o simulador mede o erro.",
+   "metricas": [
+    "erro de proa (°)",
+    "erro de distância (NM)",
+    "erro de velocidade (%)",
+    "erro de ETO (min)"
+   ],
+   "competencias": [
+    "consciencia_situacional"
+   ],
+   "progressao": "um alvo parado na régua → alvos em movimento → dois alvos e vento",
+   "fontes": [
+    "ICEA_ATM002_2021"
+   ],
+   "justificativa": "Unidade 2.2 do ATM002 (valores estimados) é pré-requisito da vetoração; limiares N1/N2/N3 do curso viram evidência.",
+   "estado": "planejado"
+  },
+  {
+   "id": "FO-11",
+   "nome": "Identificação radar, perda e reidentificação",
+   "finalidades": [
+    "formar"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": null,
+   "descricao": "Identificar por código SSR e por manobra; perda de identificação (troca de código, falha do transponder) e restabelecimento.",
+   "metricas": [
+    "tempo até identificar (s)",
+    "método usado",
+    "tempo sem identificação (s)",
+    "aeronave instruída sem identificação"
+   ],
+   "competencias": [
+    "consciencia_situacional",
+    "comunicacao"
+   ],
+   "progressao": "SSR com código discreto → código duplicado → só PSR (manobra de identificação)",
+   "fontes": [
+    "ICEA_ATM002_2021",
+    "EC_CCC"
+   ],
+   "justificativa": "Unidade 2.4 do ATM002; identificação é condição para prestar serviço de vigilância (Doc 4444, cap. 8 — conferir).",
+   "estado": "planejado"
+  },
+  {
+   "id": "FO-12",
+   "nome": "Vetoração em corredor com gates",
+   "finalidades": [
+    "formar"
+   ],
+   "orgao": "APP",
+   "bloco_modulo": null,
+   "descricao": "Fluxo por um corredor com gates; manter separação lateral e longitudinal só com proas e velocidade.",
+   "metricas": [
+    "separação no gate (NM)",
+    "desvio lateral do eixo (NM)",
+    "instruções por aeronave",
+    "penalizações por gate"
+   ],
+   "competencias": [
+    "separacao_conflitos",
+    "gestao_trafego_capacidade"
+   ],
+   "progressao": "um fluxo com 8 NM → dois fluxos convergindo no gate → mix de velocidades",
+   "fontes": [
+    "ICEA_ATM002_2021",
+    "FAA_JO_3120_4S"
+   ],
+   "justificativa": "Unidade 2.5 do ATM002 (5 NM por gate; 4 penalizações = objetivo não atingido nos exercícios 0044/0045).",
+   "estado": "planejado"
+  },
+  {
+   "id": "FO-13",
+   "nome": "Conflitos por geometria: mesmo sentido, oposto e convergente",
+   "finalidades": [
+    "formar"
+   ],
+   "orgao": "ACC",
+   "bloco_modulo": null,
+   "descricao": "Conflitos montados por geometria de rota; o aluno escolhe o método (vertical, lateral, velocidade) e monitora a execução.",
+   "metricas": [
+    "método escolhido",
+    "menor separação (NM/ft)",
+    "antecedência da solução (s)",
+    "ângulo de curva usado (°)"
+   ],
+   "competencias": [
+    "separacao_conflitos",
+    "solucao_problemas_decisao"
+   ],
+   "progressao": "um conflito isolado por geometria → dois simultâneos → convergente com mudança de nível",
+   "fontes": [
+    "ICEA_ATM002_2021",
+    "ICAO_DOC_9868"
+   ],
+   "justificativa": "Unidade 2.6 do ATM002; elemento 'selects the most appropriate separation method' do Doc 9868.",
+   "estado": "planejado"
+  },
+  {
+   "id": "FO-14",
+   "nome": "Sequenciamento com saídas cruzando as chegadas",
+   "finalidades": [
+    "formar"
+   ],
+   "orgao": "APP",
+   "bloco_modulo": null,
+   "descricao": "Sequência para a final com SID que cruza o fluxo de chegada; liberar subida sem quebrar a sequência.",
+   "metricas": [
+    "espaçamento na final (NM)",
+    "atraso médio por chegada (s)",
+    "nivelamentos impostos às saídas",
+    "conflitos SID × STAR"
+   ],
+   "competencias": [
+    "gestao_trafego_capacidade",
+    "separacao_conflitos"
+   ],
+   "progressao": "só chegadas → chegadas + SID → SID + STAR com pista mudando",
+   "fontes": [
+    "ICEA_ATM015_PUD_2021",
+    "EC_CCC"
+   ],
+   "justificativa": "Progressão da Disciplina 2 do ATM015 (2002–2023). Depende das partidas (SID ilustrativa), ainda não implementadas.",
+   "estado": "planejado"
+  },
+  {
+   "id": "FO-15",
+   "nome": "Reorientação e limite de autorização em rota",
+   "finalidades": [
+    "formar"
+   ],
+   "orgao": "ACC",
+   "bloco_modulo": null,
+   "descricao": "Reorientar aeronaves (direto, nova rota) por conflito ou meteorologia e manter limites de autorização coerentes.",
+   "metricas": [
+    "milhas extras",
+    "autorizações incompletas",
+    "coordenações necessárias × feitas"
+   ],
+   "competencias": [
+    "gestao_trafego_capacidade",
+    "coordenacao"
+   ],
+   "progressao": "uma reorientação → várias com setor vizinho envolvido",
+   "fontes": [
+    "ICEA_ATM015_SIST_2022",
+    "ICEA_ATM015_PUD_2021"
+   ],
+   "justificativa": "Itens 'reorientação' e 'limites de autorização' da FAI do ACC (ATM015).",
+   "estado": "planejado"
+  },
+  {
+   "id": "FO-16",
+   "nome": "Passagem de serviço em posição",
+   "finalidades": [
+    "formar",
+    "reciclar"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": null,
+   "descricao": "Troca de controlador no meio do exercício; quem sai faz o briefing, quem entra assume.",
+   "metricas": [
+    "itens do briefing cobertos",
+    "eventos nos 5 min após a troca",
+    "perdas de separação após a troca"
+   ],
+   "competencias": [
+    "trabalho_equipe",
+    "comunicacao",
+    "consciencia_situacional"
+   ],
+   "progressao": "troca com pouco tráfego → troca no pico → troca com evento não rotineiro em curso",
+   "fontes": [
+    "ICEA_ATM015_PUD_2021",
+    "ICAO_DOC_9868"
+   ],
+   "justificativa": "Práticas conjuntas do ATM015 fazem passagem aos 45 min (ACC) e 25 min (APP); Teamwork é unidade do Doc 9868.",
+   "estado": "planejado"
+  },
+  {
+   "id": "RC-07",
+   "nome": "Transição de carga: pico ↔ vale",
+   "finalidades": [
+    "reciclar",
+    "formar"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": null,
+   "descricao": "A demanda sobe ou cai bruscamente no meio do exercício.",
+   "metricas": [
+    "tempo de reação ao primeiro evento após a transição",
+    "instruções por minuto antes × depois",
+    "perdas de separação na transição"
+   ],
+   "competencias": [
+    "gestao_carga_trabalho",
+    "autogestao"
+   ],
+   "progressao": "transição anunciada → transição sem aviso → duas transições",
+   "fontes": [
+    "NASA_2014_TRANSICAO",
+    "NASA_2019_COMPLEX"
+   ],
+   "justificativa": "Transições de carga são pouco estudadas e servem como evento de cenário (NASA 2014); nº de aeronaves é a principal variável de carga (NASA 2019).",
+   "estado": "planejado"
+  },
+  {
+   "id": "RC-08",
+   "nome": "Aeródromo impraticável: desvio para alternativa",
+   "finalidades": [
+    "reciclar",
+    "formar"
+   ],
+   "orgao": "APP",
+   "bloco_modulo": null,
+   "descricao": "O aeródromo fecha; chegadas em espera ou desviadas para alternativa.",
+   "metricas": [
+    "tempo até a primeira instrução de espera/desvio",
+    "esperas simultâneas",
+    "informação aos pilotos"
+   ],
+   "competencias": [
+    "situacoes_fora_rotina",
+    "gestao_trafego_capacidade"
+   ],
+   "progressao": "fechamento anunciado → fechamento imediato com aeronave na final",
+   "fontes": [
+    "ICEA_ATM015_PUD_2021"
+   ],
+   "justificativa": "Situação treinada na Prática Integrada do ATM015 (Disciplina 3).",
+   "estado": "planejado"
+  },
+  {
+   "id": "RC-09",
+   "nome": "Vetoração sem giro (no-gyro)",
+   "finalidades": [
+    "reciclar"
+   ],
+   "orgao": "APP",
+   "bloco_modulo": null,
+   "descricao": "Aeronave sem indicação de proa; o controlador comanda 'inicie curva' e 'pare a curva'.",
+   "metricas": [
+    "desvio da trajetória pretendida (NM)",
+    "número de comandos",
+    "tempo até a final"
+   ],
+   "competencias": [
+    "situacoes_fora_rotina",
+    "comunicacao"
+   ],
+   "progressao": "em rota → aproximação até a final",
+   "fontes": [
+    "ICEA_ATM015_PUD_2021"
+   ],
+   "justificativa": "Situação treinada na Prática Integrada do ATM015. Exige comando de curva contínua no pseudopiloto (ainda não implementado).",
+   "estado": "planejado"
+  },
+  {
+   "id": "RC-10",
+   "nome": "Despressurização e descida de emergência em rota",
+   "finalidades": [
+    "reciclar"
+   ],
+   "orgao": "ACC",
+   "bloco_modulo": null,
+   "descricao": "Aeronave inicia descida de emergência; o controlador separa o tráfego abaixo e coordena.",
+   "metricas": [
+    "tempo até a informação de tráfego",
+    "conflitos com o tráfego abaixo",
+    "coordenações feitas"
+   ],
+   "competencias": [
+    "situacoes_fora_rotina",
+    "coordenacao"
+   ],
+   "progressao": "pouco tráfego abaixo → descida através de níveis ocupados",
+   "fontes": [
+    "ICEA_ATM015_PUD_2021"
+   ],
+   "justificativa": "Situação treinada na Prática Integrada do ATM015.",
+   "estado": "planejado"
+  },
+  {
+   "id": "IN-02",
+   "nome": "Prática integrada ACC/APP com meteorologia e eventos programados",
+   "finalidades": [
+    "formar"
+   ],
+   "orgao": "TODOS",
+   "bloco_modulo": null,
+   "descricao": "Consoles de TMA e de FIR juntos, METAR/ATIS, eventos não rotineiros e controle de fluxo em horário programado.",
+   "metricas": [
+    "perdas de separação",
+    "handoffs fora do tempo",
+    "eventos tratados × programados",
+    "atrasos impostos"
+   ],
+   "competencias": [
+    "coordenacao",
+    "trabalho_equipe",
+    "situacoes_fora_rotina"
+   ],
+   "progressao": "2 consoles → 4 consoles; um evento → um evento por console",
+   "fontes": [
+    "ICEA_ATM015_PUD_2021",
+    "ICEA_ATM015_SIST_2022"
+   ],
+   "justificativa": "Disciplina 3 do ATM015 (100 min, passagem aos 35 min); formativa — não reprova.",
    "estado": "planejado"
   }
  ]

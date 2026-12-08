@@ -3,16 +3,20 @@
   "normas": [
     {"id": "ICA_100_18", "titulo": "Habilitação Técnica para ATCO", "orgao": "DECEA", "vigencia": "desde 01/12/2020", "status": "conferir edição vigente"},
     {"id": "ICA_63_47", "titulo": "SGPO (revogou a CIRCEA 100-72 em 23/12/2025)", "orgao": "DECEA", "status": "conferir edição vigente"},
-    {"id": "ICA_100_37", "titulo": "Serviços de Tráfego Aéreo", "ato": "Portaria DECEA/DNOR1 nº 1.537/2024; 2ª alteração em vigor desde 26/11/2026", "uso": "mínimos de separação radar 5 NM / 3 NM (A5)", "status": "conferir edição vigente"},
+    {"id": "ICA_100_37", "titulo": "Serviços de Tráfego Aéreo", "ato": "Portaria DECEA/DNOR1 nº 1.537, de 04/11/2024 (BCA 211/2024); 1ª alt. Portaria nº 1.905/2025; 2ª alt. Portaria nº 2.197, de 18/08/2026 (BCA 160/2026) — versão 1.1 em vigor desde 26/11/2026", "uso": "mínimos de separação radar 5 NM / 3 NM (A5)", "status": "conferir edição vigente", "url": "https://publicacoes.decea.mil.br/publicacao/ICA-100-37", "conferido_em": "08/12/2026 (edição e data; texto não lido — PDF não acessível por scraping)"},
     {"id": "NSCA_10_2", "titulo": "Relatórios exportados", "orgao": "COMAER", "status": "conferir edição vigente"},
     {"id": "OACI_ANEXO_1", "titulo": "Anexo 1 — Licenças de Pessoal", "orgao": "OACI", "status": "conferir edição vigente"},
-    {"id": "DOC_9868", "titulo": "PANS-TRG", "orgao": "OACI", "status": "conferir edição vigente"},
-    {"id": "DOC_10056", "titulo": "Manual on Air Traffic Controller Competency-based Training and Assessment, Vol. I (2ª ed., 2022)", "orgao": "OACI", "status": "conferir edição vigente"},
-    {"id": "DOC_4444", "titulo": "PANS-ATM", "orgao": "OACI", "item": "8.7.3.4 (mínimos de esteira radar)", "status": "conferir edição vigente"},
+    {"id": "DOC_9868", "titulo": "PANS-TRG, 3ª ed. (2020) — ATCO Competency Framework: 10 unidades, 36 elementos, 98 comportamentos observáveis", "orgao": "OACI", "status": "conferir edição vigente", "url": "https://www.icao.int/sites/default/files/publications/catalogue/cat_2026_en.pdf"},
+    {"id": "DOC_10056", "titulo": "Manual on ATC Competency-based Training and Assessment — Vol. I (ATC) 2ª ed. 2022 (Corr. 1, 11/10/2022); Vol. II (OJTI) 1ª ed. 2022", "orgao": "OACI", "status": "conferir edição vigente"},
+    {"id": "DOC_4444", "titulo": "PANS-ATM, 16ª ed. (2016), Amendment 13 aplicável em 27/11/2025 (catálogo ICAO 2026: não há 17ª ed.)", "orgao": "OACI", "item": "8.7.3.4 (mínimos de esteira radar)", "status": "conferir edição vigente", "url": "https://www.icao.int/sites/default/files/publications/catalogue/cat_2026_en.pdf"},
     {"id": "UE_2015_340", "titulo": "Regulamento (UE) 2015/340 (+ emenda CBTA)", "orgao": "UE", "status": "conferir edição vigente"},
     {"id": "FEAST", "titulo": "First European Air traffic controller Selection Test", "orgao": "EUROCONTROL", "uso": "referência de método do Bloco B"},
     {"id": "PARASURAMAN_RILEY_1997", "titulo": "Humans and Automation: Use, Misuse, Disuse, Abuse", "tipo": "literatura"},
     {"id": "ENDSLEY_1988", "titulo": "SAGAT", "tipo": "literatura"},
-    {"id": "HART_STAVELAND_1988", "titulo": "NASA-TLX", "tipo": "literatura"}
+    {"id": "HART_STAVELAND_1988", "titulo": "NASA-TLX", "tipo": "literatura"},
+    {"id": "MCA_100_16", "titulo": "Fraseologia de Tráfego Aéreo", "orgao": "DECEA", "ato": "Portaria DECEA/DNOR1 nº 1.716, de 28/04/2025 (BCA 84/2025), revogou MCA 100-16/2020 e CIRCEA 100-86/2020; versão 1.3 em vigor desde 26/11/2026 (Portaria DNOR1 nº 2.193, de 11/08/2026)", "url": "https://publicacoes.decea.mil.br/publicacao/MCA-100-16", "uso": "gramática do pseudopiloto e itens de fraseologia das fichas", "status": "conferir edição vigente"},
+    {"id": "ICA_100_12", "titulo": "Regras do Ar", "orgao": "DECEA", "ato": "Portaria DECEA/DNOR1 nº 1.536, de 31/10/2024 (BCA 206/2024); 1ª alt. Portaria nº 2.168, de 09/07/2026, em vigor desde 26/11/2026", "url": "https://publicacoes.decea.mil.br/publicacao/ICA-100-12", "uso": "limite de 250 kt abaixo do FL100 (texto da edição 2024 não conferido)", "status": "conferir edição vigente"},
+    {"id": "ICA_100_31", "titulo": "Requisitos dos Serviços de Tráfego Aéreo", "orgao": "DECEA", "ato": "BCA nº 168, de 02/10/2026", "url": "https://publicacoes.decea.mil.br/publicacao/ica-100-31", "status": "conferir edição vigente"},
+    {"id": "DOC_8168", "titulo": "PANS-OPS Vol. I, 6ª ed. (2018), Amendment 11 aplicável em 28/11/2024", "orgao": "OACI", "uso": "velocidades máximas e tempos de perna na espera (tabela conferida só em fonte secundária — SKYbrary)", "status": "conferir edição vigente"}
   ]
 }

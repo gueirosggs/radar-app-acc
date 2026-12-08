@@ -208,6 +208,8 @@ export function tasInstruidaKt(v: VelocidadeInstruida, altFt: number): number {
  * Velocidade máxima na espera por faixa de altitude e tempo da perna de afastamento.
  * Fonte: ICAO Doc 8168 (PANS-OPS) Vol. I/II, seção de espera — 230 kt até 14.000 ft, 240 kt até
  * FL200, 265 kt até FL340, M0,83 acima; perna de 1 min até 14.000 ft e 1,5 min acima.
+ * Edição: Doc 8168 Vol. I, 6ª ed. (2018), Amdt 11 (28/11/2024). A tabela foi conferida só em fonte
+ * secundária (SKYbrary); outra fonte cita 280 kt acima do FL340 (provável condição de turbulência).
  * Conferir edição vigente e as velocidades publicadas na AIP Brasil para cada espera.
  */
 export const ESPERA_FAIXAS = [

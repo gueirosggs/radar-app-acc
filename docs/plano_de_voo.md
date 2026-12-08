@@ -57,8 +57,9 @@ vigente em que casos o ATC pode autorizar mais de 250 kt abaixo do FL100. Quem a
 
 ## 4. Espera
 
-Fonte dos limites: ICAO Doc 8168 (PANS-OPS), seção de espera — conferir edição vigente e as esperas
-publicadas na AIP Brasil.
+Fonte dos limites: ICAO Doc 8168 (PANS-OPS) Vol. I, 6ª ed. (2018), Amdt 11 (28/11/2024), seção de espera —
+conferir edição vigente e as esperas publicadas na AIP Brasil. A tabela abaixo foi conferida só em fonte
+secundária (SKYbrary); uma fonte cita 280 kt acima do FL340 (provável valor para turbulência) — não confirmado.
 
 | Faixa | Velocidade máx. | Perna de afastamento |
 |---|---|---|

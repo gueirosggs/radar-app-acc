@@ -1,0 +1,97 @@
+/**
+ * Estação do pseudopiloto — modo A (pseudopiloto humano). Núcleo sem desenho.
+ *
+ * Quem o pseudopiloto pilota: as aeronaves **na frequência** do console do controlador
+ * (`ho.comunicacao === operador`). A aeronave entra na lista quando o setor anterior transfere a
+ * comunicação (TOC) e sai quando o console transfere para o próximo — como na sala.
+ *
+ * Distribuição: até 6 aeronaves por posição de pseudopiloto (decisão do idealizador, 08/12/2026: "cada
+ * piloto controla 6 aeronaves porque tem de dar comandos diversos e em vários ao mesmo tempo").
+ * A distribuição é estável: a aeronave fica com a mesma posição enquanto estiver na frequência. Quando todas
+ * as posições estão cheias, a aeronave fica como EXCEDENTE e aparece para todas — o instrutor vê que faltou
+ * pseudopiloto (evidência de dimensionamento, não do aluno).
+ *
+ * Transporte: a tela do controlador é a dona da simulação. A estação manda comandos e recebe o estado
+ * (1 Hz). Duas formas, mesmo protocolo:
+ *  - outra aba/janela do mesmo navegador: BroadcastChannel (`CANAL`);
+ *  - na mesma página (painel do controlador): chamada direta.
+ * Outra máquina exige um servidor (WebSocket) — fora da Fase 1.
+ */
+import type { Simulacao } from './cenario';
+import { executar } from './comandos';
+
+export const AERONAVES_POR_PILOTO = 6;
+export const CANAL = 'radar-app-acc/pseudopiloto';
+export const EXCEDENTE = 'EXC';
+
+export interface ItemPiloto {
+  id: string; tipo: string; esteira: string; ssr: string; posicao: string;
+  altFt: number; cfl: number | null; vsFpm: number; proa: number; proaAlvo: number;
+  casKt: number; mach: number; gsKt: number;
+  modo: 'rota' | 'vetorada' | 'espera'; proximoFixo: string | null; destino: string | null; pista: string | null;
+  instruida: string | null;
+}
+export interface Estado { tS: number; operador: string | null; posicoes: string[]; itens: ItemPiloto[] }
+
+export type ParaMestre =
+  | { tipo: 'comando'; posicao: string; texto: string; selecionada: string | null; n: number }
+  | { tipo: 'ola' };
+export type ParaEstacao =
+  | { tipo: 'estado'; estado: Estado }
+  | { tipo: 'resposta'; posicao: string; n: number; ok: boolean; textos: string[] };
+
+/** Distribuição estável das aeronaves na frequência pelas posições P1..Pk. */
+export class Distribuidor {
+  private dono = new Map<string, string>();
+  constructor(public nPosicoes = 2) {}
+  get posicoes() { return Array.from({ length: this.nPosicoes }, (_, k) => `P${k + 1}`); }
+
+  atualizar(ids: string[]): Map<string, string> {
+    const ativos = new Set(ids);
+    for (const id of [...this.dono.keys()]) if (!ativos.has(id)) this.dono.delete(id);
+    const carga = new Map(this.posicoes.map(p => [p, 0]));
+    for (const p of this.dono.values()) if (carga.has(p)) carga.set(p, carga.get(p)! + 1);
+    for (const id of ids) {
+      const atual = this.dono.get(id);
+      if (atual && atual !== EXCEDENTE && carga.has(atual)) continue;
+      // posição com menos aeronaves que ainda tem vaga; sem vaga → excedente (reavaliado a cada chamada)
+      const livre = [...carga.entries()].filter(([, c]) => c < AERONAVES_POR_PILOTO).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))[0];
+      if (livre) { this.dono.set(id, livre[0]); carga.set(livre[0], livre[1] + 1); } else this.dono.set(id, EXCEDENTE);
+    }
+    return new Map(this.dono);
+  }
+}
+
+/** Estado para as estações: aeronaves na frequência do console, com a posição de cada uma. */
+export function montarEstado(sim: Simulacao, dist: Distribuidor): Estado {
+  const op = sim.cfg.operador;
+  const naFreq = op ? sim.trafegos.filter(t => t.ho.comunicacao === op) : [];
+  const pos = dist.atualizar(naFreq.map(t => t.a.id));
+  const itens = naFreq.map((t): ItemPiloto => {
+    const v = sim.velocidades(t.a.id)!, a = t.a, vi = t.velInstruida;
+    return {
+      id: a.id, tipo: a.tipo, esteira: a.esteira, ssr: t.pv.ssr, posicao: pos.get(a.id)!,
+      altFt: Math.round(a.altFt), cfl: a.cfl ?? null, vsFpm: a.altAlvoFt === a.altFt ? 0 : Math.sign(a.altAlvoFt - a.altFt) * Math.round(a.razaoVerticalFpm),
+      proa: Math.round(a.proa), proaAlvo: Math.round(a.proaAlvo), casKt: Math.round(v.casKt), mach: Math.round(v.mach * 100) / 100, gsKt: Math.round(a.gsKt),
+      modo: t.espera ? 'espera' : t.manual ? 'vetorada' : 'rota', proximoFixo: sim.proximoFixo(t),
+      destino: t.destino ?? null, pista: t.pista ?? null,
+      instruida: vi ? (vi.mach !== undefined ? `M${vi.mach.toFixed(2)}` : `${Math.round(vi.casKt!)} kt`) : null,
+    };
+  });
+  return { tS: sim.tS, operador: op, posicoes: dist.posicoes, itens };
+}
+
+/**
+ * Recebe um comando de uma estação. A posição só comanda as próprias aeronaves (ou as excedentes).
+ * Autor no log: `PP-<posição>` — assim a linha do tempo separa instrutor, controlador e pseudopiloto.
+ */
+export function receberComando(sim: Simulacao, estado: Estado, m: Extract<ParaMestre, { tipo: 'comando' }>): ParaEstacao {
+  const resp = (ok: boolean, textos: string[]): ParaEstacao => ({ tipo: 'resposta', posicao: m.posicao, n: m.n, ok, textos });
+  const id = (m.texto.trim().toUpperCase().match(/^([A-Z]{3}\d{1,4})\b/)?.[1]) ?? m.selecionada;
+  if (!id) return resp(false, ['sem indicativo e sem aeronave selecionada']);
+  const it = estado.itens.find(i => i.id === id);
+  if (!it) return resp(false, [`${id} não está na frequência de ${estado.operador ?? '(sem console)'}`]);
+  if (it.posicao !== m.posicao && it.posicao !== EXCEDENTE) return resp(false, [`${id} é da posição ${it.posicao}`]);
+  const r = executar(sim, m.texto, id, `PP-${m.posicao}`);
+  return resp(r.ok, r.textos);
+}

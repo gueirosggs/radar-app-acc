@@ -1,0 +1,132 @@
+/**
+ * Estação do pseudopiloto (modo A) e o "mestre" que a atende na tela do controlador.
+ * Núcleo e protocolo: core/pseudopiloto.ts. Gramática dos comandos: core/comandos.ts.
+ *
+ * Uso na sala: o controlador fala (sala ou rádio); o pseudopiloto ouve, coteja em voz e digita o comando.
+ * Cada comando entra na linha do tempo com o autor `PP-<posição>` e a hora.
+ */
+import type { Simulacao } from '../core/cenario';
+import { CANAL, Distribuidor, EXCEDENTE, montarEstado, receberComando, type Estado, type ParaEstacao, type ParaMestre } from '../core/pseudopiloto';
+
+const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+const fl = (ft: number) => String(Math.round(ft / 100)).padStart(3, '0');
+const tres = (n: number) => String(((n % 360) + 360) % 360).padStart(3, '0');
+const hhmmss = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map(v => String(v).padStart(2, '0')).join(':');
+
+export interface Transporte { enviar(m: ParaMestre): void; ouvir(cb: (m: ParaEstacao) => void): void }
+
+/** Transporte entre abas do mesmo navegador. Null se o navegador (ou o sandbox) não oferece BroadcastChannel. */
+export function transporteCanal(): Transporte | null {
+  try {
+    const c = new BroadcastChannel(CANAL);
+    return { enviar: m => c.postMessage(m), ouvir: cb => c.addEventListener('message', e => cb(e.data as ParaEstacao)) };
+  } catch { return null; }
+}
+
+// ---------------- mestre (tela do controlador) ----------------
+export class MestrePiloto {
+  readonly dist = new Distribuidor(2);
+  estado: Estado;
+  private locais: ((m: ParaEstacao) => void)[] = [];
+  private canal: BroadcastChannel | null = null;
+
+  constructor(private obterSim: () => Simulacao) {
+    this.estado = montarEstado(obterSim(), this.dist);
+    try { this.canal = new BroadcastChannel(CANAL); this.canal.onmessage = e => this.tratar(e.data as ParaMestre); } catch { this.canal = null; }
+  }
+  get entreAbas() { return this.canal !== null; }
+
+  private publicar(m: ParaEstacao) { this.canal?.postMessage(m); for (const f of this.locais) f(m); }
+  /** Chamar ~1 vez por segundo: recalcula a distribuição e manda o estado às estações. */
+  publicarEstado() { this.estado = montarEstado(this.obterSim(), this.dist); this.publicar({ tipo: 'estado', estado: this.estado }); }
+  private tratar(m: ParaMestre) {
+    if (m.tipo === 'ola') { this.publicarEstado(); return; }
+    this.estado = montarEstado(this.obterSim(), this.dist);
+    this.publicar(receberComando(this.obterSim(), this.estado, m));
+    this.publicarEstado();
+  }
+  /** Transporte para uma estação na mesma página. */
+  local(): Transporte { return { enviar: m => this.tratar(m), ouvir: cb => { this.locais.push(cb); cb({ tipo: 'estado', estado: this.estado }); } }; }
+}
+
+/** Seção do painel do controlador: número de posições, abrir em outra aba, estação na própria página. */
+export function montarSecaoPiloto(painel: HTMLElement, mestre: MestrePiloto) {
+  const s = document.createElement('section');
+  s.className = 'grp';
+  s.innerHTML = `<h2>Pseudopiloto <small>modo A · ${mestre.entreAbas ? 'outra aba disponível' : 'só nesta página (navegador sem BroadcastChannel)'}</small></h2>
+    <div class="lin"><label for="nPP">Posições</label><span class="btns"><select id="nPP">${[1, 2, 3, 4, 5].map(n => `<option${n === mestre.dist.nPosicoes ? ' selected' : ''}>${n}</option>`).join('')}</select>
+      ${mestre.entreAbas ? '<a class="botao" href="#pseudopiloto" target="_blank" rel="noopener">Abrir estação em outra aba</a>' : ''}</span></div>
+    <p class="fonte">Até 6 aeronaves por posição. O pseudopiloto pilota as aeronaves na frequência do console escolhido acima.</p>
+    <details id="ppLocal"><summary>Estação nesta página</summary><div id="ppRaiz"></div></details>`;
+  const ref = painel.querySelector('#sel'); painel.insertBefore(s, ref);
+  s.querySelector<HTMLSelectElement>('#nPP')!.addEventListener('change', e => { mestre.dist.nPosicoes = Number((e.target as HTMLSelectElement).value); mestre.publicarEstado(); });
+  let montada = false;
+  s.querySelector('#ppLocal')!.addEventListener('toggle', () => { if (!montada) { montada = true; montarEstacao(s.querySelector('#ppRaiz')!, mestre.local(), true); } });
+}
+
+// ---------------- estação ----------------
+/**
+ * Monta a estação. `compacta` = dentro do painel do controlador. Sem estado por mais de 3 s → aviso de
+ * conexão (a tela do controlador fechou ou está em outro navegador).
+ */
+export function montarEstacao(raiz: HTMLElement, tr: Transporte, compacta = false) {
+  raiz.innerHTML = `<div class="pp${compacta ? ' compacta' : ''}">
+    <div class="pp-topo"><label>Posição <select id="ppPos"></select></label><span id="ppInfo" class="fonte"></span></div>
+    <form id="ppCmd" class="cmd" autocomplete="off"><input id="ppTxt" spellcheck="false" aria-label="Comando do pseudopiloto" placeholder="P270D · N150 · V250 · D GSP3 · E ISP17R · R · S4512"><button>Executar</button></form>
+    <p class="fonte" id="ppRes">Clique numa aeronave (ou escreva o indicativo antes do comando). Enter executa; ↑/↓ troca a aeronave.</p>
+    <div class="pp-lista" id="ppLista"></div>
+    <h3>Meus comandos</h3><ol class="lst" id="ppHist"></ol></div>`;
+  const $ = <T extends HTMLElement>(id: string) => raiz.querySelector<T>('#' + id)!;
+  let estado: Estado | null = null, ultimoT = 0, sel: string | null = null, n = 0;
+  let posicao = new URLSearchParams(location.hash.split('?')[1] ?? '').get('pos') ?? 'P1';
+  const hist: { t: number; texto: string; ok?: boolean; resp?: string; n: number }[] = [];
+
+  const minhas = () => (estado?.itens ?? []).filter(i => i.posicao === posicao || i.posicao === EXCEDENTE);
+  function desenhar() {
+    if (!estado) { $('ppInfo').textContent = 'aguardando a tela do controlador…'; return; }
+    const pos = $<HTMLSelectElement>('ppPos'), opts = estado.posicoes.map(p => `<option${p === posicao ? ' selected' : ''}>${p}</option>`).join('');
+    if (pos.innerHTML !== opts) pos.innerHTML = opts;
+    const lista = minhas();
+    if (sel && !lista.some(i => i.id === sel)) sel = null;
+    const semConexao = performance.now() - ultimoT > 3000;
+    $('ppInfo').innerHTML = `${esc(estado.operador ?? 'sem console escolhido')} · T+${hhmmss(estado.tS)} · ${lista.filter(i => i.posicao !== EXCEDENTE).length}/6${lista.some(i => i.posicao === EXCEDENTE) ? ' · <b>há excedentes</b>' : ''}${semConexao ? ' · <b class="erro">sem conexão</b>' : ''}`;
+    $('ppLista').innerHTML = !estado.operador ? '<p class="vazio">Na tela do controlador, escolha a posição (console). O pseudopiloto pilota as aeronaves na frequência desse console.</p>'
+      : !lista.length ? '<p class="vazio">Nenhuma aeronave na frequência para esta posição.</p>'
+      : lista.map(i => `<div class="pp-anv${i.id === sel ? ' sel' : ''}${i.posicao === EXCEDENTE ? ' exc' : ''}" data-id="${esc(i.id)}">
+        <b>${esc(i.id)}</b><span>${esc(i.tipo)}/${esc(i.esteira)}</span><span>${esc(i.ssr)}</span>
+        <span>${fl(i.altFt)}${i.vsFpm > 0 ? '↑' : i.vsFpm < 0 ? '↓' : ''}${i.cfl !== null && Math.abs(i.cfl * 100 - i.altFt) > 50 ? ' →' + String(i.cfl).padStart(3, '0') : ''}</span>
+        <span>P${tres(i.proa)}${Math.abs(i.proa - i.proaAlvo) > 1 ? '→' + tres(i.proaAlvo) : ''}</span>
+        <span>${i.casKt} kt · M${i.mach.toFixed(2).replace('.', ',')}${i.instruida ? ' (' + esc(i.instruida) + ')' : ''}</span>
+        <span>${i.modo === 'rota' ? 'rota ' + esc(i.proximoFixo ?? '') : i.modo === 'espera' ? esc(i.proximoFixo ?? 'espera') : 'vetorada'}</span>
+        ${i.destino ? `<span>${esc(i.destino)} ${esc(i.pista ?? '')}</span>` : ''}${i.posicao === EXCEDENTE ? '<em>excedente (sem posição livre)</em>' : ''}</div>`).join('');
+    $('ppHist').innerHTML = hist.slice(-12).reverse().map(h => `<li class="${h.ok === false ? 'erro' : ''}"><time>${hhmmss(h.t)}</time>${esc(h.texto)}${h.resp ? ' — ' + esc(h.resp) : ' …'}</li>`).join('') || '<li class="vazio">Nenhum</li>';
+  }
+
+  tr.ouvir(m => {
+    if (m.tipo === 'estado') { estado = m.estado; ultimoT = performance.now(); desenhar(); return; }
+    if (m.posicao !== posicao) return;
+    const h = hist.find(x => x.n === m.n); if (h) { h.ok = m.ok; h.resp = m.textos.join(' · '); }
+    $('ppRes').textContent = m.textos.join(' · '); $('ppRes').classList.toggle('erro', !m.ok);
+    desenhar();
+  });
+  tr.enviar({ tipo: 'ola' });
+  setInterval(desenhar, 1000);
+
+  $('ppPos').addEventListener('change', e => { posicao = (e.target as HTMLSelectElement).value; sel = null; desenhar(); });
+  $('ppLista').addEventListener('click', e => { const d = (e.target as HTMLElement).closest<HTMLElement>('[data-id]'); if (d) { sel = d.dataset.id!; desenhar(); $('ppTxt').focus(); } });
+  $('ppTxt').addEventListener('keydown', e => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    const l = minhas(); if (!l.length) return;
+    const k = l.findIndex(i => i.id === sel), d = e.key === 'ArrowDown' ? 1 : -1;
+    sel = l[(k + d + l.length) % l.length].id; desenhar();
+  });
+  $('ppCmd').addEventListener('submit', e => {
+    e.preventDefault();
+    const inp = $<HTMLInputElement>('ppTxt'), texto = inp.value.trim(); if (!texto) return;
+    const m: ParaMestre = { tipo: 'comando', posicao, texto: /^[A-Z]{3}\d/i.test(texto) || !sel ? texto : `${sel} ${texto}`, selecionada: sel, n: ++n };
+    hist.push({ t: estado?.tS ?? 0, texto: m.texto.toUpperCase(), n: m.n });
+    tr.enviar(m); inp.value = ''; desenhar();
+  });
+  desenhar();
+}

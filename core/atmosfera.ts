@@ -101,3 +101,11 @@ export function razaoCurva(tasKt: number, inclinacaoGraus = INCLINACAO_PADRAO_GR
   const w = (G0 * Math.tan(inclinacaoGraus * Math.PI / 180)) / Math.max(tasKt * KT, 1) * 180 / Math.PI;
   return Math.min(RAZAO_CURVA_MAX_GRAUS_S, w);
 }
+
+/**
+ * Alternativa por exercício: "razão padrão" como no simulador do curso ATM002 (ICEA, Manual do Aluno
+ * ATM002, 28/05/2021): curva padrão (3°/s; raio ≈ 0,5% da TAS em NM) até 14.000 ft e meia curva padrão
+ * (1,5°/s; raio ≈ 1% da TAS) acima. O padrão do motor continua sendo o desempenho (25° de inclinação,
+ * máx. 3°/s); esta opção só vale quando o exercício pedir.
+ */
+export function razaoCurvaPadrao(altFt: number): number { return altFt <= 14000 ? 3 : 1.5; }

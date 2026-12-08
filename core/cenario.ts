@@ -32,7 +32,7 @@ import { type Aeronave, type CategoriaEsteira, novaAeronave, passo, instruirProa
 import { STCA_ROTA, STCA_TMA, esteira, stca, type AlertaEsteira, type AlertaSTCA } from './alerts';
 import { LogEventos } from './events';
 import { EXTERNO, aplicar, estadoPara, novoRegistro, type AcaoHandoff, type EstadoSetor, type RegistroHandoff } from './handoff';
-import { componenteCauda, machParaTasKt, razaoCurva, SEM_VENTO, tasParaCasKt, tasKtParaMach, type Vento } from './atmosfera';
+import { componenteCauda, machParaTasKt, razaoCurva, razaoCurvaPadrao, SEM_VENTO, tasParaCasKt, tasKtParaMach, type Vento } from './atmosfera';
 import { desempenhoPadrao, limitarInstrucao, nivelNoTeto, parametrosEspera, razaoVerticalFpm, tasInstruidaKt, tasProgramadaKt, type FaseVoo, type ModeloDesempenho, type PerfilTipo, type VelocidadeInstruida } from './desempenho';
 import { carregarVolumes, setorDono, type Delegacao, type Volume } from './airspace';
 
@@ -156,6 +156,8 @@ export interface ConfigCenario {
   /** Console do operador (ex.: APP-SP). Esse setor faz o handoff à mão; os demais são automáticos. null = todos automáticos. */
   operador: string | null;
   handoff: ConfigHandoff;
+  /** Razão de curva: 'desempenho' (25° de inclinação, máx. 3°/s) ou 'padrao' (3°/s até 14.000 ft, 1,5°/s acima — critério do ATM002), por exercício. */
+  curva: 'desempenho' | 'padrao';
 }
 /**
  * Tempos do handoff automático dos setores vizinhos. VALORES DE PROJETO, a validar com as cartas de acordo
@@ -168,7 +170,7 @@ export interface ConfigHandoff {
   twrNm: number;             // chegada: APP transfere à TWR a N NM da cabeceira (ilustrativo)
 }
 export const CONFIG_HANDOFF_PADRAO: ConfigHandoff = { antecedenciaS: 120, aceiteAutoS: 8, tocAutoS: 5, twrNm: 6 };
-export const CONFIG_CENARIO_PADRAO: ConfigCenario = { n: 60, seed: 7, periodoVarreduraS: 4.5, fase: DELEGACAO.fase_vigente, vento: SEM_VENTO, operador: null, handoff: CONFIG_HANDOFF_PADRAO };
+export const CONFIG_CENARIO_PADRAO: ConfigCenario = { n: 60, seed: 7, periodoVarreduraS: 4.5, fase: DELEGACAO.fase_vigente, vento: SEM_VENTO, operador: null, handoff: CONFIG_HANDOFF_PADRAO, curva: 'desempenho' };
 
 // ---------- simulação ----------
 export class Simulacao {
@@ -350,7 +352,7 @@ export class Simulacao {
     let tas = tr.velInstruida ? tasInstruidaKt(tr.velInstruida, a.altFt) : tasProgramadaKt(perf, this.faseVoo(tr), a.altFt, limite);
     if (!tr.velInstruida && limiteMach !== undefined) tas = Math.min(tas, machParaTasKt(limiteMach, a.altFt));
     a.gsAlvoKt = Math.max(60, tas + componenteCauda(this.cfg.vento, a.proa));
-    a.razaoCurvaGrausS = razaoCurva(tas);
+    a.razaoCurvaGrausS = this.cfg.curva === 'padrao' ? razaoCurvaPadrao(a.altFt) : razaoCurva(tas);
     passo(a, dt);
     // manual: sai da área (> 260 NM do centro) → termina
     if (tr.manual && Math.hypot(a.x, a.y) > 260) tr.i = tr.rota.length;

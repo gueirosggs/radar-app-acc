@@ -1,0 +1,11 @@
+# Passo 5 (estação do pseudopiloto, publicação de estado 1 Hz, curva por exercício). INDICATIVO — mesma máquina, mesmo dia.
+## Antes (commit 677c7d0): ver bench_plano_voo_depois.txt, seção Depois
+## Depois
+n=150 aeronaves | tick do núcleo: mediana 1.879 ms, p95 2.822 ms, máx 5.871 ms | orçamento 60 fps: 16,7 ms
+n=150 | fps por segundo: mín 61, mediana 61, máx 61 (15 amostras) | quadros 600
+desenho por quadro: mediana 1.10 ms, p95 1.70 ms | passo de 1 s do motor (15): mediana 3.30 ms, p95 5.50 ms | motor+desenho no pior quadro ≈ 7.20 ms | orçamento 60 fps: 16,7 ms
+sem erros na página
+n=300 | fps por segundo: mín 60, mediana 61, máx 61 (15 amostras) | quadros 600
+desenho por quadro: mediana 2.10 ms, p95 3.10 ms | passo de 1 s do motor (15): mediana 12.90 ms, p95 17.10 ms | motor+desenho no pior quadro ≈ 20.20 ms | orçamento 60 fps: 16,7 ms
+sem erros na página
+Leitura: sem custo mensurável (variação dentro do ruído). A publicação de estado só monta a lista quando há console selecionado; o bench roda sem console, então mede o caso sem pseudopiloto ativo.

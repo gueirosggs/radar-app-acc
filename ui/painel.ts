@@ -37,6 +37,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
     <div class="lin"><label for="proj">Projeção</label><select id="proj"><option value="0.5">30 s</option><option value="1" selected>1 min</option><option value="2">2 min</option></select></div>
     <div class="lin"><label for="aneis">Anéis</label><select id="aneis"><option value="0">sem</option><option value="5">5 NM</option><option value="10" selected>10 NM</option><option value="20">20 NM</option></select>
       <select id="centro" aria-label="Centro dos anéis"><option>SBSP</option><option>SBGR</option><option>SBKP</option><option>SBRJ</option><option>SBGL</option></select></div>
+    <div class="lin"><label for="curva">Curva</label><select id="curva"><option value="desempenho">desempenho (25° de inclinação)</option><option value="padrao">razão padrão (ATM002: 3°/s até 14.000 ft)</option></select></div>
     <div class="lin"><label for="ext">Etiqueta</label><label class="chk"><input type="checkbox" id="ext"> estendida (CFL, ↑↓, tipo/esteira)</label></div>
   </section>
   <section class="grp">
@@ -92,6 +93,8 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   aplicarTema();
   sel('console').addEventListener('change', () => { tela.op.console = sel('console').value || null; obterSim().cfg.operador = tela.op.console; desenharSel(); });
   sel('fase').addEventListener('change', () => obterSim().setFase(sel('fase').value));
+  sel('curva').value = obterSim().cfg.curva;
+  sel('curva').addEventListener('change', () => { const sim = obterSim(); sim.cfg.curva = sel('curva').value as 'desempenho' | 'padrao'; sim.log.add(sim.tS, 'sistema', `Razão de curva: ${sim.cfg.curva === 'padrao' ? 'razão padrão (critério ATM002)' : 'desempenho do tipo (25°)'}`); });
   sel('varr').addEventListener('change', () => { obterSim().cfg.periodoVarreduraS = Number(sel('varr').value); });
   sel('proj').addEventListener('change', () => { tela.op.projecaoMin = Number(sel('proj').value); });
   sel('aneis').addEventListener('change', () => { tela.op.aneisNm = Number(sel('aneis').value); tela.invalidarFundo(); });

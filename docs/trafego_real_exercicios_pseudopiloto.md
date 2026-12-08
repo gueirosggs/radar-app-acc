@@ -103,7 +103,7 @@ carta real.
 O controlador clica na aeronave e manda proa, nível e velocidade direto pelo painel. Serve para testar o
 motor, mas **não é o lado piloto**: na operação, o controlador fala e o piloto executa e coteja.
 
-### 4.2 Modo A — pseudopiloto humano (próximo passo)
+### 4.2 Modo A — pseudopiloto humano (feito 08/12/2026, ver `docs/pseudopiloto.md`)
 - Estação própria (`#pseudopiloto`, outra aba ou outra máquina), sincronizada com a do controlador. Seis
   aeronaves por pseudopiloto, conforme a decisão do idealizador.
 - O controlador **só fala** (sala ou rádio). O pseudopiloto ouve, coteja em voz e digita o comando.
@@ -138,6 +138,6 @@ Atalhos: aeronave selecionada na lista, só o comando (`P270`). Teclas de funç�
 
 ## 5. Ordem sugerida
 1. Strip eletrônica e comandos de plano de voo (CFL/XFL, direto, espera, SSR) — passo 4 do estudo. **Feito 08/12/2026** (`core/comandos.ts`; a estação do pseudopiloto reusa o mesmo interpretador).
-2. Estação do pseudopiloto, modo A, com a gramática da seção 4.2.
+2. Estação do pseudopiloto, modo A, com a gramática da seção 4.2. **Feito 08/12/2026** (`docs/pseudopiloto.md`; mesma máquina — outra máquina exige WebSocket).
 3. Importador SIROS/VRA e cenário por lista (decisões da seção 1.4 já tomadas).
 4. Partidas (SID ilustrativa) e os FO-01 a FO-06 como cenários prontos.
