@@ -19,7 +19,7 @@ auxílios (2 ou 3 letras). Posições derivadas das cabeceiras de `data/airports
 | `I<aa><pista>` | IF a 15 NM no prolongamento, para cada cabeceira | `ISP17R` |
 | `F<aa><pista>` | fixo a 8 NM | `FSP17R` |
 | `RW<pista>` | cabeceira (só na rota da aeronave) | `RW17R` |
-| `PTE1` / `PTE2` | meio da ponte aérea SP→RJ / RJ→SP | — |
+| `PTE1E` `PTE1` `PTE1S` / `PTE2E` `PTE2` `PTE2S` | ponte aérea na trilha do corredor (090°M SP→RJ / 270°M RJ→SP, 5 NM à direita do eixo): entrada a 25 NM antes do centro, meio, saída a 25 NM depois (11.000 ft) | `PTE1S` |
 
 `aa` são as duas últimas letras do ICAO (SBSP → `SP`). As chegadas agora entram por um dos 5 portões, em
 vez de um azimute contínuo. Isso concentra o tráfego em 5 pontos por aeródromo, o que é mais próximo de uma

@@ -1,0 +1,5 @@
+08/12/2026 — corredor SP-RJ em 090/270°M e trilha da ponte no eixo
+antes: corredor 090°V (retângulo lat/lon); ponte no eixo SBSP–SBRJ 078°V/100°M; tempo da ponte: corredor 47,3%, ACC-CW fora 2,6%.
+depois: eixo projetado 089,99°M; ponte em PTEnE/PTEn/PTEnS; corredor 50,4%, fora 0% (4 seeds × 3600 s, n=80).
+restrições ao passar (altitude − restrição, mediana): PTE1E −123, PTE1 −16, PTE1S +141, IF −18/−20, F8 +274 ft (antes F8 +276/+286).
+bench:core n=150: mediana 1.956 ms, p95 3.319 ms (antes p95 3.076 ms; dentro do ruído).

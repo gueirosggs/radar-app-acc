@@ -12,31 +12,33 @@
     "vigencia": "n/a (ilustrativo)",
     "prioridade": 40,
     "ilustrativo": true,
-    "delegavel": true
+    "delegavel": true,
+    "eixo_magnetico": "090/270",
+    "a_conferir": "rumo do eixo: suposição de desenho; conferir AIP ENR 3 / ENRC"
    },
    "geometry": {
     "type": "Polygon",
     "coordinates": [
      [
       [
-       -45.95,
-       -23.45
+       -46.02066,
+       -23.41087
       ],
       [
-       -43.85,
-       -23.45
+       -44.00212,
+       -22.66165
       ],
       [
-       -43.85,
-       -22.95
+       -43.79823,
+       -23.12524
       ],
       [
-       -45.95,
-       -22.95
+       -45.81677,
+       -23.87446
       ],
       [
-       -45.95,
-       -23.45
+       -46.02066,
+       -23.41087
       ]
      ]
     ]

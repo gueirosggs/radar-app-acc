@@ -115,7 +115,7 @@ export const naFinal = (t: Ponto & { rumo: number }, d: number): Ponto =>
  *  - portões de chegada `G<aa><n>` (aa = 2 últimas letras do ICAO, n = 1..5), a 45 NM da cabeceira em uso,
  *    a −60°, −30°, 0°, +30°, +60° do prolongamento do eixo;
  *  - IF `I<aa><pista>` a 15 NM e fixo a 8 NM `F<aa><pista>`, para cada cabeceira dos 5 aeródromos;
- *  - meio da ponte aérea `PTE1` (SP→RJ) e `PTE2` (RJ→SP);
+ *  - ponte aérea na trilha do corredor: `PTE1E`/`PTE1`/`PTE1S` (SP→RJ: entrada, meio, saída) e `PTE2E`/`PTE2`/`PTE2S` (RJ→SP);
  *  - SID ilustrativa: fixo inicial `D<aa><pista>` a 8 NM da cabeceira no rumo de decolagem e portões de saída
  *    `S<aa><n>` a 45 NM, a −90°, −45°, 0°, +45°, +90° do rumo de decolagem da pista em uso.
  */
@@ -139,11 +139,24 @@ function saida(icao: string, k: number): Ponto {
   const t = cabeceira(icao, PISTAS_EM_USO[icao]), az = norm360(t.rumo + SAIDAS_AZ[k]);
   return { x: t.x + SID_NM.portao * Math.sin(rad(az)), y: t.y + SID_NM.portao * Math.cos(rad(az)) };
 }
-const meioPonte = (deSP: boolean): Ponto => {
-  const [orig, dest] = deSP ? ['SBSP', 'SBRJ'] : ['SBRJ', 'SBSP'];
-  const o = pontoAero(orig), d = pontoAero(dest), r = rumo(o.x, o.y, d.x, d.y);
-  // trilhas paralelas por sentido, 5 NM à direita do eixo SP–RJ (ilustrativo; dentro do corredor de 30 NM)
-  return { x: (o.x + d.x) / 2 + Math.sin(rad(r + 90)) * 5, y: (o.y + d.y) / 2 + Math.cos(rad(r + 90)) * 5 };
+/**
+ * Eixo do corredor SP-RJ, lido do próprio polígono (data/airspace/corredor_ponte_aerea.geojson): centro e rumo
+ * verdadeiro do lado comprido no sentido SP→RJ. Desde 08/12/2026 o eixo é 090/270°M (068/248°V com 22°W),
+ * suposição de desenho a conferir na AIP ENR 3 (tools/gerar_espaco_ilustrativo.py).
+ */
+export const EIXO_CORREDOR = (() => {
+  const c = (JSON.parse(corredor).features[0].geometry.coordinates[0] as number[][]).slice(0, 4).map(([lon, lat]) => paraNM(PROJ_CRCEA_SE, lat, lon));
+  return { x: c.reduce((a, p) => a + p.x, 0) / 4, y: c.reduce((a, p) => a + p.y, 0) / 4, rumoV: rumo(c[0].x, c[0].y, c[1].x, c[1].y) };
+})();
+/** Distância (NM) dos fixos de entrada e saída da ponte ao centro do corredor, ao longo do eixo. Escolha de projeto. */
+export const PONTE_ENTRADA_NM = 25;
+/**
+ * Ponto da trilha da ponte: `ao_longo` NM do centro do corredor no sentido do voo, 5 NM à direita do eixo
+ * (trilhas paralelas por sentido, ilustrativo; dentro do corredor de 30 NM).
+ */
+const trilhaPonte = (deSP: boolean, aoLongo: number): Ponto => {
+  const r = norm360(EIXO_CORREDOR.rumoV + (deSP ? 0 : 180));
+  return { x: EIXO_CORREDOR.x + aoLongo * Math.sin(rad(r)) + 5 * Math.sin(rad(r + 90)), y: EIXO_CORREDOR.y + aoLongo * Math.cos(rad(r)) + 5 * Math.cos(rad(r + 90)) };
 };
 for (const icao of Object.keys(PISTAS_EM_USO)) {
   PORTOES_AZ.forEach((_, k) => FIXOS.set(nomePortao(icao, k), portao(icao, k)));
@@ -153,7 +166,9 @@ for (const icao of Object.keys(PISTAS_EM_USO)) {
     FIXOS.set(nomeIF(icao, c.rwy), naFinal(t, 15)); FIXOS.set(nomeF8(icao, c.rwy), naFinal(t, 8)); FIXOS.set(nomeD(icao, c.rwy), naDecolagem(t, SID_NM.fixoD));
   }
 }
-FIXOS.set('PTE1', meioPonte(true)); FIXOS.set('PTE2', meioPonte(false));
+for (const [n, deSP] of [['PTE1', true], ['PTE2', false]] as const) {
+  FIXOS.set(`${n}E`, trilhaPonte(deSP, -PONTE_ENTRADA_NM)); FIXOS.set(n, trilhaPonte(deSP, 0)); FIXOS.set(`${n}S`, trilhaPonte(deSP, PONTE_ENTRADA_NM));
+}
 
 // ---------- tipos do cenário ----------
 /** Fixo da rota: altitude a cruzar e, opcional, restrição de velocidade (kt CAS). Sem `kt`, vale o programa do tipo. */
@@ -408,10 +423,17 @@ export class Simulacao {
     const [orig, dest] = deSP ? ['SBSP', 'SBRJ'] : ['SBRJ', 'SBSP'];
     const o = pontoAero(orig), d = pontoAero(dest), r = rumo(o.x, o.y, d.x, d.y);
     const sai = { x: o.x + 8 * Math.sin(rad(r)), y: o.y + 8 * Math.cos(rad(r)), altFt: 6000 };
-    // semicircular (ICA 100-12 / Anexo 2: rumo MAGNÉTICO 000–179 → níveis ímpares) — conferir edição vigente
-    const cruz = this.magnetico(rumo(o.x, o.y, d.x, d.y)) < 180 ? 15000 : 16000;
-    const meio = { ...meioPonte(deSP), altFt: cruz, nome: deSP ? 'PTE1' : 'PTE2' };
-    const { rota, thr, pista } = this.rotaChegada(dest, [sai, meio]);
+    // semicircular (ICA 100-12 / Anexo 2: rumo MAGNÉTICO 000–179 → níveis ímpares) — conferir edição vigente.
+    // Rumo de referência: o da trilha no corredor (090°M SP→RJ, 270°M RJ→SP).
+    const cruz = this.magnetico(norm360(EIXO_CORREDOR.rumoV + (deSP ? 0 : 180))) < 180 ? 15000 : 16000;
+    const n = deSP ? 'PTE1' : 'PTE2';
+    // trilha no eixo do corredor: entrada (nível de cruzeiro), meio, saída (já descendo, 11.000 ft)
+    const corr: Fixo[] = [
+      { ...trilhaPonte(deSP, -PONTE_ENTRADA_NM), altFt: cruz, nome: `${n}E` },
+      { ...trilhaPonte(deSP, 0), altFt: cruz, nome: n },
+      { ...trilhaPonte(deSP, PONTE_ENTRADA_NM), altFt: 11000, nome: `${n}S` },
+    ];
+    const { rota, thr, pista } = this.rotaChegada(dest, [sai, ...corr]);
     return { fluxo: 'ponte', rota, i: 0, destino: dest, pista, thr, dono: null, volume: null, manual: false };
   }
 

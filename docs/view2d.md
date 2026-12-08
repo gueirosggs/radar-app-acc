@@ -124,3 +124,11 @@ projeção (`Tela2D.sx/sy/mx/my`), não no canvas.
 - Régua (Shift+arrastar): mostra rumo verdadeiro e magnético (`°V` e `°M`).
 - Zoom pela roda mantém parado o ponto sob o cursor; arrastar move a imagem na direção do mouse, com ou sem rotação.
 - O motor não muda: continua em graus verdadeiros; só a tela gira.
+
+### Corredor SP-RJ em 090/270°M (08/12/2026)
+
+Com o norte magnético no alto, o corredor ilustrativo e a trilha da ponte aérea ficam paralelos à base do
+monitor: o eixo foi refeito em 090/270°M (antes era um retângulo leste-oeste verdadeiro, que só ficava
+horizontal com norte verdadeiro). Medido: eixo projetado 089,99°M; tempo da ponte dentro do corredor 47,3% →
+50,4% e fora dele (ACC-CW) 2,6% → 0%. O eixo real SBSP–SBRJ é 078°V/100°M: o 090°M é suposição de desenho,
+**a conferir** com a AIP ENR 3 / carta ENRC vigente.

@@ -142,3 +142,18 @@ describe('events', () => {
     expect(log.lista('stca')).toHaveLength(2);
   });
 });
+
+describe('corredor SP-RJ alinhado a 090/270°M', async () => {
+  const { EIXO_CORREDOR, FIXOS, Simulacao } = await import('../core/cenario');
+  const { paraMagnetico, rumo: rumoV } = await import('../core/geo');
+  it('eixo do polígono em 090°M e trilha da ponte paralela ao eixo', () => {
+    expect(paraMagnetico(EIXO_CORREDOR.rumoV, 22)).toBeCloseTo(90, 0);
+    const e = FIXOS.get('PTE1E')!, sP = FIXOS.get('PTE1S')!, e2 = FIXOS.get('PTE2E')!, s2 = FIXOS.get('PTE2S')!;
+    expect(paraMagnetico(rumoV(e.x, e.y, sP.x, sP.y), 22)).toBeCloseTo(90, 0);
+    expect(paraMagnetico(rumoV(e2.x, e2.y, s2.x, s2.y), 22)).toBeCloseTo(270, 0);
+  });
+  it('ponte SP→RJ voa PTE1E → PTE1 → PTE1S em nível ímpar (15.000 ft)', () => {
+    const s = new Simulacao({ n: 80, seed: 1 }), p = s.trafegos.find(t => t.fluxo === 'ponte' && t.destino === 'SBRJ')!;
+    expect(p.rota.filter(f => f.nome?.startsWith('PTE1')).map(f => [f.nome, f.altFt])).toEqual([['PTE1E', 15000], ['PTE1', 15000], ['PTE1S', 11000]]);
+  });
+});
