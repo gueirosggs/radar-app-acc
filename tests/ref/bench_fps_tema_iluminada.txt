@@ -1,0 +1,13 @@
+# Depois do tema Sala iluminada + caixas de estado (08/12/2026). INDICATIVO: Chromium headless, sem GPU.
+## n=60
+n=60 | fps por segundo: mín 61, mediana 61, máx 61 (15 amostras) | quadros 600
+desenho por quadro: mediana 0.50 ms, p95 1.00 ms | passo de 1 s do motor (15): mediana 1.10 ms, p95 2.00 ms | motor+desenho no pior quadro ≈ 3.00 ms | orçamento 60 fps: 16,7 ms
+sem erros na página
+## n=150
+n=150 | fps por segundo: mín 61, mediana 61, máx 61 (15 amostras) | quadros 600
+desenho por quadro: mediana 1.10 ms, p95 2.00 ms | passo de 1 s do motor (15): mediana 3.40 ms, p95 4.00 ms | motor+desenho no pior quadro ≈ 6.00 ms | orçamento 60 fps: 16,7 ms
+sem erros na página
+## n=300
+n=300 | fps por segundo: mín 60, mediana 61, máx 61 (15 amostras) | quadros 600
+desenho por quadro: mediana 2.20 ms, p95 3.30 ms | passo de 1 s do motor (15): mediana 11.70 ms, p95 14.60 ms | motor+desenho no pior quadro ≈ 17.90 ms | orçamento 60 fps: 16,7 ms
+sem erros na página

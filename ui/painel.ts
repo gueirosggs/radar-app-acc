@@ -23,9 +23,9 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
     <div class="lin"><label for="console">Posição</label>
       <select id="console"><option value="">Todas</option><option>APP-SP</option><option>APP-RJ</option><option>ACC-CW</option><option>ACC-BS</option></select></div>
     <div class="lin"><label for="fase">Corredor SP-RJ</label><select id="fase">${fases}</select></div>
-    <div class="lin"><label for="tema">Tema</label><select id="tema"><option value="stars">STARS (inspirado)</option><option value="sagitario">SAGITARIO cinza (inspirado)</option><option value="pers">Personalizado</option></select></div>
+    <div class="lin"><label for="tema">Tema</label><select id="tema"><option value="iluminada" selected>Sala iluminada (padrão)</option><option value="stars">STARS (inspirado)</option><option value="sagitario">SAGITARIO cinza (inspirado)</option><option value="pers">Personalizado</option></select></div>
     <div class="lin" id="persCores" hidden><label>Cores</label><span class="cores">
-      <input type="color" id="cFundo" value="#101418" aria-label="Fundo"><input type="color" id="cRot" value="#e8f0ff" aria-label="Rótulo em destaque"><input type="color" id="cEsm" value="#6a8a6a" aria-label="Rótulo esmaecido"></span></div>
+      <input type="color" id="cFundo" value="#9b9b9b" aria-label="Fundo"><input type="color" id="cRot" value="#000000" aria-label="Rótulo em destaque"><input type="color" id="cEsm" value="#404040" aria-label="Rótulo esmaecido"></span></div>
     <table class="contraste" id="contraste"></table>
   </section>
   <section class="grp">
@@ -57,10 +57,11 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   const aplicarTema = () => {
     const v = sel('tema').value;
     $('persCores').hidden = v !== 'pers';
-    tela.op.tema = v === 'pers' ? temaPersonalizado(TEMAS.stars, $<HTMLInputElement>('cFundo').value, $<HTMLInputElement>('cRot').value, $<HTMLInputElement>('cEsm').value) : TEMAS[v];
+    tela.op.tema = v === 'pers' ? temaPersonalizado(TEMAS.iluminada, $<HTMLInputElement>('cFundo').value, $<HTMLInputElement>('cRot').value, $<HTMLInputElement>('cEsm').value) : TEMAS[v];
     tela.invalidarFundo();
-    const nomes: Record<string, string> = { rotulo: 'Rótulo (posição)', esmaecido: 'Rótulo (demais)', alerta: 'STCA perda', previsto: 'Previsto / esteira', selecao: 'Seleção' };
-    $('contraste').innerHTML = '<caption>Razão de contraste sobre o fundo (WCAG 2.1)</caption>' + relatorioContraste(tela.op.tema).map(r =>
+    const nomes: Record<string, string> = { rotulo: 'Rótulo (posição)', esmaecido: 'Rótulo (demais)', alerta: 'STCA perda', previsto: 'Previsto / esteira', selecao: 'Seleção',
+      'caixa alerta': 'Caixa alerta (texto)', 'caixa cautela': 'Caixa cautela (texto)', 'caixa hoEntrada': 'Caixa handoff entrada', 'caixa hoSaida': 'Caixa handoff saída' };
+    $('contraste').innerHTML = '<caption>Razão de contraste sobre o fundo; caixas: texto sobre a caixa (WCAG 2.1)</caption>' + relatorioContraste(tela.op.tema).map(r =>
       `<tr><td><i style="background:${r.cor}"></i>${nomes[r.item]}</td><td class="n">${r.razao.toFixed(1).replace('.', ',')}:1</td><td class="av ${r.avaliacao}">${r.avaliacao === 'AA' ? '≥ 4,5' : r.avaliacao === 'grande' ? '≥ 3' : '< 3'}</td></tr>`).join('');
   };
   for (const id of ['tema', 'cFundo', 'cRot', 'cEsm']) $(id).addEventListener('input', aplicarTema);

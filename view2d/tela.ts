@@ -11,7 +11,7 @@ import { PROJ_CRCEA_SE, paraNM } from '../core/projection';
 import { linhasEtiqueta } from '../core/etiqueta';
 import { rumo as rumoNM, norm360 } from '../core/geo';
 import coastRaw from '../data/coast.geojson?raw';
-import type { Tema } from './temas';
+import { type Tema, type EstadoCaixa, piscaAceso } from './temas';
 
 export interface OpcoesTela {
   tema: Tema;
@@ -165,7 +165,7 @@ export class Tela2D {
       }
     }
     // aviso permanente (prompt principal: polígonos ilustrativos marcados na interface)
-    c.fillStyle = t.mapa; c.font = '12px system-ui,sans-serif';
+    c.fillStyle = t.esmaecido; c.font = '12px system-ui,sans-serif';   // legível (≥ 3:1), não cor de mapa
     c.fillText('ESPAÇO AÉREO E COSTA ILUSTRATIVOS · TRÁFEGO FICTÍCIO · NÃO USAR PARA OPERAÇÃO', 12, this.H - 12);
     this.fundoSujo = false;
   }
@@ -204,7 +204,17 @@ export class Tela2D {
       const ex = X + 16, ey = Y - 16 - lin.length * 13;
       c.beginPath(); c.moveTo(X + 4, Y - 4); c.lineTo(ex - 2, ey + lin.length * 13); c.lineWidth = 1; c.stroke();
       if (emPerda.has(tr.a.id)) lin[0] = `CA ${lin[0]}`;
-      lin.forEach((s, i) => c.fillText(s, ex, ey + i * 13));
+      // caixa de estado atrás do indicativo (tema com caixas): o estado vem da caixa; o texto, da cor da caixa
+      const est: EstadoCaixa | null = emPerda.has(tr.a.id) ? 'alerta' : emPrevisto.has(tr.a.id) ? 'cautela' : this.estadoHandoff(tr);
+      const cx = est ? t.caixas?.[est] : undefined;
+      lin.forEach((s, i) => {
+        if (i === 0 && cx) {
+          const aceso = !cx.pisca || piscaAceso(this.agoraMs());
+          if (aceso) { c.fillStyle = cx.fundo; c.fillRect(ex - 2, ey - 1, c.measureText(s).width + 4, 14); c.fillStyle = cx.texto; }
+          c.fillText(s, ex, ey); c.fillStyle = cor; return;
+        }
+        c.fillText(s, ex, ey + i * 13);
+      });
       if (tr.a.id === this.selecionada) { c.strokeStyle = t.selecao; c.lineWidth = 2; c.beginPath(); c.arc(X, Y, 11, 0, Math.PI * 2); c.stroke(); }
     }
     // régua de distância e rumo (verdadeiro)
@@ -219,6 +229,12 @@ export class Tela2D {
   }
 
   destaque(tr: Trafego) { return !this.op.console || tr.dono === this.op.console; }
+
+  /** Estado de handoff para a caixa (máquina de estados no passo 3 do estudo; por ora nenhum). */
+  estadoHandoff(_tr: Trafego): EstadoCaixa | null { return null; }
+
+  /** Relógio do piscar (substituível em teste). */
+  agoraMs: () => number = () => performance.now();
 
   /** Régua programática (testes e réplica). */
   definirRegua(x0: number, y0: number, x1: number, y1: number) { this.regua = { x0, y0, x1, y1 }; }

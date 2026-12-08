@@ -31,7 +31,8 @@ O motor avança em passos de **1 s** (o mesmo do teste A5). A tela recebe um **p
 | Régua de distância e rumo | Shift + arrastar ou botão direito; rumo **verdadeiro** (°V) |
 | Anel laranja na selecionada | clique no alvo; Esc limpa |
 | Filtro por console | APP-SP, APP-RJ, ACC-CW, ACC-BS: dono = posição em destaque, demais esmaecidas |
-| Temas + razão de contraste | STARS (inspirado), SAGITARIO cinza (inspirado), Personalizado; tabela no painel |
+| Temas + razão de contraste | **Sala iluminada (padrão)**, STARS (inspirado), SAGITARIO cinza (inspirado), Personalizado; tabela no painel |
+| Caixas de estado no indicativo | alerta STCA (#C00000, texto branco, "CA", pisca 2 Hz), cautela/esteira (#FFE61F), handoff entrada (branca, pisca 2 Hz) e saída (#B89C47) — handoff entra no passo 3 |
 | Polígonos marcados como ilustrativos | contorno tracejado + aviso fixo na tela |
 | Transferências e alertas na linha do tempo | `LogEventos` (borda de subida); filtros por tipo |
 
@@ -45,6 +46,8 @@ O motor avança em passos de **1 s** (o mesmo do teste A5). A tela recebe um **p
 | Rampa de aproximação dos perfis | 3° ≈ 318 ft/NM (IF 15 NM ≈ 4.800 ft) | geometria do ILS padrão (ICAO Doc 8168); perfil ilustrativo |
 | Níveis semicirculares da ponte e sobrevoos | ímpares/pares por sentido | ICA 100-12 / Anexo 2, tabela de níveis; **simplificado no rumo verdadeiro** |
 | Contraste mínimo | 4,5:1 texto (AA); 3:1 texto grande/gráfico | WCAG 2.1, 1.4.3 e 1.4.11 (referência web, não norma de console) |
+| Fundo para sala iluminada | #9B9B9B, texto preto (7,6:1); demais #404040 (3,7:1) | EUROCONTROL ITWP 2020, p. 56; EEC Report 292, §4.5.2 e §4.6.2.4 |
+| Piscar de alerta | 2 Hz (250 ms aceso / 250 ms apagado) | FAA HF-STD-010A; ver `docs/estudo_ihm_desempenho_pseudopiloto.md` |
 
 ## Tráfego fictício
 
@@ -70,6 +73,21 @@ Critério de aceite: 60 fps com 150 aeronaves. Arquivos: `tests/ref/bench_core_f
 | Passo de 1 s do motor, 150 | tick 2,14 ms (p95 3,68) | 2,6 ms (p95 3,4), com guiagem e log |
 | Pior quadro (passo + desenho), 150 | — | ≈ 4,3 ms de 16,7 ms |
 | 300 aeronaves | tick 8,2 ms | 61 fps; pior quadro ≈ 13 ms (perto do limite) |
+
+### Tema Sala iluminada + caixas de estado (08/12/2026)
+
+Arquivo: `tests/ref/bench_fps_tema_iluminada.txt`. O desenho por quadro cresceu (caixas e `measureText`),
+mas segue longe do orçamento com 150 aeronaves.
+
+| Medida | Antes (tema STARS, F1) | Depois (Sala iluminada) |
+|---|---|---|
+| fps, 150 | 61 | 61 |
+| Desenho p95, 150 | 0,9 ms | 2,0 ms |
+| Passo do motor p95, 150 | 3,4 ms | 4,0 ms (variação do container; motor não mudou) |
+| Pior quadro, 300 | ≈ 13 ms | ≈ 17,9 ms — **passa do orçamento de 16,7 ms**; fps mínimo 60 |
+
+Com 300 aeronaves o limite é o motor (passo de 1 s ≈ 12–15 ms num só quadro). Mitigação prevista se
+300 virar requisito: distribuir o passo do motor em fatias ao longo dos quadros.
 
 Reproduzir: `npm run build && node tests/bench_fps.mjs 150 15`.
 

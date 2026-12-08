@@ -12,7 +12,7 @@ import { montarPainel, type Controle } from './ui/painel';
 const q = new URLSearchParams(location.search);
 let sim = new Simulacao({ n: Number(q.get('n')) || 60, seed: Number(q.get('seed')) || 7 });
 const tela = new Tela2D(document.querySelector<HTMLCanvasElement>('#radar')!, sim,
-  { tema: TEMAS.stars, console: null, estendida: false, projecaoMin: 1, aneisNm: 10, centroAneis: 'SBSP' });
+  { tema: TEMAS.iluminada, console: null, estendida: false, projecaoMin: 1, aneisNm: 10, centroAneis: 'SBSP' });
 
 const ctl: Controle = {
   velocidade: 1, pausado: false,

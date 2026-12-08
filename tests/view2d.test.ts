@@ -1,7 +1,7 @@
 /** F1 — tela 2D: etiqueta, contraste, cenário (reprodutível, setor dono, varredura) e instruções. */
 import { describe, expect, it } from 'vitest';
 import { linhasEtiqueta, altCentenas, gsDezenas } from '../core/etiqueta';
-import { razaoContraste, luminancia, TEMAS, relatorioContraste } from '../view2d/temas';
+import { razaoContraste, luminancia, TEMAS, relatorioContraste, piscaAceso } from '../view2d/temas';
 import { Simulacao, VOLUMES, CENTROS_APP, DELEGACAO, cabeceira, naFinal } from '../core/cenario';
 import { setorDono } from '../core/airspace';
 import { distancia } from '../core/geo';
@@ -30,6 +30,24 @@ describe('contraste (WCAG 2.1)', () => {
       expect(r.every(x => x.razao >= 3)).toBe(true);
       expect(r.find(x => x.item === 'rotulo')!.razao).toBeGreaterThanOrEqual(4.5);
     }
+  });
+});
+
+describe('tema Sala iluminada (estudo, decisão 1)', () => {
+  const t = TEMAS.iluminada;
+  it('fundo #9B9B9B (ITWP), dono preto 7,6:1, demais #404040 ≥ 3:1', () => {
+    expect(t.fundo).toBe('#9b9b9b');
+    expect(razaoContraste(t.rotulo, t.fundo)).toBeCloseTo(7.56, 1);
+    expect(razaoContraste(t.esmaecido, t.fundo)).toBeGreaterThanOrEqual(3);
+  });
+  it('caixas de estado: texto ≥ 4,5:1 sobre a caixa (alerta 6,5; saída 7,9; cautela 16,6; entrada 21)', () => {
+    const r = (k: 'alerta' | 'cautela' | 'hoEntrada' | 'hoSaida') => razaoContraste(t.caixas![k]!.texto, t.caixas![k]!.fundo);
+    expect(r('alerta')).toBeCloseTo(6.48, 1); expect(r('hoSaida')).toBeCloseTo(7.88, 1);
+    expect(r('cautela')).toBeCloseTo(16.6, 1); expect(r('hoEntrada')).toBe(21);
+    expect(t.caixas!.alerta!.pisca && t.caixas!.hoEntrada!.pisca).toBe(true);
+  });
+  it('piscar a 2 Hz: 250 ms aceso, 250 ms apagado', () => {
+    expect([0, 249, 250, 499, 500].map(piscaAceso)).toEqual([true, true, false, false, true]);
   });
 });
 

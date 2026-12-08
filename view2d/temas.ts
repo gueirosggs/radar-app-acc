@@ -7,6 +7,11 @@
  * A WCAG é referência de acessibilidade web, não norma de console ATC: serve aqui para comparar temas
  * com um número objetivo. Requisitos de cor de console do DECEA/fabricante prevalecem quando existirem.
  *
+ * Tema padrão "Sala iluminada" (decisão do idealizador, 08/12/2026): fundo #9B9B9B com texto preto, conforme
+ * EUROCONTROL ITWP 2020, p. 56 (torre, ambiente claro) e EEC Report 292 (REFGHMI), §4.5.2/§4.6.2.4; estados em
+ * caixa (handoff, cautela, alerta) com piscar a 2 Hz (FAA HF-STD-010A / AM-18/18). Ver
+ * docs/estudo_ihm_desempenho_pseudopiloto.md, seção 2. Conferir edição vigente.
+ *
  * Os temas "STARS" e "SAGITARIO" são INSPIRADOS na aparência geral (fundo preto / fundo cinza);
  * as cores não foram tiradas de especificação oficial de nenhum dos dois sistemas.
  */
@@ -19,9 +24,33 @@ export interface Tema {
   previsto: string;        // STCA previsto / esteira
   selecao: string;         // anel laranja da selecionada (prompt principal)
   regua: string; aneis: string;
+  /**
+   * Caixas de estado atrás do indicativo (opcional). Quando existem, o estado é dado pela caixa e o texto
+   * fica na cor da caixa ("texto"); sem caixas, o estado é dado pela cor do texto (alerta/previsto).
+   */
+  caixas?: Partial<Record<EstadoCaixa, Caixa>>;
 }
+/** alerta: STCA perda ("CA"); cautela: STCA previsto e esteira; hoEntrada: oferta de handoff recebida; hoSaida: handoff oferecido / transferido. */
+export type EstadoCaixa = 'alerta' | 'cautela' | 'hoEntrada' | 'hoSaida';
+export interface Caixa { fundo: string; texto: string; pisca: boolean }
+/** Piscar a 2 Hz (FAA HF-STD-010A, §5.2 — 2 a 4 Hz para alarme; conferir edição vigente): 250 ms aceso, 250 ms apagado. */
+export const PISCA_HZ = 2;
+export const piscaAceso = (tMs: number) => Math.floor(tMs * PISCA_HZ * 2 / 1000) % 2 === 0;
 
 export const TEMAS: Record<string, Tema> = {
+  iluminada: {
+    nome: 'Sala iluminada (padrão)', fundo: '#9b9b9b', mapa: '#7a7a7a', costa: '#1f3f5c',
+    // volumes: só segmentação (não é leitura) — tons escuros de matizes diferentes, ≈ 2,8–3,6:1
+    volume: { 'APP-SP': '#2f5a3c', 'APP-RJ': '#2f5260', 'ACC-CW': '#4a3a66', 'ACC-BS': '#5a5420' },
+    rotulo: '#000000', esmaecido: '#404040', alerta: '#6b0000', previsto: '#000000', selecao: '#7a3300',
+    regua: '#003f6b', aneis: '#8a8a8a',
+    caixas: {
+      alerta: { fundo: '#c00000', texto: '#ffffff', pisca: true },     // 6,5:1
+      cautela: { fundo: '#ffe61f', texto: '#000000', pisca: false },   // 16,6:1
+      hoEntrada: { fundo: '#ffffff', texto: '#000000', pisca: true },  // 21:1
+      hoSaida: { fundo: '#b89c47', texto: '#000000', pisca: false },   // 7,9:1
+    },
+  },
   stars: {
     nome: 'STARS (inspirado)', fundo: '#000000', mapa: '#4a4f55', costa: '#3a6a8c',
     volume: { 'APP-SP': '#3d6b4f', 'APP-RJ': '#3d5f6b', 'ACC-CW': '#5a4f6e', 'ACC-BS': '#5c5c3a' },
@@ -57,9 +86,15 @@ export function razaoContraste(a: string, b: string): number {
 export type Avaliacao = 'AA' | 'grande' | 'insuficiente';
 export const avaliar = (r: number): Avaliacao => (r >= 4.5 ? 'AA' : r >= 3 ? 'grande' : 'insuficiente');
 
+/** Contraste de cada item de leitura contra o fundo; caixas de estado: texto contra a caixa. */
 export function relatorioContraste(t: Tema) {
-  return (['rotulo', 'esmaecido', 'alerta', 'previsto', 'selecao'] as const).map(k => {
+  const itens = (['rotulo', 'esmaecido', 'alerta', 'previsto', 'selecao'] as const).map(k => {
     const r = razaoContraste(t[k], t.fundo);
-    return { item: k, cor: t[k], razao: r, avaliacao: avaliar(r) };
+    return { item: k as string, cor: t[k], razao: r, avaliacao: avaliar(r) };
   });
+  for (const [k, c] of Object.entries(t.caixas ?? {})) {
+    const r = razaoContraste(c!.texto, c!.fundo);
+    itens.push({ item: `caixa ${k}`, cor: c!.fundo, razao: r, avaliacao: avaliar(r) });
+  }
+  return itens;
 }
