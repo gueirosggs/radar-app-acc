@@ -18,6 +18,7 @@
  * | X<FL>          | X150               | XFL coordenado (strip do controlador)               |
  * | ILS <pista>    | ILS 35L            | troca de pista e aproximação                        |
  * | F <freq>       | F 119.05           | frequência (só registro)                            |
+ * | CF <indicativo>| SIM101 CF SIM102   | anuncia conflito entre as duas (só controlador; FO-01) |
  *
  * Sem indicativo, vale a aeronave selecionada. O texto é interpretado inteiro antes de executar: se um
  * comando for inválido, nada é executado (evita meia instrução).
@@ -73,6 +74,13 @@ export function interpretar(texto: string): Interpretacao {
 
 /** Interpreta e executa na simulação. Devolve o texto de cada comando (ou o erro). */
 export function executar(sim: Simulacao, texto: string, selecionado: string | null, por: string): { ok: boolean; textos: string[] } {
+  // anúncio de conflito (FO-01): não é instrução à aeronave, por isso fica fora de `interpretar` (pseudopiloto)
+  const cf = texto.trim().toUpperCase().match(/^(?:([A-Z]{3}\d{1,4})\s+)?CF\s*([A-Z]{3}\d{1,4})$/);
+  if (cf) {
+    const a = cf[1] ?? selecionado;
+    if (!a) return { ok: false, textos: ['CF: sem indicativo e sem aeronave selecionada'] };
+    const m = sim.marcarConflito(a, cf[2], por); return { ok: m.ok, textos: [m.texto] };
+  }
   const r = interpretar(texto);
   if (!r.ok) return { ok: false, textos: [r.erro] };
   const id = r.id ?? selecionado;

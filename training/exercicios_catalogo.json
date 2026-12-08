@@ -359,7 +359,7 @@
     "EC_CCC"
    ],
    "justificativa": "Os exercícios do basic training crescem em nº de aeronaves e de conflitos (Zagreb).",
-   "estado": "planejado"
+   "estado": "implementado"
   },
   {
    "id": "FO-02",
@@ -384,7 +384,7 @@
     "FAA_JO_3120_4S"
    ],
    "justificativa": "A vetoração é o conteúdo central do Terminal Basic Radar Training (FAA) e do rating radar (CCC).",
-   "estado": "planejado"
+   "estado": "implementado"
   },
   {
    "id": "FO-03",
@@ -410,7 +410,7 @@
     "FAA_JO_3120_4S"
    ],
    "justificativa": "A separação vertical é a principal ferramenta em rota (En Route Stage 4 da FAA).",
-   "estado": "planejado"
+   "estado": "implementado"
   },
   {
    "id": "FO-04",
@@ -436,7 +436,7 @@
     "EC_CCC"
    ],
    "justificativa": "A FAA usa cenários TRACON de complexidade crescente (TSEW: nível 10+); o módulo já prevê o C-APP1.",
-   "estado": "planejado"
+   "estado": "implementado"
   },
   {
    "id": "FO-05",
@@ -462,7 +462,7 @@
     "EC_CCC"
    ],
    "justificativa": "Técnica de gestão de capacidade da ementa de rating APP (CCC).",
-   "estado": "planejado"
+   "estado": "implementado"
   },
   {
    "id": "FO-06",
@@ -489,7 +489,7 @@
     "ZAGREB_BEST"
    ],
    "justificativa": "A FAA treina as posições Radar e Radar Associate em simulação simultânea; o módulo prevê o C-ACC1.",
-   "estado": "planejado"
+   "estado": "implementado"
   },
   {
    "id": "FO-07",

@@ -31,6 +31,7 @@ import accBs from '../data/airspace/acc_bs.geojson?raw';
 import { distancia, norm360, rad, rumo, paraMagnetico, paraVerdadeiro, DECLINACAO_W_PADRAO } from './geo';
 import { PROJ_CRCEA_SE, paraNM } from './projection';
 import { type PerfilDemanda, simultaneas } from './demanda';
+import type { ItemRoteiro, Roteiro } from './roteiro';
 import { type Aeronave, type CategoriaEsteira, novaAeronave, passo, instruirProa, instruirNivel } from './sim';
 import { STCA_ROTA, STCA_TMA, esteira, stca, type AlertaEsteira, type AlertaSTCA } from './alerts';
 import { LogEventos } from './events';
@@ -188,6 +189,11 @@ export interface ConfigCenario {
    * semicircular em graus magnéticos. Padrão 22° W (decisão do idealizador; ver `core/geo.ts`).
    */
   declinacaoW: number;
+  /**
+   * Cenário pronto (FO-01 a FO-06, `core/roteiro.ts`): lista fixa de aeronaves com hora de entrada; quem
+   * termina sai (não reentra). Com ele, `n` e `demanda` são ignorados. null = mistura de sempre.
+   */
+  roteiro: Roteiro | null;
 }
 /**
  * Tempos do handoff automático dos setores vizinhos. VALORES DE PROJETO, a validar com as cartas de acordo
@@ -200,7 +206,19 @@ export interface ConfigHandoff {
   twrNm: number;             // chegada: APP transfere à TWR a N NM da cabeceira (ilustrativo)
 }
 export const CONFIG_HANDOFF_PADRAO: ConfigHandoff = { antecedenciaS: 120, aceiteAutoS: 8, tocAutoS: 5, twrNm: 6 };
-export const CONFIG_CENARIO_PADRAO: ConfigCenario = { n: 60, seed: 7, periodoVarreduraS: 4.5, fase: DELEGACAO.fase_vigente, vento: SEM_VENTO, operador: null, handoff: CONFIG_HANDOFF_PADRAO, curva: 'desempenho', demanda: null, declinacaoW: DECLINACAO_W_PADRAO };
+export const CONFIG_CENARIO_PADRAO: ConfigCenario = { n: 60, seed: 7, periodoVarreduraS: 4.5, fase: DELEGACAO.fase_vigente, vento: SEM_VENTO, operador: null, handoff: CONFIG_HANDOFF_PADRAO, curva: 'desempenho', demanda: null, declinacaoW: DECLINACAO_W_PADRAO, roteiro: null };
+
+/**
+ * Acompanhamento de um cenário pronto (só com `roteiro`): dados brutos para `assessment/metricas_roteiro.ts`.
+ * Distâncias em NM, tempos em s de simulação.
+ */
+export interface AcompanhamentoRoteiro {
+  aeronaves: Map<string, { fluxo: Fluxo; esteira: CategoriaEsteira; entrouS: number; planejadaNm: number; voadaNm: number; esperaS: number; saiuS?: number; manualAoSair?: boolean }>;
+  /** Menor distância horizontal entre duas aeronaves com menos de 1.000 ft de diferença vertical. */
+  menorSep: { a: string; b: string; horizNm: number; vertFt: number; tS: number } | null;
+  /** Chegadas que cruzaram a cabeceira pela rota (ordem de pouso). */
+  pousos: { id: string; tS: number; esteira: CategoriaEsteira; grupo: string; gsKt: number }[];
+}
 
 // ---------- simulação ----------
 export class Simulacao {
@@ -215,6 +233,10 @@ export class Simulacao {
   private seq = 100;
   private seqSsr = 0o4101;
   private rnd: () => number;
+  /** Itens do roteiro ainda por entrar, em ordem de `entraS`. */
+  private agenda: ItemRoteiro[] = [];
+  /** Só com roteiro. */
+  readonly acomp: AcompanhamentoRoteiro | null;
   cfg: ConfigCenario;
   readonly modelo: ModeloDesempenho;
 
@@ -222,6 +244,17 @@ export class Simulacao {
     this.cfg = { ...CONFIG_CENARIO_PADRAO, ...cfg };
     this.modelo = this.cfg.modelo ?? desempenhoPadrao();
     this.rnd = prng(this.cfg.seed);
+    this.acomp = this.cfg.roteiro ? { aeronaves: new Map(), menorSep: null, pousos: [] } : null;
+    if (this.cfg.roteiro) {
+      const r = this.cfg.roteiro;
+      this.log.add(0, 'sistema', `Cenário pronto ${r.id} (${r.fo}, passo ${r.passo}): ${r.nome} — ${r.itens.length} aeronaves fictícias, seed ${this.cfg.seed}, console sugerido ${r.console ?? 'nenhum (observação)'}`,
+        { roteiro: r.id, fo: r.fo });
+      this.agenda = [...r.itens].sort((p, q) => (p.entraS ?? 0) - (q.entraS ?? 0));
+      this.entrarAgendados(); this.atualizarDonos(false);
+      for (const tr of this.trafegos) tr.ho = novoRegistro(tr.dono ?? EXTERNO);
+      this.varrer();
+      return;
+    }
     this.log.add(0, 'sistema', `Cenário F1 (fictício, polígonos ilustrativos): ${this.cfg.n} aeronaves, seed ${this.cfg.seed}, fase ${this.cfg.fase} do corredor`);
     this.popular();
   }
@@ -255,10 +288,10 @@ export class Simulacao {
       { ...IF, altFt: t.elev + 4800, kt: 180 }, { ...F8, altFt: t.elev + 2500, kt: 160 }, { x: t.x, y: t.y, altFt: t.elev + 50, nome: `RW${pista}` }] };
   }
 
-  private novaChegada(icao: string): Base {
+  private novaChegada(icao: string, kFixo?: number): Base {
     const t = cabeceira(icao, PISTAS_EM_USO[icao]);
     // entrada por um dos 5 portões nomeados a 45 NM (−60° a +60° do prolongamento do eixo)
-    const k = Math.min(PORTOES_AZ.length - 1, Math.floor(this.rnd() * PORTOES_AZ.length));
+    const k = kFixo ?? Math.min(PORTOES_AZ.length - 1, Math.floor(this.rnd() * PORTOES_AZ.length));
     const e = { ...portao(icao, k), nome: nomePortao(icao, k), altFt: t.elev + 11000, kt: 250 };   // restrição de 250 kt na entrada (ilustrativa, típica de STAR)
     const { rota, thr, pista } = this.rotaChegada(icao, [e]);
     return { fluxo: 'chegada', rota, i: 0, destino: icao, pista, thr, dono: null, volume: null, manual: false };
@@ -271,9 +304,9 @@ export class Simulacao {
    * Níveis pela regra semicircular do rumo MAGNÉTICO (ICA 100-12; conferir): saída FL170 (ímpar) / FL180 (par),
    * cruzeiro FL330–370 ímpar / FL340–380 par. Velocidade: programa de subida do tipo, 250 kt abaixo do FL100.
    */
-  private novaPartida(icao: string): Base {
+  private novaPartida(icao: string, kFixo?: number): Base {
     const pista = PISTAS_EM_USO[icao], t = cabeceira(icao, pista), elev = t.elev;
-    const k = Math.min(SAIDAS_AZ.length - 1, Math.floor(this.rnd() * SAIDAS_AZ.length));
+    const k = kFixo ?? Math.min(SAIDAS_AZ.length - 1, Math.floor(this.rnd() * SAIDAS_AZ.length));
     const s = saida(icao, k), impar = this.magnetico(rumo(t.x, t.y, s.x, s.y)) < 180;
     const az = norm360(t.rumo + SAIDAS_AZ[k]), fim = { x: t.x + SID_NM.fim * Math.sin(rad(az)), y: t.y + SID_NM.fim * Math.cos(rad(az)) };
     const cruz = (impar ? [33000, 35000, 37000] : [34000, 36000, 38000])[Math.floor(this.rnd() * 3)];
@@ -306,8 +339,8 @@ export class Simulacao {
     return { fluxo: 'sobrevoo', rota: [{ ...e, altFt: fl }, { ...s, altFt: fl }], i: 1, dono: null, volume: null, manual: false };
   }
 
-  private criar(base: Base): Trafego {
-    const t = this.tipo(), perf = this.modelo.perfil(t.tipo);
+  private criar(base: Base, tipoFixo?: string): Trafego {
+    const t = (tipoFixo && TIPOS.find(x => x.tipo === tipoFixo)) || this.tipo(), perf = this.modelo.perfil(t.tipo);
     // nível acima do teto do tipo → maior nível do mesmo sentido que cabe (ex.: turboélice em sobrevoo)
     const rota = base.rota.map(f => ({ ...f, altFt: nivelNoTeto(f.altFt, perf.tetoFt) }));
     const p0 = rota[0], p1 = rota[Math.min(1, rota.length - 1)], proa = rumo(p0.x, p0.y, p1.x, p1.y);
@@ -318,6 +351,61 @@ export class Simulacao {
     });
     const dono = setorDono(VOLUMES, a.x, a.y, a.altFt, this.fase, CENTROS_APP)?.orgao ?? EXTERNO;
     return { ...base, rota, a, perf, ho: novoRegistro(dono), proximo: null, pv: { ssr: this.ssr() } };
+  }
+
+  /**
+   * Item `reta` do roteiro: passa por `por` com rumo magnético `rumoM`, `emS` s depois de entrar. Início
+   * calculado para trás com a TAS programada no nível inicial (sem vento); com mudança de nível, a TAS média
+   * entre o nível inicial e o do ponto (aproximação: o objetivo é criar a situação, não um encontro exato).
+   */
+  private novaReta(it: Extract<ItemRoteiro, { k: 'reta' }>, perf: PerfilTipo): Base {
+    const rv = this.verdadeiro(it.rumoM), nP = it.nivelEmPFt ?? it.nivelFt, nF = it.nivelFinalFt ?? nP;
+    const tas = (tasProgramadaKt(perf, 'cruzeiro', it.nivelFt) + tasProgramadaKt(perf, 'cruzeiro', nP)) / 2;
+    const d = tas * it.emS / 3600, sx = Math.sin(rad(rv)), sy = Math.cos(rad(rv)), dep = it.depoisNm ?? 80;
+    return { fluxo: 'sobrevoo', i: 1, dono: null, volume: null, manual: false, rota: [
+      { x: it.por.x - d * sx, y: it.por.y - d * sy, altFt: it.nivelFt },
+      { x: it.por.x, y: it.por.y, altFt: nP },
+      { x: it.por.x + dep * sx, y: it.por.y + dep * sy, altFt: nF },
+    ] };
+  }
+
+  /** Cria os itens do roteiro cuja hora de entrada chegou. */
+  private entrarAgendados() {
+    while (this.agenda.length && (this.agenda[0].entraS ?? 0) <= this.tS) {
+      const it = this.agenda.shift()!;
+      const base = it.k === 'chegada' ? this.novaChegada(it.aero, it.portao)
+        : it.k === 'partida' ? this.novaPartida(it.aero, it.saida)
+        : this.novaReta(it, this.modelo.perfil(it.tipo ?? 'A320'));
+      const tr = this.criar(base, it.tipo);
+      this.trafegos.push(tr);
+      let plan = 0, p: Ponto = tr.a;
+      for (let k = tr.i; k < tr.rota.length; k++) { plan += distancia(p.x, p.y, tr.rota[k].x, tr.rota[k].y); p = tr.rota[k]; }
+      this.acomp!.aeronaves.set(tr.a.id, { fluxo: tr.fluxo, esteira: tr.a.esteira, entrouS: this.tS, planejadaNm: plan, voadaNm: 0, esperaS: 0 });
+      if (this.tS > 0) this.log.add(this.tS, 'sistema', `${tr.a.id} entrou no cenário (${tr.fluxo})`, { id: tr.a.id });
+    }
+  }
+
+  /** Acumula o acompanhamento do roteiro (1 s): distância voada, espera e menor separação. */
+  private acompanhar() {
+    const ac = this.acomp!;
+    for (const tr of this.trafegos) { const r = ac.aeronaves.get(tr.a.id); if (r) { r.voadaNm += tr.a.gsKt / 3600; if (tr.espera) r.esperaS++; } }
+    for (let i = 0; i < this.trafegos.length; i++) for (let j = i + 1; j < this.trafegos.length; j++) {
+      const p = this.trafegos[i].a, q = this.trafegos[j].a, v = Math.abs(p.altFt - q.altFt);
+      if (v >= 1000) continue;
+      const h = distancia(p.x, p.y, q.x, q.y);
+      if (!ac.menorSep || h < ac.menorSep.horizNm) ac.menorSep = { a: p.id, b: q.id, horizNm: h, vertFt: v, tS: this.tS };
+    }
+  }
+
+  /**
+   * Marcação de conflito pelo aluno (FO-01): registra o par e a hora. A antecedência é calculada depois, contra
+   * o primeiro alerta STCA do par (`assessment/metricas_roteiro.ts`).
+   */
+  marcarConflito(a: string, b: string, por: string): { ok: boolean; texto: string } {
+    if (a === b || !this.trafegos.some(t => t.a.id === a) || !this.trafegos.some(t => t.a.id === b))
+      return { ok: false, texto: `conflito ${a} × ${b}: indicativo inválido` };
+    this.log.add(this.tS, 'coordenacao', `Conflito anunciado por ${por}: ${a} × ${b}`, { evidencia: 'marcacao_conflito', par: [a, b].sort().join('-'), por });
+    return { ok: true, texto: `conflito ${a} × ${b} anunciado` };
   }
 
   /** Duração estimada da rota (s): TAS programada no nível de cada fixo, média por perna. */
@@ -521,7 +609,19 @@ export class Simulacao {
   passo1s() {
     this.tS += 1;
     for (const tr of this.trafegos) this.guiar(tr, 1);
-    for (let k = 0; k < this.trafegos.length; k++) {
+    if (this.acomp) {
+      this.acompanhar();
+      for (let k = this.trafegos.length - 1; k >= 0; k--) {
+        const tr = this.trafegos[k];
+        if (!this.terminou(tr)) continue;
+        const r = this.acomp.aeronaves.get(tr.a.id);
+        if (r) { r.saiuS = this.tS; r.manualAoSair = tr.manual; }
+        if (tr.thr && !tr.manual) this.acomp.pousos.push({ id: tr.a.id, tS: this.tS, esteira: tr.a.esteira, grupo: `${tr.destino} ${tr.pista}`, gsKt: tr.a.gsKt });
+        this.plotes.delete(tr.a.id); this.trafegos.splice(k, 1);
+        this.log.add(this.tS, 'sistema', `${tr.a.id} saiu do cenário${tr.thr && !tr.manual ? ` (pouso ${tr.destino} ${tr.pista})` : ''}`, { id: tr.a.id });
+      }
+      this.entrarAgendados();
+    } else for (let k = 0; k < this.trafegos.length; k++) {
       const tr = this.trafegos[k];
       if (this.terminou(tr)) { this.plotes.delete(tr.a.id); this.trafegos[k] = this.criar(this.regerar(tr)); }
     }

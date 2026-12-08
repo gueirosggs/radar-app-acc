@@ -54,7 +54,7 @@ training de Zagreb/HUSK (fonte secundária, no catálogo), não de norma do DECE
 
 | Exercício | Console | Tráfego | O que o motor registra como evidência | Depende de |
 |---|---|---|---|---|
-| FO-01 Monitoramento e detecção de conflito | qualquer | 10–20 voos, sem instrução | tempo até o operador marcar o conflito antes do STCA | marcação de conflito (falta) |
+| FO-01 Monitoramento e detecção de conflito | qualquer | 10–20 voos, sem instrução | tempo até o operador marcar o conflito antes do STCA | marcação de conflito: comando `CF` (feito 08/12/2026) |
 | FO-02 Separação por vetoração | APP-SP | chegadas convergentes | perdas de separação, número de instruções, desvio de rota | já existe (proa, STCA) |
 | FO-03 Separação vertical | ACC-CW | cruzamentos em níveis | perdas, níveis fora do semicircular | já existe |
 | FO-04 Velocidade e sequenciamento | APP-SP ou APP-RJ | chegadas em fila (HOTRAN do pico) | espaçamento na final × esteira, atraso | já existe (esteira, IAS) |
@@ -140,4 +140,4 @@ Atalhos: aeronave selecionada na lista, só o comando (`P270`). Teclas de funç�
 1. Strip eletrônica e comandos de plano de voo (CFL/XFL, direto, espera, SSR) — passo 4 do estudo. **Feito 08/12/2026** (`core/comandos.ts`; a estação do pseudopiloto reusa o mesmo interpretador).
 2. Estação do pseudopiloto, modo A, com a gramática da seção 4.2. **Feito 08/12/2026** (`docs/pseudopiloto.md`; mesma máquina — outra máquina exige WebSocket).
 3. Importador SIROS/VRA e cenário por lista (decisões da seção 1.4 já tomadas). **Importador feito 08/12/2026** (`docs/demanda.md`); cenário por lista de voos fica com as partidas.
-4. Partidas (SID ilustrativa) e os FO-01 a FO-06 como cenários prontos. **Partidas feitas 08/12/2026**; cenários FO prontos pendentes.
+4. Partidas (SID ilustrativa) e os FO-01 a FO-06 como cenários prontos. **Partidas e cenários FO-01 a FO-06 (passo 1) feitos 08/12/2026** (`docs/cenarios_prontos.md`).

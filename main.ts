@@ -17,6 +17,7 @@ import { carregarOpenAP } from './core/desempenho';
 import { MestrePiloto, montarEstacao, montarSecaoPiloto, transporteCanal } from './ui/estacao_piloto';
 import { montarSecaoDemanda } from './ui/demanda_ui';
 import { montarSecaoFicha } from './ui/ficha_painel';
+import { montarSecaoRoteiro } from './ui/roteiro_ui';
 
 function iniciarPseudopiloto() {
   document.title = 'Pseudopiloto — Radar APP e ACC';
@@ -39,10 +40,10 @@ async function iniciarControlador() {
   const tela = new Tela2D(document.querySelector<HTMLCanvasElement>('#radar')!, sim,
     { tema: TEMAS.iluminada, console: null, estendida: false, projecaoMin: 1, aneisNm: 10, centroAneis: 'SBSP' });
 
-  /** Recria o cenário mantendo as escolhas do instrutor (varredura, fase, console, curva, demanda). */
+  /** Recria o cenário mantendo as escolhas do instrutor (varredura, fase, console, curva, demanda, cenário pronto). */
   function novo(m: Partial<ConfigCenario>) {
     const c = sim.cfg;
-    sim = new Simulacao({ n: c.n, seed: c.seed, periodoVarreduraS: c.periodoVarreduraS, fase: c.fase, operador: c.operador, curva: c.curva, demanda: c.demanda, ...m });
+    sim = new Simulacao({ n: c.n, seed: c.seed, periodoVarreduraS: c.periodoVarreduraS, fase: c.fase, operador: c.operador, curva: c.curva, demanda: c.demanda, roteiro: c.roteiro, ...m });
     tela.sim = sim; tela.selecionar(null); painel.atualizar(true);
   }
   const ctl: Controle = {
@@ -52,7 +53,13 @@ async function iniciarControlador() {
   const painel = montarPainel(document.querySelector('#painel')!, () => sim, tela, ctl);
   const mestre = new MestrePiloto(() => sim);
   montarSecaoPiloto(document.querySelector('#painel')!, mestre);
-  montarSecaoDemanda(document.querySelector('#painel')!, d => novo({ demanda: d }));
+  montarSecaoDemanda(document.querySelector('#painel')!, d => novo({ demanda: d, roteiro: null }));
+  montarSecaoRoteiro(document.querySelector('#painel')!, r => {
+    novo({ roteiro: r, ...(r ? { operador: r.console } : {}) });
+    // console sugerido do roteiro: mesmo caminho da escolha manual (tela + motor)
+    const cs = document.querySelector<HTMLSelectElement>('#console');
+    if (r && cs) { cs.value = r.console ?? ''; cs.dispatchEvent(new Event('change')); }
+  }, () => sim);
   montarSecaoFicha(document.querySelector('#painel')!, () => sim);
   const nSel = document.querySelector<HTMLSelectElement>('#nAnv'); if (nSel && q.get('n')) nSel.value = q.get('n')!;
 

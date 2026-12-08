@@ -1,0 +1,9 @@
+n=150 aeronaves | tick do núcleo: mediana 2.780 ms, p95 3.718 ms, máx 4.832 ms | orçamento 60 fps: 16,7 ms
+n=150 | fps por segundo: mín 61, mediana 61, máx 61 (15 amostras) | quadros 600
+desenho por quadro: mediana 1.20 ms, p95 1.80 ms | passo de 1 s do motor (15): mediana 3.30 ms, p95 4.50 ms | motor+desenho no pior quadro ≈ 6.30 ms | orçamento 60 fps: 16,7 ms
+sem erros na página
+n=300 | fps por segundo: mín 60, mediana 61, máx 61 (15 amostras) | quadros 600
+desenho por quadro: mediana 2.20 ms, p95 3.10 ms | passo de 1 s do motor (15): mediana 11.90 ms, p95 14.10 ms | motor+desenho no pior quadro ≈ 17.20 ms | orçamento 60 fps: 16,7 ms
+sem erros na página
+# repetição do núcleo (n=150, p95): com a mudança 3,11 / 2,38 / 2,89 ms; sem a mudança (git stash) 3,00 / 2,80 ms
+# → diferença dentro do ruído entre execuções; a mistura livre só ganhou um desvio (if) por passo.

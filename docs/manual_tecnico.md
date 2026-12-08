@@ -97,7 +97,26 @@ Atualizado em 08/12/2026. Fontes completas das normas: `data/normas.json`.
 | Código de aluno/instrutor | 2–16 caracteres A–Z, 0–9, hífen; recusa 7 e 11 dígitos (SARAM, CPF) | `codigoValido` | regra F4 (dado pessoal em serviço separado) | decisão |
 | Alvo de toque | ≥ 48 px | `ficha.html` | WCAG 2.2 SC 2.5.5 (44 px); Material Design (48 dp) | norma |
 
-## 8. Desempenho do software (medição)
+## 8. Cenários prontos (FO-01 a FO-06)
+
+Geometria e horários são **escolhas de projeto** para criar a situação de treino (fictícios, Fase 1); as
+métricas são evidência, não critério de reprovação.
+
+| Parâmetro | Valor | Código | Fonte | Situação |
+|---|---|---|---|---|
+| Roteiros | FO-01-1 a FO-06-1 (passo 1 da progressão do catálogo) | `ROTEIROS` (`core/roteiro.ts`) | catálogo de exercícios (Zagreb, EC CCC, FAA JO 3120.4) | projeto |
+| Pontos de cruzamento | ACC-BS (0, 120); ACC-CW (0, −60) e (40, −120) NM | `P_ACC_BS`, `P_ACC_CW1`, `P_ACC_CW2` | ilustrativo | projeto |
+| Hora do conflito | FO-01: 360 s; FO-03: 300 s e 420 s depois da entrada | `emS` | projeto (tempo para detectar antes do STCA de 120 s) | projeto |
+| Início do item `reta` | para trás do ponto com a TAS programada média (sem vento) | `novaReta` | aproximação de projeto | projeto |
+| Fim do item `reta` | 80 NM depois do ponto | `depoisNm` | projeto | projeto |
+| Excesso de chegadas (FO-05) | 10 chegadas em 180 s (1 a cada 20 s) | `ROTEIROS` | projeto | projeto |
+| Menor separação | amostra de 1 s; pares com < 1.000 ft de diferença vertical | `acompanhar` | mínimo vertical 1.000 ft (ICA 100-37; conferir edição vigente) | norma |
+| Milhas extras | voada − planejada na entrada; só de quem saiu | `metricasRoteiro` | definição de projeto | projeto |
+| Espaçamento na cabeceira | intervalo entre pousos × GS do seguidor; exigido = `ESTEIRA_NM` ou 3 NM | `metricasRoteiro` | Doc 4444 8.7.3.4 (conferir edição vigente) | norma |
+| Antecedência da marcação | 1º alerta STCA do par − hora do `CF` | `metricasRoteiro` | definição de projeto | projeto |
+| Atualização das métricas no painel | 2 s | `montarSecaoRoteiro` | projeto | projeto |
+
+## 9. Desempenho do software (medição)
 | Parâmetro | Valor | Onde |
 |---|---|---|
 | Orçamento por quadro | 16,7 ms (60 fps) | `tests/bench_fps.mjs` |

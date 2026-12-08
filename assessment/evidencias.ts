@@ -4,6 +4,7 @@
  * nem dados pessoais: só contagens. Evidência, não critério de reprovação (módulo, seção 0).
  */
 import type { Simulacao } from '../core/cenario';
+import { metricasRoteiro } from './metricas_roteiro';
 
 export const TIPO_EVIDENCIAS = 'evidencias-radar-app-acc';
 
@@ -16,7 +17,9 @@ export function evidencias(sim: Simulacao) {
     else if (e.tipo !== 'sistema') mais(e.tipo);
   }
   return {
-    tipo: TIPO_EVIDENCIAS, fonte: `simulador radar APP/ACC, console ${sim.cfg.operador ?? 'todos'}, seed ${sim.cfg.seed}, exportado ${new Date().toISOString()}`,
+    tipo: TIPO_EVIDENCIAS, fonte: `simulador radar APP/ACC, console ${sim.cfg.operador ?? 'todos'}${sim.cfg.roteiro ? `, cenário ${sim.cfg.roteiro.id}` : ''}, seed ${sim.cfg.seed}, exportado ${new Date().toISOString()}`,
     duracaoS: Math.round(sim.tS), contagem: c,
+    /** Só em cenário pronto (FO-01 a FO-06): métricas do exercício, com indicativos fictícios. */
+    roteiro: metricasRoteiro(sim),
   };
 }

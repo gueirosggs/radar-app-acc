@@ -194,6 +194,7 @@ function desenharEvid(r: RegistroFicha) {
   el.innerHTML = !ev ? '<p class="fonte">Nenhuma importada.</p>'
     : `<p class="fonte">${esc(ev.fonte)} · duração ${mmss(ev.duracaoS)}</p><table><tbody>${Object.entries(ev.contagem).map(([k, n]) =>
       `<tr><td>${esc(NOMES_EVID[k] ?? k)}</td><td class="n">${n}</td></tr>`).join('')}</tbody></table>
+      ${ev.resumo ? `<h3>Métricas do cenário pronto</h3><table><tbody>${ev.resumo.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</tbody></table>` : ''}
       <p class="fonte">Evidência para o instrutor; nenhum número reprova sozinho.</p>`;
 }
 

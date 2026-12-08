@@ -11,6 +11,8 @@
  * - Indicador principal do estágio (seção 5): intervenções do instrutor por hora, por tipo e por competência.
  */
 import { COMPETENCIAS, type Competencia } from './catalogo';
+import { resumoMetricas, type MetricasRoteiro } from '../assessment/metricas_roteiro';
+
 
 export const NOMES_COMPETENCIA: Record<Competencia, string> = {
   consciencia_situacional: 'Consciência situacional',
@@ -98,7 +100,7 @@ export const TIPOS_INTERVENCAO: Record<TipoIntervencao, string> = {
 };
 export interface Intervencao { tS: number; hora: string; tipo: TipoIntervencao; competencia: Competencia | null; nota: string }
 export interface Resposta { nivel: string | null; obs: string; peso: number }
-export interface Evidencias { fonte: string; contagem: Record<string, number>; duracaoS: number }
+export interface Evidencias { fonte: string; contagem: Record<string, number>; duracaoS: number; /** Cenário pronto: linhas (rótulo, valor) das métricas. */ resumo?: [string, string][] }
 
 export interface RegistroFicha {
   id: string; versao: 1; modelo: string;
@@ -185,10 +187,12 @@ export function avaliar(modelo: ModeloFicha, r: RegistroFicha, agoraMs = Date.no
 
 /** Evidências exportadas pelo simulador (botão do painel): contagem de eventos por tipo e duração. */
 export function lerEvidencias(json: string): Evidencias {
-  const d = JSON.parse(json) as Partial<Evidencias> & { tipo?: string };
+  const d = JSON.parse(json) as Partial<Evidencias> & { tipo?: string; roteiro?: MetricasRoteiro | null };
   if (d.tipo !== 'evidencias-radar-app-acc' || typeof d.contagem !== 'object' || typeof d.duracaoS !== 'number')
     throw new Error('Arquivo não é um export de evidências do simulador.');
-  return { fonte: String(d.fonte ?? ''), contagem: d.contagem as Record<string, number>, duracaoS: d.duracaoS };
+  const ev: Evidencias = { fonte: String(d.fonte ?? ''), contagem: d.contagem as Record<string, number>, duracaoS: d.duracaoS };
+  if (d.roteiro && typeof d.roteiro === 'object' && Array.isArray(d.roteiro.conflitos)) ev.resumo = resumoMetricas(d.roteiro);
+  return ev;
 }
 
 /** Linhas CSV (uma por item e uma por intervenção) para planilha. Só códigos, sem dado pessoal. */
