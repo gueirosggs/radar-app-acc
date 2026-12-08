@@ -76,6 +76,30 @@ O A5 (rosa dos ventos) não usa o cenário: continua no motor `core/sim.ts` a 3�
 | C208 | genérico monomotor | sem dado no OpenAP |
 | outro | A320, marcado "sem dados" | aparece no painel como estimado |
 
+## Que velocidade cada tela mostra (decisão do idealizador, 08/12/2026)
+| Tela | Mostra | Por quê |
+|---|---|---|
+| Controlador (etiqueta e painel da aeronave) | **GS** — velocidade no solo | é o que o radar mede (deslocamento entre varreduras) |
+| Estação do pseudopiloto | **IAS e Mach** | é o que o piloto lê no painel do avião |
+
+O motor voa como o avião: a velocidade comandada é IAS (tratada como CAS, sem erro de instrumento e de
+posição) ou Mach; a TAS sai da atmosfera ISA na altitude (pressão, temperatura e densidade); a GS é a TAS
+mais o vento. Por isso a mesma IAS dá TAS maior quanto mais alto.
+
+A regra prática de **+2% de TAS sobre a IAS a cada 1.000 ft** (FAA, *Pilot's Handbook of Aeronautical
+Knowledge*, FAA-H-8083-25 — conferir edição vigente) é aproximação de cabeça. O simulador usa a fórmula ISA,
+mais exata. Comparação (CAS → TAS, ISA sem vento):
+
+| CAS e altitude | TAS ISA | Regra 2%/1.000 ft |
+|---|---|---|
+| 250 kt, 5.000 ft | 268 (+7%) | 275 (+10%) |
+| 250 kt, 10.000 ft | 289 (+15%) | 300 (+20%) |
+| 280 kt, FL200 | 375 (+34%) | 392 (+40%) |
+| 280 kt, FL300 | 437 (+56%) | 448 (+60%) |
+| 280 kt, FL350 | 473 (+69%), M0,82 | 476 (+70%) |
+
+A regra superestima a TAS em até ~5 pontos percentuais abaixo do FL300 e fica próxima acima dele.
+
 ## Painel
 
 Com a aeronave selecionada: TAS, CAS, Mach, razão vertical, razão de curva, velocidade instruída e a fonte

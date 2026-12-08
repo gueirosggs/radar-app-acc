@@ -1,0 +1,11 @@
+# Importador de demanda, declinação 22° W, fichas (página separada). INDICATIVO — mesma máquina, mesmo dia.
+## Antes: bench_pseudopiloto_depois.txt
+## Depois
+n=150 aeronaves | tick do núcleo: mediana 1.850 ms, p95 2.713 ms, máx 4.457 ms | orçamento 60 fps: 16,7 ms
+n=150 | fps por segundo: mín 61, mediana 61, máx 61 (15 amostras) | quadros 600
+desenho por quadro: mediana 1.00 ms, p95 1.50 ms | passo de 1 s do motor (15): mediana 3.10 ms, p95 4.40 ms | motor+desenho no pior quadro ≈ 5.90 ms | orçamento 60 fps: 16,7 ms
+sem erros na página
+n=300 | fps por segundo: mín 61, mediana 61, máx 61 (15 amostras) | quadros 600
+desenho por quadro: mediana 1.70 ms, p95 3.10 ms | passo de 1 s do motor (15): mediana 10.50 ms, p95 15.50 ms | motor+desenho no pior quadro ≈ 18.60 ms | orçamento 60 fps: 16,7 ms
+sem erros na página
+Leitura: sem custo mensurável (dentro do ruído; 300 aeronaves, pior quadro 18,6 ms contra 20,2 ms antes). A ficha é página separada e não entra no bundle do simulador.

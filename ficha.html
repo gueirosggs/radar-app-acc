@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#f4f1ea" />
+<title>Ficha de instrução — Radar APP/ACC</title>
+<style>
+/* VOICE: prancheta do instrutor — direta, legível de relance, sem enfeite.
+   IDEA: a ficha de papel do ICEA, virada em botões grandes que se tocam sem olhar duas vezes.
+   PICTURE: coluna única no retrato; barra fixa no topo com aluno, cronômetro e intervenções.
+   COLOUR and TYPE: papel claro #f4f1ea, tinta #1d232a, destaque âmbar #b45f06 (mesmo acento do simulador);
+   N1/A verde, N2/C âmbar, N3/E vermelho — sempre com o rótulo escrito, nunca só a cor.
+   LAYOUT: alvos de toque ≥ 48 px (WCAG 2.2 SC 2.5.5 pede 44 px; Material 48 dp); duas colunas a partir de 900 px. */
+:root{--bg:#f4f1ea;--pn:#fffdf8;--ln:#d8d2c4;--ink:#1d232a;--mut:#5b6470;--ac:#b45f06;--ok:#1f7a45;--wa:#9a6400;--er:#b3261e}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:var(--pn);border-bottom:1px solid var(--ln);padding:8px 12px calc(8px) 12px;padding-top:max(8px,env(safe-area-inset-top))}
+.barra{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.barra h1{font-size:18px;margin:0;flex:1 1 auto}
+.relogio{font:600 22px/1 ui-monospace,Menlo,Consolas,monospace;min-width:6ch;text-align:right}
+main{max-width:1100px;margin:0 auto;padding:12px 12px 80px}
+section{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:12px;margin:0 0 12px}
+section h2{font-size:17px;margin:0 0 8px}
+.grade{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+label.campo{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+input,select,textarea,button,.botao{font:inherit;color:var(--ink);background:#fff;border:1px solid var(--ln);border-radius:8px;min-height:48px;padding:8px 12px}
+textarea{min-height:72px;width:100%;resize:vertical}
+button,.botao{cursor:pointer;background:#ece6d8;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+button.perigo{color:var(--er)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--ac);outline-offset:1px}
+input.invalido{border-color:var(--er);background:#fff3f2}
+.msg{font-size:14px;color:var(--er);margin:2px 0 0}
+.fonte{font-size:13px;color:var(--mut);margin:6px 0 0}
+.interv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.interv button{min-height:64px;font-size:16px}
+.interv button[data-t=boa_pratica]{color:var(--ok)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips button{min-height:44px;font-weight:500;font-size:14px;border-radius:22px}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.item{border-top:1px solid var(--ln);padding:10px 0}
+.item:first-of-type{border-top:0}
+.item .tit{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.item .crit{font-size:13px;color:var(--mut)}
+.niveis{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.niveis button{min-width:64px;font-weight:600}
+.niveis button[aria-pressed=true]{color:#fff}
+.niveis button[aria-pressed=true][data-n=N1],.niveis button[aria-pressed=true][data-n=A],.niveis button[aria-pressed=true][data-n=B]{background:var(--ok);border-color:var(--ok)}
+.niveis button[aria-pressed=true][data-n=N2],.niveis button[aria-pressed=true][data-n=C]{background:var(--wa);border-color:var(--wa)}
+.niveis button[aria-pressed=true][data-n=N3],.niveis button[aria-pressed=true][data-n=D],.niveis button[aria-pressed=true][data-n=E]{background:var(--er);border-color:var(--er)}
+.niveis button[aria-pressed=true][data-n=NO]{background:var(--mut);border-color:var(--mut)}
+.peso{width:88px}
+.obs{margin-top:6px}
+ol.log{margin:8px 0 0;padding-left:0;list-style:none;max-height:240px;overflow:auto;font-size:15px}
+ol.log li{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--ln)}
+ol.log time{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:6px 4px;border-top:1px solid var(--ln)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.cartao{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--ln);padding:10px 0}
+.cartao:first-child{border-top:0}
+.estado{font-size:13px;padding:2px 8px;border-radius:12px;background:#ece6d8}
+.estado.fim{background:#dcefe3;color:var(--ok)}
+.acoes{display:flex;flex-wrap:wrap;gap:8px}
+.aviso{background:#fff6e5;border-color:#e8c98f}
+.resumo{font-size:18px}
+@media (min-width:900px){.duas{display:grid;grid-template-columns:1fr 1fr;gap:12px}.duas>section{margin:0 0 12px}}
+@media (max-width:560px){.interv{grid-template-columns:1fr 1fr}}
+@media print{
+  header .acoes,.interv,.chips,button,.nao-imprime{display:none!important}
+  body{background:#fff;font-size:12pt}section{border:0;padding:0 0 8px;break-inside:avoid}
+  .niveis button[aria-pressed=true]{display:inline-flex!important;color:#000!important;background:#fff!important;border:1px solid #000!important}
+  header{position:static;border:0}
+}
+</style>
+</head>
+<body>
+<header><div class="barra" id="barra"></div></header>
+<main id="app"></main>
+<script type="module" src="./ui/ficha_app.ts"></script>
+</body>
+</html>

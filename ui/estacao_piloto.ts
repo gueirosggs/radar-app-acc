@@ -96,7 +96,7 @@ export function montarEstacao(raiz: HTMLElement, tr: Transporte, compacta = fals
         <b>${esc(i.id)}</b><span>${esc(i.tipo)}/${esc(i.esteira)}</span><span>${esc(i.ssr)}</span>
         <span>${fl(i.altFt)}${i.vsFpm > 0 ? '↑' : i.vsFpm < 0 ? '↓' : ''}${i.cfl !== null && Math.abs(i.cfl * 100 - i.altFt) > 50 ? ' →' + String(i.cfl).padStart(3, '0') : ''}</span>
         <span>P${tres(i.proa)}${Math.abs(i.proa - i.proaAlvo) > 1 ? '→' + tres(i.proaAlvo) : ''}</span>
-        <span>${i.casKt} kt · M${i.mach.toFixed(2).replace('.', ',')}${i.instruida ? ' (' + esc(i.instruida) + ')' : ''}</span>
+        <span>IAS ${i.casKt} kt · M${i.mach.toFixed(2).replace('.', ',')}${i.instruida ? ' (' + esc(i.instruida) + ')' : ''}</span>
         <span>${i.modo === 'rota' ? 'rota ' + esc(i.proximoFixo ?? '') : i.modo === 'espera' ? esc(i.proximoFixo ?? 'espera') : 'vetorada'}</span>
         ${i.destino ? `<span>${esc(i.destino)} ${esc(i.pista ?? '')}</span>` : ''}${i.posicao === EXCEDENTE ? '<em>excedente (sem posição livre)</em>' : ''}</div>`).join('');
     $('ppHist').innerHTML = hist.slice(-12).reverse().map(h => `<li class="${h.ok === false ? 'erro' : ''}"><time>${hhmmss(h.t)}</time>${esc(h.texto)}${h.resp ? ' — ' + esc(h.resp) : ' …'}</li>`).join('') || '<li class="vazio">Nenhum</li>';

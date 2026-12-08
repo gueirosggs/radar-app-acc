@@ -49,6 +49,8 @@ npm run bench:core -- 150     # tick do núcleo
 - Plano de voo, comandos por texto (`SIM110 P270D N150 V250`), espera, direto, SSR, XFL, troca de pista e strips do console: `docs/plano_de_voo.md`.
 - Estação do pseudopiloto (6 aeronaves por posição, outra aba ou na mesma página) e razão de curva por exercício: `docs/pseudopiloto.md`.
 - Cursos ICEA ATM002/ATM015 atualizados para as normas vigentes, critérios e mapa CBTA: `docs/atm002_atm015.md`.
+- **Manual técnico — catálogo de todos os parâmetros** (valor, código, fonte, situação): `docs/manual_tecnico.md`.
+- Fichas eletrônicas de acompanhamento e avaliação para tablet (`ficha.html`): `docs/fichas_eletronicas.md`.
 - Declinação magnética 22° W: proas instruídas e exibidas em graus magnéticos (`docs/plano_de_voo.md`).
 - Demanda pelo VRA/SIROS da ANAC (densidade e mistura, indicativos fictícios): `docs/demanda.md`.
 - Proposta: tráfego a partir da HOTRAN/SIROS, exercícios básicos e comandos do pseudopiloto: `docs/trafego_real_exercicios_pseudopiloto.md` (decisões na seção 1.4).

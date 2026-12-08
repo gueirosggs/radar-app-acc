@@ -1,0 +1,99 @@
+# Manual técnico — catálogo de parâmetros
+
+Regra do idealizador (08/12/2026): **todo parâmetro usado no sistema fica catalogado aqui**, com valor, onde
+está no código, fonte e situação. Quem mudar um valor no código muda esta tabela no mesmo commit.
+
+Situação: **norma** = tirado de norma ou documento oficial (sempre "conferir edição vigente"); **decisão** =
+escolhido pelo idealizador; **projeto** = valor de projeto, a validar com instrutores; **físico** = constante
+física/padrão; **derivado** = calculado de outro dado catalogado. Nenhum parâmetro reprova aluno sozinho.
+
+Atualizado em 08/12/2026. Fontes completas das normas: `data/normas.json`.
+
+## 1. Geografia e tela
+| Parâmetro | Valor | Código | Fonte | Situação |
+|---|---|---|---|---|
+| Declinação magnética | 22° W (mag = verd + 22) | `core/geo.ts` `DECLINACAO_W_PADRAO`; `cfg.declinacaoW` | decisão; conferida pelas pistas SBSP/SBKP/SBRJ (22,5–23,1° W); conferir carta/WMM | decisão |
+| Origem da projeção | 23,2° S, 44,9° W | `core/projection.ts` `PROJ_CRCEA_SE` | escolha de centro da área | projeto |
+| Raio da Terra | 3.440,065 NM | `core/projection.ts` `RAIO_TERRA_NM` | raio médio 6.371.008,8 m | físico |
+| Período de varredura | 4,5 s (4 / 4,5 / 5) | `cfg.periodoVarreduraS` | prompt principal (4–5 s) | projeto |
+| Piscar de alerta | 2 Hz | `view2d/temas.ts` `PISCA_HZ` | estudo de IHM (`docs/estudo_ihm_desempenho_pseudopiloto.md`) | projeto |
+| Pistas em uso | SBSP 17R, SBGR 10L, SBKP 15, SBRJ 20L, SBGL 10 | `core/cenario.ts` `PISTAS_EM_USO` | ilustrativo (Fase 1) | projeto |
+| Paralelas como pista única | afastamento < 760 m | `data/airports.json` `_regra_paralelas` | ICAO Doc 4444 | norma |
+| Polígonos TMA/ACC, corredor, costa | ilustrativos | `data/airspace`, `data/coast.geojson`, `data/delegacao.json` | regra da Fase 1 | projeto |
+
+## 2. Rotas, fixos e plano de voo
+| Parâmetro | Valor | Código | Fonte | Situação |
+|---|---|---|---|---|
+| Portões de chegada | 5 portões a 45 NM, −60° a +60° do eixo | `PORTOES_AZ` | ilustrativo | projeto |
+| Entrada | cabeceira + 11.000 ft, 250 kt | `novaChegada` | típico de STAR; ilustrativo | projeto |
+| IF / F8 | 15 NM a +4.800 ft, 180 kt / 8 NM a +2.500 ft, 160 kt | `rotaChegada` | rampa de 3° ≈ 318 ft/NM; velocidades ilustrativas | projeto |
+| Ponte aérea | FL150 (SP→RJ) / FL160 (RJ→SP) | `novaPonte` | regra semicircular pelo rumo magnético (ICA 100-12) | norma |
+| Sobrevoos | raio 230 NM; leste FL330–390 ímpar, oeste FL340–380 par | `novoSobrevoo` | regra semicircular (ICA 100-12) | norma |
+| Mistura padrão | 50% chegadas, 10% ponte, 40% sobrevoos | `lotesPadrao` | projeto | projeto |
+| Mistura de tipos padrão | A320 30, B738 25, E195 15, A321 10, AT76 8, B763 5, B77W 4, A332 2, C208 1 % | `TIPOS` | projeto | projeto |
+| Prefixos de indicativo | SIM, TRN, EXR, CRX | `PREFIXOS` | fictícios (não conferidos no Doc 8585) | decisão |
+| Códigos SSR | octal 4101–4777; reservados 7500/7600/7700 | `ssr()`, `SSR_RESERVADOS` | faixa do simulador; reservados: Anexo 10 Vol. IV | projeto / norma |
+
+## 3. Desempenho e atmosfera
+| Parâmetro | Valor | Código | Fonte | Situação |
+|---|---|---|---|---|
+| Atmosfera | ISA: T0 288,15 K, P0 101.325 Pa, ρ0 1,225 kg/m³, a0 340,294 m/s, −6,5 K/km até 11 km | `core/atmosfera.ts` | ISO 2533 / ICAO Doc 7488 | físico |
+| Velocidades | IAS = CAS (sem erro de instrumento); TAS pela ISA; GS = TAS + vento longitudinal | `casParaTasKt`, `componenteCauda` | ISA | físico |
+| Velocidade em cada tela | controlador: GS; pseudopiloto: IAS e Mach | `ui/painel.ts`, `ui/estacao_piloto.ts` | decisão do idealizador | decisão |
+| Razão de curva (desempenho) | 25° de inclinação, máx. 3°/s | `INCLINACAO_PADRAO_GRAUS`, `RAZAO_CURVA_MAX_GRAUS_S` | Doc 8168 Vol. I | norma |
+| Razão de curva (ATM002) | 3°/s até 14.000 ft, 1,5°/s acima | `razaoCurvaPadrao`; `cfg.curva` | ICEA, Manual do Aluno ATM002 (2021) | norma |
+| Perfis por tipo | OpenAP WRAP (GPL-3.0), carregado à parte | `public/openap/wrap.json` | OpenAP | físico |
+| Perfis genéricos | AT76 e C208 (estimados) | `GENERICOS` em `core/desempenho.ts` | estimado; conferir fichas dos fabricantes | projeto |
+| Tipo sem dados | usa A320 (OpenAP), marcado estimado | `desempenho.perfil` | projeto | projeto |
+| Espera — velocidade e perna | ≤ 14.000 ft 230 kt/60 s; ≤ FL200 240 kt/90 s; ≤ FL340 265 kt/90 s; acima M0,83/90 s | `ESPERA_FAIXAS`, `ESPERA_MACH_ACIMA` | Doc 8168 Vol. I (6ª ed., Amdt 11) — só fonte secundária (SKYbrary); 280 kt acima do FL340 não confirmado | norma |
+| Velocidade instruída | alvo, limitada a VMO/MMO e à velocidade de aproximação do tipo | `limitarInstrucao` | desempenho do tipo | físico |
+| Limite 250 kt abaixo do FL100 | avaliado pelo instrutor (exceção não conferida) | `docs/plano_de_voo.md` | ICA 100-12 | norma |
+| Vento | uniforme na área, sem deriva lateral | `cfg.vento` | simplificação da Fase 1 | projeto |
+
+## 4. Controle, alertas e handoff
+| Parâmetro | Valor | Código | Fonte | Situação |
+|---|---|---|---|---|
+| Mínimo radar TMA / rota | 3 NM / 5 NM e 1.000 ft | `STCA_TMA`, `STCA_ROTA` | ICA 100-37 (v1.1 em vigor desde 26/11/2026; texto não lido) | norma |
+| Horizonte do STCA | 120 s, passo 5 s | `horizontePrevisaoS`, `passoPrevisaoS` | valor de projeto, a validar | projeto |
+| Esteira na aproximação | H→H 4, H→M 5, H→L 6, M→L 5 NM; J→H 6, J→M 7, J→L 8 NM | `ESTEIRA_NM` | Doc 4444 8.7.3.4 (J: não está no prompt principal; validar) | norma |
+| Handoff automático | oferta 120 s antes do limite; aceite 8 s; transferência de comunicação 5 s; TWR a 6 NM | `CONFIG_HANDOFF_PADRAO` | valor de projeto; conferir cartas de acordo | projeto |
+| Exercício A5 | 250 kt, 3°/s, passo 1 s, meia-largura do gate 5 NM, mínimo 5 NM, FL150 | `CONFIG_A5_PADRAO` | módulo §6; referência `tests/ref/rosa_ref.py` (congelada) | projeto |
+| A5 — instruções por aeronave | ≤ 2 ideal; ≤ 3 aceitável; > 3 abaixo | `avaliarA5` | módulo §3 | projeto |
+
+## 5. Pseudopiloto
+| Parâmetro | Valor | Código | Fonte | Situação |
+|---|---|---|---|---|
+| Aeronaves por posição | 6; excedente na lista EXC | `AERONAVES_POR_PILOTO` | decisão do idealizador | decisão |
+| Posições | 1 a 5 | `#nPP` | projeto | projeto |
+| Estado publicado | 1 Hz; "sem conexão" após 3 s | `main.ts`, `ui/estacao_piloto.ts` | projeto | projeto |
+| Canal | BroadcastChannel `radar-app-acc/pseudopiloto` | `CANAL` | mesma máquina; outra máquina exige WebSocket | projeto |
+
+## 6. Demanda (VRA/SIROS)
+| Parâmetro | Valor | Código | Fonte | Situação |
+|---|---|---|---|---|
+| Janela de pico | segunda-feira, 10–12 UTC | `OPCOES_DEMANDA_PADRAO` | decisão do idealizador | decisão |
+| Uso do arquivo | só densidade e mistura; indicativos fictícios | `core/demanda.ts` | decisão do idealizador | decisão |
+| Fuso do arquivo | escolha (UTC ou UTC−3) | `fusoH` | dicionário de dados da ANAC — não conferido | projeto |
+| Aeronaves simultâneas | L = λ·W (taxa × tempo na rota) | `simultaneas` | Lei de Little (Little, 1961) | físico |
+| Sobrevoos com demanda | 40% de n (não derivados do arquivo) | `lotesDemanda` | projeto | projeto |
+| Tipos e esteira | tabela ICAO + IATA comuns | `TIPOS_CONHECIDOS` | ICAO Doc 8643 | norma |
+
+## 7. Ficha eletrônica e avaliação
+| Parâmetro | Valor | Código | Fonte | Situação |
+|---|---|---|---|---|
+| Escala N | N1 atingido, N2 parcial, N3 não atingido, NO não observado | `ESCALA_N` | ICEA ATM002 | norma |
+| Regra dos N3 | 4 ou mais = objetivo não atingido (indicativo) | `avaliar` | ICEA ATM002, ex. 0044/0045 | norma |
+| Limiares ATM002 | ver modelo `atm002-vetoracao` e `docs/atm002_atm015.md` §3.1 | `MODELOS` | ICEA ATM002 (2015/2021) | norma |
+| Escala A–E | A 7, B 6, C 5, D 1, E 0 | `ESCALA_AE` | ICEA, ficha da prática integrada ATM015 | norma |
+| Pesos dos itens | 1 (editável) | `MODELOS` | anexos A–AA da Sistemática não lidos | projeto |
+| Conceitos | Ótimo ≥ 90; Bom 80–90; Regular 70–80; Insuficiente < 70 | `conceito` | Sistemática ATM015 2022 (o PUD 2021 diverge) | norma |
+| Itens CBTA | 10 unidades | `COMPETENCIAS`, `NOMES_COMPETENCIA` | ICAO Doc 9868, 3ª ed. (2020) | norma |
+| Tipos de intervenção | correção, sugestão, assumiu a posição, boa prática | `TIPOS_INTERVENCAO` | módulo §5 (indicador principal) | projeto |
+| Código de aluno/instrutor | 2–16 caracteres A–Z, 0–9, hífen; recusa 7 e 11 dígitos (SARAM, CPF) | `codigoValido` | regra F4 (dado pessoal em serviço separado) | decisão |
+| Alvo de toque | ≥ 48 px | `ficha.html` | WCAG 2.2 SC 2.5.5 (44 px); Material Design (48 dp) | norma |
+
+## 8. Desempenho do software (medição)
+| Parâmetro | Valor | Onde |
+|---|---|---|
+| Orçamento por quadro | 16,7 ms (60 fps) | `tests/bench_fps.mjs` |
+| Referência de carga | 150 e 300 aeronaves | `tests/ref/bench_*.txt` |

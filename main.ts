@@ -16,6 +16,7 @@ import { montarPainel, type Controle } from './ui/painel';
 import { carregarOpenAP } from './core/desempenho';
 import { MestrePiloto, montarEstacao, montarSecaoPiloto, transporteCanal } from './ui/estacao_piloto';
 import { montarSecaoDemanda } from './ui/demanda_ui';
+import { montarSecaoFicha } from './ui/ficha_painel';
 
 function iniciarPseudopiloto() {
   document.title = 'Pseudopiloto — Radar APP e ACC';
@@ -52,6 +53,7 @@ async function iniciarControlador() {
   const mestre = new MestrePiloto(() => sim);
   montarSecaoPiloto(document.querySelector('#painel')!, mestre);
   montarSecaoDemanda(document.querySelector('#painel')!, d => novo({ demanda: d }));
+  montarSecaoFicha(document.querySelector('#painel')!, () => sim);
   const nSel = document.querySelector<HTMLSelectElement>('#nAnv'); if (nSel && q.get('n')) nSel.value = q.get('n')!;
 
   // métricas: fps (1 s móvel), tempo de motor e de desenho por quadro

@@ -210,7 +210,8 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
       $('selInfo').textContent = `${l.slice(1).join('  ')} · proa ${String(Math.round(obterSim().magnetico(tr.a.proa)) % 360).padStart(3, '0')}M · setor ${tr.volume ?? '—'} (${tr.dono ?? 'sem dono'})${tr.manual ? ' · sob vetoração' : ''}`;
       const v = sim.velocidades(tr.a.id);
       desenharHo(sim, tr);
-      if (v) $('selPerf').textContent = `TAS ${Math.round(v.tasKt)} · CAS ${Math.round(v.casKt)} kt · M${v.mach.toFixed(2).replace('.', ',')} · ${Math.round(tr.a.razaoVerticalFpm)} ft/min · curva ${tr.a.razaoCurvaGrausS.toFixed(1).replace('.', ',')}°/s${tr.velInstruida ? ` · instruída ${velTxt(tr)}` : ''}`;
+      // tela do controlador: velocidade no SOLO (é o que o radar mede); IAS/Mach ficam na estação do pseudopiloto
+      if (v) $('selPerf').textContent = `GS ${Math.round(tr.a.gsKt)} kt · ${Math.round(tr.a.razaoVerticalFpm)} ft/min · curva ${tr.a.razaoCurvaGrausS.toFixed(1).replace('.', ',')}°/s${tr.velInstruida ? ` · instruída ${velTxt(tr)}` : ''}`;
       $('selPv').textContent = `SSR ${tr.pv.ssr} · CFL ${String(tr.a.cfl).padStart(3, '0')}${tr.pv.xfl ? ` · XFL ${String(Math.round(tr.pv.xfl / 100)).padStart(3, '0')}${tr.pv.xflCom ? ' (' + tr.pv.xflCom + ')' : ''}` : ''} · próximo fixo ${sim.proximoFixo(tr) ?? '—'} · rota ${tr.rota.slice(tr.i).map(f => f.nome ?? '·').join(' ')}`;
     }
     const al = [
