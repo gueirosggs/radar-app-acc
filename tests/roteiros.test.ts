@@ -23,14 +23,23 @@ describe('cenários prontos FO-01 a FO-06', () => {
   });
 
   it('níveis dos itens "reta" seguem a semicircular pelo rumo magnético (ímpar < 180°)', () => {
-    for (const r of ROTEIROS) for (const it of r.itens) if (it.k === 'reta')
+    for (const r of ROTEIROS) for (const it of r.itens) if (it.k === 'reta' && it.nivelFt >= 14000)   // abaixo: vetorado na TMA
       for (const n of [it.nivelFt, it.nivelFinalFt ?? it.nivelEmPFt ?? it.nivelFt]) expect((n / 1000) % 2 === 1, `${r.id} ${it.rumoM} ${n}`).toBe(it.rumoM < 180);
   });
 
-  it('FO-01: sem ação, o par em conflito perde separação e os distratores não alertam', () => {
-    const s = rodar('FO-01-1');
-    expect([...pares(s, 'perda')]).toHaveLength(1);
-    expect(pares(s, 'previsto').size).toBe(1);
+  it('progressão: FO-01 a FO-06 têm os passos 1, 2 e 3', () => {
+    for (const fo of ['FO-01', 'FO-02', 'FO-03', 'FO-04', 'FO-05', 'FO-06'])
+      expect(ROTEIROS.filter(r => r.fo === fo).map(r => r.passo), fo).toEqual([1, 2, 3]);
+  });
+
+  it('todo conflito do gabarito perde separação sem ação do aluno', () => {
+    for (const r of ROTEIROS.filter(x => x.conflitos?.length)) {
+      const s = rodar(r.id), perda = pares(s, 'perda');
+      const id = new Map([...s.acomp!.aeronaves].map(([k, v]) => [v.item, k]));
+      for (const [a, b] of r.conflitos!) expect(perda.has([id.get(a), id.get(b)].sort().join('-')), `${r.id} ${a}×${b}`).toBe(true);
+      // FO-01: só os conflitos do gabarito; distratores não alertam
+      if (r.fo === 'FO-01') { expect(perda.size, r.id).toBe(r.conflitos!.length); expect(pares(s, 'previsto').size, r.id).toBe(r.conflitos!.length); }
+    }
   });
 
   it('FO-01: CF antes do alerta dá antecedência positiva; CF sem conflito é contado à parte', () => {
@@ -60,6 +69,30 @@ describe('cenários prontos FO-01 a FO-06', () => {
 
   it('FO-03: os dois cruzamentos verticais perdem separação sem ação', () => {
     expect(pares(rodar('FO-03-1'), 'perda').size).toBe(2);
+  });
+
+  it('FO-04 passos 2 e 3: 9 e 12 pousos, todos os intervalos comparados com um mínimo', () => {
+    for (const [id, n] of [['FO-04-2', 9], ['FO-04-3', 12]] as const) {
+      const m = metricasRoteiro(rodar(id))!;
+      expect(m.pousos, id).toBe(n);
+      expect(m.intervalos.every(i => i.exigidoNm >= 3)).toBe(true);
+    }
+  });
+
+  it('FO-05 passo 3: chegadas para SBSP e SBGR', () => {
+    expect(new Set(roteiro('FO-05-3')!.itens.map(i => i.k === 'chegada' ? i.aero : '')).size).toBe(2);
+  });
+
+  it('FO-06 passo 3: pedidos do piloto entram no log; atender conta o tempo de resposta', () => {
+    const s = rodar('FO-06-3', 900, x => {
+      const p = x.acomp!.pedidos.find(q => q.atendidoS === null && x.tS === q.pedidoS + 30);
+      if (p) executar(x, `${p.id} N${p.nivelFt / 100}`, null, 'ACC-CW');
+    });
+    const m = metricasRoteiro(s)!;
+    expect(m.pedidos).toBe(3);
+    expect(m.pedidosAtendidos).toBeGreaterThanOrEqual(2);
+    expect(m.respostaMediaS).toBe(30);
+    expect(s.log.lista('coordenacao').some(e => e.texto.includes('solicita FL390'))).toBe(true);
   });
 
   it('FO-04: 6 pousos, intervalos comparados com a esteira (pesado à frente exige mais)', () => {

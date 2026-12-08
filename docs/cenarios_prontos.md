@@ -30,7 +30,13 @@ O início do item `reta` é calculado para trás com a TAS programada do tipo, s
 vento, o encontro não é exato. Isso é aceitável: o objetivo é criar a situação, e os testes conferem que ela
 acontece (`tests/roteiros.test.ts`).
 
-## 2. Os roteiros (passo 1 da progressão)
+## 2. Os roteiros
+
+Cada FO tem 3 passos, seguindo a coluna "progressão" do catálogo. `conflitos` em `core/roteiro.ts` é o
+gabarito: os pares que o roteiro faz perder separação. O teste confere que todos acontecem sem ação do aluno
+e, no FO-01, que só eles alertam.
+
+### 2.1 Passo 1
 
 | Id | Console | Tráfego | Situação criada | Sem ação do aluno (teste) |
 |---|---|---|---|---|
@@ -40,6 +46,31 @@ acontece (`tests/roteiros.test.ts`).
 | FO-04-1 | APP-SP | 6 chegadas SBSP em 150 s | esteira mista (B763 e B77W pesados à frente de médios) | intervalos abaixo do exigido |
 | FO-05-1 | APP-SP | 10 chegadas SBSP em 180 s | muito acima do que a final absorve (≈ 1 a cada 2 min a 5 NM) | fila e perdas; espera é a ferramenta |
 | FO-06-1 | ACC-CW | 2 partidas, 2 chegadas, 2 sobrevoos | entram no ACC-CW vindos da TMA-SP e do ACC-BS; saem para a TMA-SP e o ACC-BS | limite cruzado sem handoff |
+
+### 2.2 Passos 2 e 3
+
+| Id | Console | Tráfego | Situação criada | Gabarito |
+|---|---|---|---|---|
+| FO-01-2 | nenhum | 8 sobrevoos no ACC-BS | 2 conflitos (6 e 8 min) e 4 distratores | 2 pares, só eles alertam |
+| FO-01-3 | nenhum | 12 sobrevoos no ACC-BS | 3 conflitos em 1 min (6:00, 6:30, 7:00) e 6 distratores | 3 pares, só eles alertam |
+| FO-02-2 | APP-SP | 4 vetorados + 2 chegadas | 2 cruzamentos a 90° no mesmo nível (9.000 e 8.000 ft) dentro da TMA-SP | 2 pares |
+| FO-02-3 | APP-SP | 6 vetorados + 2 chegadas | 2 frontais (9.000 e 10.000 ft), 1 convergente a 45° (7.000 ft) e as chegadas simétricas ao IF | 4 pares |
+| FO-03-2 | ACC-CW | 7 voos | 3 cruzamentos verticais a cada 2 min (subida, descida, subida) | 3 pares |
+| FO-03-3 | ACC-CW | 9 voos | 4 cruzamentos verticais em 3 min e uma pilha 2.000 ft acima do primeiro | 4 pares |
+| FO-04-2 | APP-SP | 9 chegadas SBSP em 200 s | esteira H/M/L (C208 na mistura) | — |
+| FO-04-3 | APP-SP | 12 chegadas SBSP em 242 s | 3 pesados e 2 leves | — |
+| FO-05-2 | APP-SP | 12 chegadas SBSP em 220 s | excesso dos dois lados da final: duas pilhas | — |
+| FO-05-3 | APP-SP | 8 SBSP + 8 SBGR em 4 min | excesso em dois aeródromos vizinhos | — |
+| FO-06-2 | ACC-CW | 3 partidas (2 SBSP, 1 SBRJ), 2 chegadas, 3 sobrevoos | três setores adjacentes: APP-SP, APP-RJ, ACC-BS | — |
+| FO-06-3 | ACC-CW | como o passo 2 | mais 3 **pedidos de nível do piloto** (FL390 e FL320), fora do previsto | — |
+
+**Cruzamentos na TMA (FO-02 passos 2 e 3):** abaixo do FL140 os itens `reta` são tráfego vetorado, com
+altitude atribuída pelo controle. A regra semicircular não se aplica a eles (decisão de projeto, para criar
+cruzamentos e frontais no mesmo nível). O teste de paridade só vale para itens no FL140 ou acima.
+
+**Pedidos do piloto (FO-06 passo 3):** na hora marcada, o log mostra "SIMxxx (piloto): solicita FL390 —
+motivo". O pedido conta como atendido na primeira instrução de nível aceita para o nível pedido. O tempo de
+resposta é a diferença entre as duas horas. A coordenação com o setor seguinte (XFL, handoff) continua no log.
 
 Os níveis dos itens `reta` seguem a regra semicircular pelo rumo **magnético** (ICA 100-12; conferir
 edição vigente): o conflito do FO-01 é entre dois voos em nível correto, de propósito. O teste confere a
@@ -58,6 +89,7 @@ paridade de todos os itens.
 | Antecedência da marcação | 1º alerta STCA do par − hora do `CF` (positivo = antes do sistema) | FO-01 |
 | Conflitos não marcados / marcações sem alerta | pares com STCA sem `CF`; `CF` em par que não alertou | FO-01 |
 | Limite cruzado sem handoff | aeronave entrou em outro setor sem o handoff aceito | FO-06 (e todos) |
+| Pedidos atendidos (resposta média) | pedidos com instrução para o nível pedido; média do tempo até ela | FO-06 passo 3 |
 
 **Marcação de conflito (FO-01):** na linha de comando, `SIM101 CF SIM102` (ou `CF SIM102` com a aeronave
 selecionada). É registro do aluno, não instrução à aeronave; o pseudopiloto não usa.
@@ -71,9 +103,11 @@ Limitações das métricas:
 
 ## 4. Progressão (próximos passos)
 
-O catálogo prevê progressão em cada FO (ex.: FO-01 "1 conflito → vários simultâneos", FO-04 "3 → 12
-chegadas"). Só o **passo 1** de cada um está pronto. Os seguintes entram como novos roteiros na mesma lista
-(`passo: 2, 3…`), sem mudar o motor.
+Os passos 1 a 3 de cada FO estão prontos (seção 2). Novos passos entram como novos roteiros na mesma lista,
+sem mudar o motor. Fora do alcance atual:
+- FO-01: os distratores são fixos; não há tráfego aleatório de fundo misturado ao roteiro.
+- FO-05: "transferência entre esperas" é decisão do aluno (instruir `E` em outro fixo); não há medida automática.
+- FO-06: o pedido do piloto é texto no log; a estação do pseudopiloto ainda não o "fala" na fonia.
 
 ## 5. Fontes
 

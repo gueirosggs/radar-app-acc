@@ -1,0 +1,13 @@
+n=150 aeronaves | tick do núcleo: mediana 2.035 ms, p95 2.832 ms, máx 3.421 ms | orçamento 60 fps: 16,7 ms
+n=150 | fps por segundo: mín 60, mediana 61, máx 61 (15 amostras) | quadros 600
+desenho por quadro: mediana 1.10 ms, p95 1.70 ms | passo de 1 s do motor (15): mediana 3.80 ms, p95 5.60 ms | motor+desenho no pior quadro ≈ 7.30 ms | orçamento 60 fps: 16,7 ms
+sem erros na página
+n=300 | fps por segundo: mín 60, mediana 61, máx 61 (15 amostras) | quadros 600
+desenho por quadro: mediana 1.90 ms, p95 2.80 ms | passo de 1 s do motor (15): mediana 11.30 ms, p95 14.10 ms | motor+desenho no pior quadro ≈ 16.90 ms | orçamento 60 fps: 16,7 ms
+sem erros na página
+n=300 | fps por segundo: mín 59, mediana 61, máx 61 (29 amostras) | quadros 600
+desenho por quadro: mediana 2.20 ms, p95 3.30 ms | passo de 1 s do motor (30): mediana 9.10 ms, p95 11.30 ms | motor+desenho no pior quadro ≈ 14.60 ms | orçamento 60 fps: 16,7 ms
+sem erros na página
+# Ruído do pior quadro com 300 anv (p95 de 15 amostras do passo do motor): com o MESMO código (commit 7a9cf94)
+# deu 17,1 / 18,4 / 19,5 / 21,7 / 22,7 ms em execuções seguidas. A mistura livre não ganhou trabalho por passo
+# nesta mudança (só dados de roteiro e um teste em instruir). O núcleo em Node (n=150) é a medida estável.

@@ -213,11 +213,13 @@ export const CONFIG_CENARIO_PADRAO: ConfigCenario = { n: 60, seed: 7, periodoVar
  * Distâncias em NM, tempos em s de simulação.
  */
 export interface AcompanhamentoRoteiro {
-  aeronaves: Map<string, { fluxo: Fluxo; esteira: CategoriaEsteira; entrouS: number; planejadaNm: number; voadaNm: number; esperaS: number; saiuS?: number; manualAoSair?: boolean }>;
+  aeronaves: Map<string, { item: number; fluxo: Fluxo; esteira: CategoriaEsteira; entrouS: number; planejadaNm: number; voadaNm: number; esperaS: number; saiuS?: number; manualAoSair?: boolean }>;
   /** Menor distância horizontal entre duas aeronaves com menos de 1.000 ft de diferença vertical. */
   menorSep: { a: string; b: string; horizNm: number; vertFt: number; tS: number } | null;
   /** Chegadas que cruzaram a cabeceira pela rota (ordem de pouso). */
   pousos: { id: string; tS: number; esteira: CategoriaEsteira; grupo: string; gsKt: number }[];
+  /** Pedidos de nível do piloto (FO-06 passo 3): hora do pedido e da primeira instrução para esse nível. */
+  pedidos: { id: string; nivelFt: number; motivo: string; pedidoS: number; atendidoS: number | null }[];
 }
 
 // ---------- simulação ----------
@@ -234,7 +236,9 @@ export class Simulacao {
   private seqSsr = 0o4101;
   private rnd: () => number;
   /** Itens do roteiro ainda por entrar, em ordem de `entraS`. */
-  private agenda: ItemRoteiro[] = [];
+  private agenda: { it: ItemRoteiro; k: number }[] = [];
+  /** Pedidos de nível ainda por fazer: hora (s), aeronave, nível e motivo. */
+  private pedidosAgendados: { tS: number; id: string; nivelFt: number; motivo: string }[] = [];
   /** Só com roteiro. */
   readonly acomp: AcompanhamentoRoteiro | null;
   cfg: ConfigCenario;
@@ -244,12 +248,12 @@ export class Simulacao {
     this.cfg = { ...CONFIG_CENARIO_PADRAO, ...cfg };
     this.modelo = this.cfg.modelo ?? desempenhoPadrao();
     this.rnd = prng(this.cfg.seed);
-    this.acomp = this.cfg.roteiro ? { aeronaves: new Map(), menorSep: null, pousos: [] } : null;
+    this.acomp = this.cfg.roteiro ? { aeronaves: new Map(), menorSep: null, pousos: [], pedidos: [] } : null;
     if (this.cfg.roteiro) {
       const r = this.cfg.roteiro;
       this.log.add(0, 'sistema', `Cenário pronto ${r.id} (${r.fo}, passo ${r.passo}): ${r.nome} — ${r.itens.length} aeronaves fictícias, seed ${this.cfg.seed}, console sugerido ${r.console ?? 'nenhum (observação)'}`,
         { roteiro: r.id, fo: r.fo });
-      this.agenda = [...r.itens].sort((p, q) => (p.entraS ?? 0) - (q.entraS ?? 0));
+      this.agenda = r.itens.map((it, k) => ({ it, k })).sort((p, q) => (p.it.entraS ?? 0) - (q.it.entraS ?? 0));
       this.entrarAgendados(); this.atualizarDonos(false);
       for (const tr of this.trafegos) tr.ho = novoRegistro(tr.dono ?? EXTERNO);
       this.varrer();
@@ -371,8 +375,8 @@ export class Simulacao {
 
   /** Cria os itens do roteiro cuja hora de entrada chegou. */
   private entrarAgendados() {
-    while (this.agenda.length && (this.agenda[0].entraS ?? 0) <= this.tS) {
-      const it = this.agenda.shift()!;
+    while (this.agenda.length && (this.agenda[0].it.entraS ?? 0) <= this.tS) {
+      const { it, k: item } = this.agenda.shift()!;
       const base = it.k === 'chegada' ? this.novaChegada(it.aero, it.portao)
         : it.k === 'partida' ? this.novaPartida(it.aero, it.saida)
         : this.novaReta(it, this.modelo.perfil(it.tipo ?? 'A320'));
@@ -380,14 +384,34 @@ export class Simulacao {
       this.trafegos.push(tr);
       let plan = 0, p: Ponto = tr.a;
       for (let k = tr.i; k < tr.rota.length; k++) { plan += distancia(p.x, p.y, tr.rota[k].x, tr.rota[k].y); p = tr.rota[k]; }
-      this.acomp!.aeronaves.set(tr.a.id, { fluxo: tr.fluxo, esteira: tr.a.esteira, entrouS: this.tS, planejadaNm: plan, voadaNm: 0, esperaS: 0 });
+      if (it.pedido) this.pedidosAgendados.push({ tS: this.tS + it.pedido.aposS, id: tr.a.id, nivelFt: it.pedido.nivelFt, motivo: it.pedido.motivo });
+      this.acomp!.aeronaves.set(tr.a.id, { item, fluxo: tr.fluxo, esteira: tr.a.esteira, entrouS: this.tS, planejadaNm: plan, voadaNm: 0, esperaS: 0 });
       if (this.tS > 0) this.log.add(this.tS, 'sistema', `${tr.a.id} entrou no cenário (${tr.fluxo})`, { id: tr.a.id });
+    }
+  }
+
+  /**
+   * Pedidos de nível do piloto (roteiro): na hora marcada, registra o pedido no log (o controlador vê na linha
+   * do tempo; o pseudopiloto "fala"). Atendido = primeira instrução de nível aceita para esse nível depois do
+   * pedido. Evidência de coordenação (FO-06), não critério.
+   */
+  private pedidosPiloto() {
+    const ac = this.acomp!;
+    for (let k = this.pedidosAgendados.length - 1; k >= 0; k--) {
+      const p = this.pedidosAgendados[k];
+      if (p.tS > this.tS) continue;
+      this.pedidosAgendados.splice(k, 1);
+      if (!this.trafegos.some(t => t.a.id === p.id)) continue;
+      ac.pedidos.push({ id: p.id, nivelFt: p.nivelFt, motivo: p.motivo, pedidoS: this.tS, atendidoS: null });
+      this.log.add(this.tS, 'coordenacao', `${p.id} (piloto): solicita FL${String(p.nivelFt / 100).padStart(3, '0')} — ${p.motivo}`,
+        { evidencia: 'pedido_piloto', id: p.id, nivelFt: p.nivelFt });
     }
   }
 
   /** Acumula o acompanhamento do roteiro (1 s): distância voada, espera e menor separação. */
   private acompanhar() {
     const ac = this.acomp!;
+    this.pedidosPiloto();
     for (const tr of this.trafegos) { const r = ac.aeronaves.get(tr.a.id); if (r) { r.voadaNm += tr.a.gsKt / 3600; if (tr.espera) r.esperaS++; } }
     for (let i = 0; i < this.trafegos.length; i++) for (let j = i + 1; j < this.trafegos.length; j++) {
       const p = this.trafegos[i].a, q = this.trafegos[j].a, v = Math.abs(p.altFt - q.altFt);
@@ -728,6 +752,7 @@ export class Simulacao {
     const a = tr.a, fl = (n: number) => String(Math.round(n / 100)).padStart(3, '0');
     const fim = (ok: boolean, txt: string, cat: 'instrucao' | 'coordenacao' = 'instrucao') => {
       const texto = `${id}: ${ok ? txt : `recusado — ${txt}`}`;
+      if (ok && tipo === 'nivel' && this.acomp) for (const p of this.acomp.pedidos) if (p.id === id && p.atendidoS === null && p.nivelFt === valor) p.atendidoS = this.tS;
       this.log.add(this.tS, cat, texto, { id, tipo, valor: valor ?? null, por, ok });
       return { ok, texto };
     };

@@ -15,13 +15,18 @@
  *  - `chegada`: chegada ao aeródromo pelo portão `portao` (0–4 = −60°…+60°), rota de sempre (portão → IF → 8 NM).
  *  - `partida`: partida pela SID ilustrativa, portão de saída `saida` (0–4 = −90°…+90°).
  * `entraS` é a hora de entrada (s desde o início); `tipo` fixa o tipo da aeronave (ICAO).
+ * `pedido`: o piloto solicita um nível `aposS` segundos depois de entrar (registro no log; FO-06 passo 3).
+ *
+ * Abaixo do FL140, dentro da TMA, os itens `reta` não seguem a regra semicircular: é tráfego vetorado com
+ * altitude atribuída pelo controle (decisão de projeto para criar cruzamentos e frontais no mesmo nível).
  */
+type Pedido = { pedido?: { aposS: number; nivelFt: number; motivo: string } };
 import type { Ponto } from './cenario';
 
-export type ItemRoteiro =
+export type ItemRoteiro = Pedido & (
   | { k: 'reta'; por: Ponto; rumoM: number; emS: number; nivelFt: number; nivelEmPFt?: number; nivelFinalFt?: number; depoisNm?: number; entraS?: number; tipo?: string }
   | { k: 'chegada'; aero: string; portao: number; entraS?: number; tipo?: string }
-  | { k: 'partida'; aero: string; saida: number; entraS?: number; tipo?: string };
+  | { k: 'partida'; aero: string; saida: number; entraS?: number; tipo?: string });
 
 export interface Roteiro {
   id: string;
@@ -37,6 +42,11 @@ export interface Roteiro {
   observar: string[];
   /** Duração sugerida (s). */
   duracaoS: number;
+  /**
+   * Pares de itens (índices em `itens`) que o roteiro faz entrar em conflito. Usado nos testes (o conflito
+   * acontece sem ação do aluno) e como gabarito do instrutor no FO-01.
+   */
+  conflitos?: [number, number][];
   itens: ItemRoteiro[];
 }
 
@@ -50,7 +60,7 @@ export const ROTEIROS: Roteiro[] = [
     id: 'FO-01-1', fo: 'FO-01', nome: 'Monitoramento: um conflito em rota', passo: 1, console: null,
     objetivo: 'Só monitorar (sem instruir). Anunciar o conflito com o comando CF antes do STCA.',
     observar: ['antecedência da marcação em relação ao primeiro alerta STCA', 'conflitos não marcados', 'marcações sem conflito'],
-    duracaoS: 900,
+    duracaoS: 900, conflitos: [[0, 1]],
     itens: [
       // o conflito: FL350 nos dois (rumos 090 e 000 magnéticos, ambos ímpares pela semicircular), cruzam em 6 min
       { k: 'reta', por: P_ACC_BS, rumoM: 90, emS: 360, nivelFt: 35000, tipo: 'A320' },
@@ -65,7 +75,7 @@ export const ROTEIROS: Roteiro[] = [
     id: 'FO-02-1', fo: 'FO-02', nome: 'Vetoração: chegadas convergentes ao IF', passo: 1, console: 'APP-SP',
     objetivo: 'Separar só com proas (sem nível nem velocidade): curva mínima suficiente e retorno à rota.',
     observar: ['menor separação', 'milhas extras voadas', 'instruções por aeronave', 'perdas STCA'],
-    duracaoS: 1200,
+    duracaoS: 1200, conflitos: [[0, 1]],
     itens: [
       // portões simétricos (−60° e +60°): mesma distância ao IF, mesma hora → chegam juntos no mesmo nível
       { k: 'chegada', aero: 'SBSP', portao: 0, entraS: 0, tipo: 'A320' },
@@ -78,7 +88,7 @@ export const ROTEIROS: Roteiro[] = [
     id: 'FO-03-1', fo: 'FO-03', nome: 'Separação vertical: subida e descida cruzando nível', passo: 1, console: 'ACC-CW',
     objetivo: 'Autorizar subida e descida pelos níveis ocupados (níveis intermediários, razão necessária).',
     observar: ['perdas de separação vertical', 'níveis intermediários usados', 'atraso na subida/descida', 'níveis fora da semicircular'],
-    duracaoS: 1200,
+    duracaoS: 1200, conflitos: [[0, 1], [2, 3]],
     itens: [
       // par 1: nivelado FL330 (rumo 090) × subida FL290→FL370 cruzando o FL330 no ponto (rumo 000)
       { k: 'reta', por: P_ACC_CW1, rumoM: 90, emS: 300, nivelFt: 33000, tipo: 'A320' },
@@ -129,5 +139,170 @@ export const ROTEIROS: Roteiro[] = [
     ],
   },
 ];
+
+// ---------- passos 2 e 3 da progressão ----------
+/** Par em cruzamento: dois itens `reta` pelo mesmo ponto, na mesma hora. */
+const par = (por: Ponto, rumos: [number, number], emS: number, n: [number, number] | number, tipos: [string, string], extra: { nivelEmPFt?: number; nivelFinalFt?: number } = {}): ItemRoteiro[] => {
+  const [n1, n2] = typeof n === 'number' ? [n, n] : n;
+  return [
+    { k: 'reta', por, rumoM: rumos[0], emS, nivelFt: n1, tipo: tipos[0] },
+    { k: 'reta', por, rumoM: rumos[1], emS, nivelFt: n2, tipo: tipos[1], ...extra },
+  ];
+};
+const P_BS2 = { x: -100, y: 170 }, P_BS3 = { x: 110, y: 90 };
+const P_CW3 = { x: -40, y: -150 }, P_CW4 = { x: 100, y: -160 };
+const P_TSP1 = { x: -80, y: -50 }, P_TSP2 = { x: -115, y: -5 }, P_TSP3 = { x: -100, y: -40 };   // dentro da TMA-SP
+/** Chegadas SBSP: portões em rodízio, uma a cada `cada` s, com a lista de tipos dada. */
+const fila = (aero: string, portoes: number[], cada: number, tipos: string[], ini = 0): ItemRoteiro[] =>
+  tipos.map((tipo, k) => ({ k: 'chegada', aero, portao: portoes[k % portoes.length], entraS: ini + k * cada, tipo }));
+
+ROTEIROS.push(
+  {
+    id: 'FO-01-2', fo: 'FO-01', nome: 'Monitoramento: dois conflitos em sequência', passo: 2, console: null,
+    objetivo: 'Só monitorar. Anunciar cada conflito com CF antes do STCA; ignorar o tráfego já separado.',
+    observar: ['antecedência da marcação em relação ao primeiro alerta STCA', 'conflitos não marcados', 'marcações sem conflito'],
+    duracaoS: 1000, conflitos: [[0, 1], [2, 3]],
+    itens: [
+      ...par(P_ACC_BS, [90, 0], 360, 35000, ['A320', 'B738']),
+      ...par(P_BS2, [270, 200], 480, 36000, ['E195', 'A321']),          // rumos ≥ 180°: nível par
+      { k: 'reta', por: P_ACC_BS, rumoM: 45, emS: 360, nivelFt: 37000, tipo: 'B763' },
+      { k: 'reta', por: P_BS2, rumoM: 300, emS: 480, nivelFt: 38000, tipo: 'A332' },
+      { k: 'reta', por: { x: 0, y: 140 }, rumoM: 90, emS: 360, nivelFt: 35000, tipo: 'A320' },
+      { k: 'reta', por: { x: 60, y: 150 }, rumoM: 135, emS: 300, nivelFt: 33000, tipo: 'B738' },
+    ],
+  },
+  {
+    id: 'FO-01-3', fo: 'FO-01', nome: 'Monitoramento: três conflitos quase simultâneos', passo: 3, console: null,
+    objetivo: 'Só monitorar. Três conflitos em 1 min, entre 12 aeronaves: anunciar todos, na ordem de urgência.',
+    observar: ['antecedência da marcação em relação ao primeiro alerta STCA', 'conflitos não marcados', 'ordem das marcações', 'marcações sem conflito'],
+    duracaoS: 1000, conflitos: [[0, 1], [2, 3], [4, 5]],
+    itens: [
+      ...par(P_ACC_BS, [90, 0], 360, 35000, ['A320', 'B738']),
+      ...par(P_BS2, [270, 200], 390, 36000, ['E195', 'A321']),
+      ...par(P_BS3, [45, 135], 420, 37000, ['B763', 'A320']),
+      { k: 'reta', por: P_ACC_BS, rumoM: 45, emS: 360, nivelFt: 37000, tipo: 'B77W' },
+      { k: 'reta', por: P_BS2, rumoM: 300, emS: 390, nivelFt: 38000, tipo: 'A332' },
+      { k: 'reta', por: { x: 0, y: 140 }, rumoM: 90, emS: 360, nivelFt: 35000, tipo: 'A320' },
+      { k: 'reta', por: { x: 60, y: 150 }, rumoM: 135, emS: 300, nivelFt: 33000, tipo: 'B738' },
+      { k: 'reta', por: { x: 150, y: 60 }, rumoM: 270, emS: 420, nivelFt: 34000, tipo: 'E195' },
+      { k: 'reta', por: { x: -50, y: 220 }, rumoM: 160, emS: 300, nivelFt: 39000, tipo: 'A321' },
+    ],
+  },
+  {
+    id: 'FO-02-2', fo: 'FO-02', nome: 'Vetoração: cruzamentos a 90° na TMA', passo: 2, console: 'APP-SP',
+    objetivo: 'Separar só com proas dois cruzamentos a 90° no mesmo nível, sem atrapalhar as chegadas.',
+    observar: ['menor separação', 'milhas extras voadas', 'instruções por aeronave', 'perdas STCA'],
+    duracaoS: 1200, conflitos: [[0, 1], [2, 3]],
+    itens: [
+      ...par(P_TSP1, [90, 0], 240, 9000, ['A320', 'E195']),
+      ...par(P_TSP2, [180, 270], 360, 8000, ['B738', 'AT76']),
+      ...fila('SBSP', [2], 200, ['A321', 'A320']),
+    ],
+  },
+  {
+    id: 'FO-02-3', fo: 'FO-02', nome: 'Vetoração: frontais e convergentes', passo: 3, console: 'APP-SP',
+    objetivo: 'Separar só com proas dois frontais, um convergente a 45° e as chegadas que convergem ao IF.',
+    observar: ['menor separação', 'milhas extras voadas', 'instruções por aeronave', 'perdas STCA'],
+    duracaoS: 1500, conflitos: [[0, 1], [2, 3], [4, 5], [6, 7]],
+    itens: [
+      ...par(P_TSP1, [60, 240], 240, 9000, ['A320', 'B738']),          // frontal
+      ...par(P_TSP2, [135, 315], 330, 10000, ['E195', 'A321']),        // frontal
+      ...par(P_TSP3, [0, 45], 420, 7000, ['AT76', 'A320']),            // convergente a 45°
+      { k: 'chegada', aero: 'SBSP', portao: 0, entraS: 300, tipo: 'B738' },
+      { k: 'chegada', aero: 'SBSP', portao: 4, entraS: 300, tipo: 'A320' },
+    ],
+  },
+  {
+    id: 'FO-03-2', fo: 'FO-03', nome: 'Separação vertical: três cruzamentos em sequência', passo: 2, console: 'ACC-CW',
+    objetivo: 'Três subidas/descidas cruzando níveis ocupados, a cada 2 min: níveis intermediários e razão.',
+    observar: ['perdas de separação vertical', 'níveis intermediários usados', 'atraso na subida/descida', 'níveis fora da semicircular'],
+    duracaoS: 1300, conflitos: [[0, 1], [2, 3], [4, 5]],
+    itens: [
+      ...par(P_ACC_CW1, [90, 0], 240, [33000, 29000], ['A320', 'B738'], { nivelEmPFt: 33000, nivelFinalFt: 37000 }),
+      ...par(P_ACC_CW2, [270, 200], 360, [34000, 38000], ['A332', 'E195'], { nivelEmPFt: 34000, nivelFinalFt: 30000 }),
+      ...par(P_CW3, [45, 120], 480, [35000, 31000], ['A321', 'B763'], { nivelEmPFt: 35000, nivelFinalFt: 39000 }),
+      { k: 'reta', por: { x: 80, y: -60 }, rumoM: 0, emS: 300, nivelFt: 31000, tipo: 'E195' },
+    ],
+  },
+  {
+    id: 'FO-03-3', fo: 'FO-03', nome: 'Separação vertical: quatro cruzamentos e pilha', passo: 3, console: 'ACC-CW',
+    objetivo: 'Quatro cruzamentos verticais em 3 min, um deles sob uma pilha de níveis ocupados.',
+    observar: ['perdas de separação vertical', 'níveis intermediários usados', 'atraso na subida/descida', 'níveis fora da semicircular'],
+    duracaoS: 1300, conflitos: [[0, 1], [2, 3], [4, 5], [6, 7]],
+    itens: [
+      ...par(P_ACC_CW1, [90, 0], 240, [33000, 29000], ['A320', 'B738'], { nivelEmPFt: 33000, nivelFinalFt: 37000 }),
+      ...par(P_ACC_CW2, [270, 200], 300, [34000, 38000], ['A332', 'E195'], { nivelEmPFt: 34000, nivelFinalFt: 30000 }),
+      ...par(P_CW3, [45, 120], 360, [35000, 31000], ['A321', 'B763'], { nivelEmPFt: 35000, nivelFinalFt: 39000 }),
+      ...par(P_CW4, [300, 250], 420, [36000, 40000], ['B77W', 'A320'], { nivelEmPFt: 36000, nivelFinalFt: 32000 }),
+      // pilha sobre o cruzamento 1: 2.000 ft acima do nível cruzado
+      { k: 'reta', por: P_ACC_CW1, rumoM: 90, emS: 240, nivelFt: 35000, tipo: 'E195' },
+    ],
+  },
+  {
+    id: 'FO-04-2', fo: 'FO-04', nome: 'Sequenciamento: 9 chegadas, esteira H/M/L', passo: 2, console: 'APP-SP',
+    objetivo: 'Sequência de 9 chegadas com leve (C208) e pesados na mistura: espaçamento de esteira.',
+    observar: ['espaçamento na cabeceira (real × exigido)', 'milhas extras voadas', 'atraso', 'alertas de esteira'],
+    duracaoS: 2100,
+    itens: fila('SBSP', [2, 0, 4, 1, 3], 25, ['B763', 'A320', 'C208', 'B738', 'B77W', 'AT76', 'E195', 'A332', 'A320']),
+  },
+  {
+    id: 'FO-04-3', fo: 'FO-04', nome: 'Sequenciamento: 12 chegadas, esteira H/M/L', passo: 3, console: 'APP-SP',
+    objetivo: 'Sequência de 12 chegadas em pouco mais de 4 min, com 3 pesados e 2 leves.',
+    observar: ['espaçamento na cabeceira (real × exigido)', 'milhas extras voadas', 'atraso', 'alertas de esteira'],
+    duracaoS: 2700,
+    itens: fila('SBSP', [2, 0, 4, 1, 3], 22, ['B763', 'A320', 'C208', 'B738', 'B77W', 'AT76', 'E195', 'A332', 'A320', 'C208', 'B738', 'A321']),
+  },
+  {
+    id: 'FO-05-2', fo: 'FO-05', nome: 'Espera: duas pilhas (dois lados)', passo: 2, console: 'APP-SP',
+    objetivo: 'Excesso dos dois lados da final: duas esperas, níveis em cada pilha e liberação alternada.',
+    observar: ['tempo total em espera', 'ordem de saída da espera', 'perdas de separação', 'uso das duas pilhas'],
+    duracaoS: 3000,
+    // 12 chegadas em 4 min, alternando oeste (GSP1/GSP2) e leste (GSP4/GSP5)
+    itens: fila('SBSP', [0, 4, 1, 3], 20, Array.from({ length: 12 }, (_, k) => (k % 5 === 4 ? 'B763' : 'A320'))),
+  },
+  {
+    id: 'FO-05-3', fo: 'FO-05', nome: 'Espera: SBSP e SBGR ao mesmo tempo', passo: 3, console: 'APP-SP',
+    objetivo: 'Excesso em dois aeródromos vizinhos: pilhas que não se atrapalham e transferência entre esperas.',
+    observar: ['tempo total em espera', 'ordem de saída da espera', 'perdas de separação', 'transferência entre esperas'],
+    duracaoS: 3000,
+    itens: [
+      ...fila('SBSP', [0, 4, 1, 3], 30, Array.from({ length: 8 }, (_, k) => (k % 4 === 3 ? 'B763' : 'A320'))),
+      ...fila('SBGR', [0, 4, 2, 1], 30, Array.from({ length: 8 }, (_, k) => (k % 3 === 2 ? 'B77W' : 'B738')), 15),
+    ],
+  },
+  {
+    id: 'FO-06-2', fo: 'FO-06', nome: 'Coordenação: três setores adjacentes', passo: 2, console: 'ACC-CW',
+    objetivo: 'Aceitar e oferecer com APP-SP, APP-RJ e ACC-BS ao mesmo tempo, antes de cada limite.',
+    observar: ['ofertas antes do limite', 'limite cruzado sem handoff', 'antecedência das ofertas', 'transferências de comunicação'],
+    duracaoS: 1500,
+    itens: [
+      { k: 'partida', aero: 'SBSP', saida: 3, entraS: 0, tipo: 'A320' },
+      { k: 'partida', aero: 'SBSP', saida: 4, entraS: 150, tipo: 'B738' },
+      { k: 'partida', aero: 'SBRJ', saida: 2, entraS: 60, tipo: 'E195' },       // APP-RJ → ACC-CW (SRJ3)
+      { k: 'chegada', aero: 'SBSP', portao: 1, entraS: 0, tipo: 'E195' },
+      { k: 'chegada', aero: 'SBSP', portao: 0, entraS: 200, tipo: 'A321' },
+      { k: 'reta', por: { x: 20, y: 38 }, rumoM: 20, emS: 400, nivelFt: 35000, tipo: 'B77W' },
+      { k: 'reta', por: { x: -20, y: 38 }, rumoM: 200, emS: 500, nivelFt: 36000, tipo: 'A332' },
+      { k: 'reta', por: { x: 160, y: 38 }, rumoM: 330, emS: 450, nivelFt: 38000, tipo: 'B763' },
+    ],
+  },
+  {
+    id: 'FO-06-3', fo: 'FO-06', nome: 'Coordenação: pedidos de nível fora do acordo', passo: 3, console: 'ACC-CW',
+    objetivo: 'Como o passo 2, mais pedidos de nível dos pilotos que exigem coordenar com o setor seguinte.',
+    observar: ['ofertas antes do limite', 'limite cruzado sem handoff', 'pedidos atendidos e tempo de resposta', 'coordenações (XFL)'],
+    duracaoS: 1500,
+    itens: [
+      { k: 'partida', aero: 'SBSP', saida: 3, entraS: 0, tipo: 'A320', pedido: { aposS: 300, nivelFt: 39000, motivo: 'nível ótimo, acima do previsto na saída' } },
+      { k: 'partida', aero: 'SBSP', saida: 4, entraS: 150, tipo: 'B738' },
+      { k: 'partida', aero: 'SBRJ', saida: 2, entraS: 60, tipo: 'E195' },
+      { k: 'chegada', aero: 'SBSP', portao: 1, entraS: 0, tipo: 'E195' },
+      { k: 'chegada', aero: 'SBSP', portao: 0, entraS: 200, tipo: 'A321' },
+      { k: 'reta', por: { x: 20, y: 38 }, rumoM: 20, emS: 400, nivelFt: 35000, tipo: 'B77W', pedido: { aposS: 300, nivelFt: 39000, motivo: 'turbulência; perto do limite com o ACC-BS' } },
+      { k: 'reta', por: { x: -20, y: 38 }, rumoM: 200, emS: 500, nivelFt: 36000, tipo: 'A332', pedido: { aposS: 360, nivelFt: 32000, motivo: 'turbulência' } },
+      { k: 'reta', por: { x: 160, y: 38 }, rumoM: 330, emS: 450, nivelFt: 38000, tipo: 'B763' },
+    ],
+  },
+);
+ROTEIROS.sort((a, b) => a.fo.localeCompare(b.fo) || a.passo - b.passo);
 
 export const roteiro = (id: string) => ROTEIROS.find(r => r.id === id) ?? null;

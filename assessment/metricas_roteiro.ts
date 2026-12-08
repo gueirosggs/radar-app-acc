@@ -12,7 +12,9 @@
  *    (aproximação em NM), comparado com a esteira do Doc 4444 8.7.3.4 (`ESTEIRA_NM`) ou, sem valor na tabela,
  *    com o mínimo radar da TMA (3 NM, `STCA_TMA`);
  *  - antecedência da marcação (FO-01): hora do primeiro alerta STCA do par − hora da marcação `CF`
- *    (positiva = o aluno anunciou antes do sistema).
+ *    (positiva = o aluno anunciou antes do sistema);
+ *  - pedidos do piloto (FO-06 passo 3): atendido = primeira instrução de nível aceita para o nível pedido;
+ *    tempo de resposta = hora dessa instrução − hora do pedido.
  */
 import type { Simulacao } from '../core/cenario';
 import { ESTEIRA_NM, STCA_TMA } from '../core/alerts';
@@ -30,6 +32,7 @@ export interface MetricasRoteiro {
   pousos: number; intervalos: IntervaloPouso[]; intervalosAbaixoDoExigido: number;
   conflitos: ConflitoRoteiro[]; conflitosNaoMarcados: number; marcacoesSemAlerta: number;
   limiteSemHandoff: number;
+  pedidos: number; pedidosAtendidos: number; respostaMediaS: number | null;
 }
 
 const arred = (n: number, c = 1) => Math.round(n * 10 ** c) / 10 ** c;
@@ -78,7 +81,7 @@ export function metricasRoteiro(sim: Simulacao): MetricasRoteiro | null {
       exigidoNm: ESTEIRA_NM[`${a.esteira}${b.esteira}`] ?? STCA_TMA.minHorizNm });
   }
 
-  const ms = ac.menorSep;
+  const ms = ac.menorSep, at = ac.pedidos.filter(p => p.atendidoS !== null);
   return {
     roteiro: r.id, fo: r.fo, duracaoS: Math.round(sim.tS),
     aeronaves: ac.aeronaves.size, sairam,
@@ -91,6 +94,8 @@ export function metricasRoteiro(sim: Simulacao): MetricasRoteiro | null {
     conflitos, conflitosNaoMarcados: conflitos.filter(c => c.marcadoS === null).length,
     marcacoesSemAlerta: [...marc.keys()].filter(p => !conf.has(p)).length,
     limiteSemHandoff: ev.filter(e => e.dados?.evidencia === 'limite_sem_handoff').length,
+    pedidos: ac.pedidos.length, pedidosAtendidos: at.length,
+    respostaMediaS: at.length ? Math.round(at.reduce((s, p) => s + (p.atendidoS! - p.pedidoS), 0) / at.length) : null,
   };
 }
 
@@ -112,5 +117,6 @@ export function resumoMetricas(m: MetricasRoteiro): [string, string][] {
     l.push(['Antecedência da marcação × STCA', ant || '—'], ['Conflitos não marcados', String(m.conflitosNaoMarcados)], ['Marcações sem alerta', String(m.marcacoesSemAlerta)]);
   }
   l.push(['Limite cruzado sem handoff', String(m.limiteSemHandoff)]);
+  if (m.pedidos) l.push(['Pedidos do piloto atendidos (resposta média)', `${m.pedidosAtendidos} de ${m.pedidos}${m.respostaMediaS !== null ? ` (${m.respostaMediaS} s)` : ''}`]);
   return l;
 }
