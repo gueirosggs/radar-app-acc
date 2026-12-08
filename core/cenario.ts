@@ -239,6 +239,8 @@ export interface ConfigCenario {
   roteiro: Roteiro | null;
   /** Espaço aéreo (`ESPACOS`): 'padrao' ou 'tma-sp-2000'. Vale para a página toda (a tela desenha o mesmo). */
   espaco: string;
+  /** Consoles com controlador humano em todas as telas abertas (várias telas, core/espelho.ts). null = só `operador`. */
+  consolesHumanos: string[] | null;
 }
 /**
  * Tempos do handoff automático dos setores vizinhos. VALORES DE PROJETO, a validar com as cartas de acordo
@@ -251,7 +253,7 @@ export interface ConfigHandoff {
   twrNm: number;             // chegada: APP transfere à TWR a N NM da cabeceira (ilustrativo)
 }
 export const CONFIG_HANDOFF_PADRAO: ConfigHandoff = { antecedenciaS: 120, aceiteAutoS: 8, tocAutoS: 5, twrNm: 6 };
-export const CONFIG_CENARIO_PADRAO: ConfigCenario = { n: 60, seed: 7, periodoVarreduraS: 4.5, fase: DELEGACAO.fase_vigente, vento: SEM_VENTO, operador: null, handoff: CONFIG_HANDOFF_PADRAO, curva: 'desempenho', demanda: null, declinacaoW: DECLINACAO_W_PADRAO, roteiro: null, espaco: 'padrao' };
+export const CONFIG_CENARIO_PADRAO: ConfigCenario = { n: 60, seed: 7, periodoVarreduraS: 4.5, fase: DELEGACAO.fase_vigente, vento: SEM_VENTO, operador: null, handoff: CONFIG_HANDOFF_PADRAO, curva: 'desempenho', demanda: null, declinacaoW: DECLINACAO_W_PADRAO, roteiro: null, espaco: 'padrao', consolesHumanos: null };
 
 /**
  * Acompanhamento de um cenário pronto (só com `roteiro`): dados brutos para `assessment/metricas_roteiro.ts`.
@@ -780,7 +782,11 @@ export class Simulacao {
 
   // --- handoff e transferência de comunicações ---
   /** O setor age sozinho? (todos menos o console do operador). */
-  private automatico(orgao: string) { return orgao !== this.cfg.operador; }
+  /**
+   * Setor automático = sem humano. Com várias telas de setor (core/espelho.ts), os consoles humanos são a lista
+   * `consolesHumanos` (igual em todas as abas); sem ela, só o console desta tela (`operador`).
+   */
+  private automatico(orgao: string) { return this.cfg.consolesHumanos ? !this.cfg.consolesHumanos.includes(orgao) : orgao !== this.cfg.operador; }
 
   /**
    * Posição prevista daqui a `t` s: pela rota (fixo a fixo, altitude interpolada até o nível do fixo) ou,

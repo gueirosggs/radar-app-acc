@@ -8,6 +8,10 @@
  *
  * `#pseudopiloto` (ex.: aberta pelo botão do painel): a página vira a estação do pseudopiloto, sem
  * simulação própria — recebe o estado da tela do controlador e manda comandos (core/pseudopiloto.ts).
+ *
+ * `#setor?c=<console>` (aberta pela seção "Telas de setor"): tela de um setor (ACC ou APP) em outra
+ * janela. Não tem simulação própria: é réplica da tela do instrutor (core/espelho.ts) e mostra só os
+ * controles do controlador; tempo, tráfego, espaço e roteiro ficam com o instrutor.
  */
 import { Simulacao, type ConfigCenario } from './core/cenario';
 import { Tela2D } from './view2d/tela';
@@ -19,6 +23,9 @@ import { montarSecaoDemanda } from './ui/demanda_ui';
 import { montarSecaoFicha } from './ui/ficha_painel';
 import { montarSecaoRoteiro } from './ui/roteiro_ui';
 import { montarMenuContexto } from './ui/menu_contexto';
+import { MestreEspelho, ReplicaEspelho, canalNavegador } from './core/espelho';
+import { montarSecaoTelas } from './ui/telas_setor';
+import { ESPACO_ATIVO } from './core/cenario';
 
 function iniciarPseudopiloto() {
   document.title = 'Pseudopiloto — Radar APP e ACC';
@@ -37,15 +44,18 @@ async function iniciarControlador() {
   }
 
   const q = new URLSearchParams(location.search);
-  let sim = new Simulacao({ n: Number(q.get('n')) || 60, seed: Number(q.get('seed')) || 7, espaco: q.get('espaco') ?? 'padrao' });
+  // a simulação passa por um espelho: as telas de setor (outras janelas) recebem o diário dela
+  const canal = canalNavegador(), espelho = canal ? new MestreEspelho(canal) : null;
+  const criar = (c: Partial<ConfigCenario>) => espelho ? espelho.iniciar(c) : new Simulacao(c);
+  let sim = criar({ n: Number(q.get('n')) || 60, seed: Number(q.get('seed')) || 7, espaco: q.get('espaco') ?? 'padrao' });
   const tela = new Tela2D(document.querySelector<HTMLCanvasElement>('#radar')!, sim,
     { tema: TEMAS.iluminada, console: null, estendida: false, projecaoMin: 1, aneisNm: 10, centroAneis: 'SBSP' });
 
   /** Recria o cenário mantendo as escolhas do instrutor (varredura, fase, console, curva, demanda, cenário pronto). */
   function novo(m: Partial<ConfigCenario>) {
     const c = sim.cfg;
-    sim = new Simulacao({ n: c.n, seed: c.seed, periodoVarreduraS: c.periodoVarreduraS, fase: c.fase, operador: c.operador, curva: c.curva, demanda: c.demanda, roteiro: c.roteiro, espaco: c.espaco, ...m });
-    tela.sim = sim; tela.invalidarFundo(); tela.selecionar(null); painel.atualizar(true);
+    sim = criar({ n: c.n, seed: c.seed, periodoVarreduraS: c.periodoVarreduraS, fase: c.fase, operador: c.operador, curva: c.curva, demanda: c.demanda, roteiro: c.roteiro, espaco: c.espaco, ...m });
+    tela.sim = sim; tela.invalidarFundo(); tela.selecionar(null); painel.atualizar(true); telas.atualizar();
   }
   const ctl: Controle = {
     velocidade: 1, pausado: false,
@@ -70,6 +80,7 @@ async function iniciarControlador() {
     if (r && cs) { cs.value = r.console ?? ''; cs.dispatchEvent(new Event('change')); }
   }, () => sim);
   montarSecaoFicha(document.querySelector('#painel')!, () => sim);
+  const telas = montarSecaoTelas(document.querySelector('#painel')!, espelho);
   const nSel = document.querySelector<HTMLSelectElement>('#nAnv'); if (nSel && q.get('n')) nSel.value = q.get('n')!;
 
   // métricas: fps (1 s móvel), tempo de motor e de desenho por quadro
@@ -89,7 +100,7 @@ async function iniciarControlador() {
     const t2 = performance.now();
     M.motorMs.push(t1 - t0); M.desenhoMs.push(t2 - t1);
     if (M.motorMs.length > 600) { M.motorMs.shift(); M.desenhoMs.shift(); }
-    if (t - ultPiloto > 1000) { ultPiloto = t; mestre.publicarEstado(); }
+    if (t - ultPiloto > 1000) { ultPiloto = t; mestre.publicarEstado(); espelho?.verificar(); }
     if (t - ultPainel > 500) {
       ultPainel = t; painel.atualizar();
       const h = Math.floor(sim.tS / 3600), m = Math.floor(sim.tS / 60) % 60, s = sim.tS % 60;
@@ -100,5 +111,50 @@ async function iniciarControlador() {
   requestAnimationFrame(quadro);
 }
 
+/** Tela de setor (réplica): espera o diário da tela do instrutor e monta só o que é do controlador. */
+async function iniciarSetor() {
+  const painelEl = document.querySelector<HTMLElement>('#painel')!;
+  try { await carregarOpenAP(); }
+  catch (e) { painelEl.textContent = `Falha ao carregar os dados de desempenho (openap/wrap.json): ${(e as Error).message}`; throw e; }
+  const canal = canalNavegador();
+  const c = new URLSearchParams(location.hash.split('?')[1] ?? '').get('c');
+  document.title = `${c ?? 'Setor'} — Radar APP e ACC`;
+  if (!canal) { painelEl.textContent = 'Este navegador não oferece BroadcastChannel: a tela de setor não funciona aqui.'; return; }
+  painelEl.textContent = 'Aguardando a tela do instrutor (abra-a neste mesmo navegador)…';
+  const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const rep = new ReplicaEspelho(canal, id, c);
+  const sim0 = await new Promise<Simulacao>(ok => { rep.aoIniciar = ok; });
+  let sim = sim0;
+  painelEl.textContent = '';
+  const tela = new Tela2D(document.querySelector<HTMLCanvasElement>('#radar')!, sim,
+    { tema: TEMAS.iluminada, console: c, estendida: false, projecaoMin: 1, aneisNm: 10, centroAneis: 'SBSP' });
+  const ctl: Controle = { velocidade: 1, pausado: false, reiniciar: () => {}, trocarEspaco: () => {} };
+  const painel = montarPainel(painelEl, () => sim, tela, ctl);
+  painelEl.classList.add('replica');
+  const aviso = document.createElement('p'); aviso.className = 'fonte'; aviso.id = 'replicaAviso';
+  aviso.textContent = 'Tela de setor: tempo, tráfego, espaço aéreo e cenário são controlados pela tela do instrutor.';
+  painelEl.prepend(aviso);
+  // espaço do instrutor: a lista de posições segue o espaço ativo (troca só local, sem recriar nada)
+  const sincEspaco = () => { const es = document.querySelector<HTMLSelectElement>('#espaco'); if (es && es.value !== ESPACO_ATIVO.id) { es.value = ESPACO_ATIVO.id; es.dispatchEvent(new Event('change')); } };
+  sincEspaco();
+  rep.aoIniciar = p => { sim = p; tela.sim = p; tela.invalidarFundo(); tela.selecionar(null); sincEspaco(); painel.atualizar(true); };
+  montarMenuContexto(tela, () => sim, () => { painel.atualizar(true); painel.redesenharSel(); });
+  Object.assign(window, { __radar: { tela, obterSim: () => sim, replica: rep } });
+  setInterval(() => rep.vivo(), 3000);
+  addEventListener('pagehide', () => rep.sair());
+  let ultPainel = 0;
+  function quadro(t: number) {
+    tela.desenhar();
+    if (t - ultPainel > 500) {
+      ultPainel = t; painel.atualizar();
+      const h = Math.floor(sim.tS / 3600), m = Math.floor(sim.tS / 60) % 60, s = sim.tS % 60;
+      painel.mostrarMetricas(`T+${[h, m, s].map(v => String(v).padStart(2, '0')).join(':')} · ${sim.trafegos.length} anv · tela de setor ${sim.cfg.operador ?? '(sem posição)'}`);
+    }
+    requestAnimationFrame(quadro);
+  }
+  requestAnimationFrame(quadro);
+}
+
 if (location.hash.startsWith('#pseudopiloto')) iniciarPseudopiloto();
+else if (location.hash.startsWith('#setor')) await iniciarSetor();
 else await iniciarControlador();

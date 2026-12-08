@@ -1,0 +1,5 @@
+08/12/2026 — várias telas de setor (espelho por diário)
+antes (bench_setorizado_depois.txt): bench:core n=150 p95 2.904 ms
+depois: bench:core n=150 mediana 2.013 ms, p95 2.799 ms (núcleo sem mudança no passo).
+sobrecarga do espelho (n=150, 600 passos, mesma execução): passo direto mediana 2.677 / p95 4.355 ms; passo pelo espelho mediana 2.936 / p95 4.450 ms (diferença dentro do ruído; primeira série inclui aquecimento).
+mensagem por passo no canal: ≤ 62 bytes (só "passo n"; a réplica recalcula, não recebe estado).

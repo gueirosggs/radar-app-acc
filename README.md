@@ -53,6 +53,8 @@ npm run bench:core -- 150     # tick do núcleo
 - Fichas eletrônicas de acompanhamento e avaliação para tablet (`ficha.html`): `docs/fichas_eletronicas.md`.
 - Cenários prontos FO-01 a FO-06, passos 1 a 3 da progressão (FO-06 com passo 4: pedidos de nível, desvio, direto e descida) (tráfego fixo que cria a situação de treino, métricas no painel e na ficha): `docs/cenarios_prontos.md`.
 - Espaço "Setorizado": APP-SP, ACC-CW e ACC-BS por setor, com frequências fictícias: `docs/setorizacao_frequencias.md`.
+- Várias telas: cada setor de ACC/APP em outra janela/monitor (réplica da tela do instrutor): `docs/varias_telas.md`.
+- Botão direito na aeronave abre o menu de alterações; duplo clique na etiqueta gira a posição dela (régua: Shift+arrastar): `docs/view2d.md`.
 - Variante de espaço aéreo "TMA-SP anos 2000" com setores S1–S5 e VFR (reconstrução ilustrativa, a validar com a carta da época): `docs/variante_tma_sp_2000.md`.
 - Partidas por SID ilustrativa (fixos `D`/`S`, níveis pela regra semicircular): `docs/plano_de_voo.md` §1.1.
 - Declinação magnética 22° W: proas instruídas e exibidas em graus magnéticos (`docs/plano_de_voo.md`).

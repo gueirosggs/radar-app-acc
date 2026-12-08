@@ -32,6 +32,10 @@ Atualizado em 08/12/2026. Fontes completas das normas: `data/normas.json`.
 | TMA-SP 2000: VFR | solo–1.500 ft fora das finais | idem | reconstrução ilustrativa | a validar |
 | TMA-SP 2000: prioridades | finais 60 > S3 50 > S1/S2 40 > VFR 35 | idem | projeto | projeto |
 | Criticidade na subtela de comandos | vermelho: handoff recebido, limite a ≤ 60 s sem oferta, STCA perda; âmbar: transferência de comunicação pendente, oferta feita, STCA previsto | `ui/painel.ts` `desenharHo` | projeto (mesmas cores dos alertas) | projeto |
+| Várias telas: canal | `radar-app-acc/espelho/v1` (BroadcastChannel; mesmo navegador) | `core/espelho.ts` `CANAL_ESPELHO` | projeto | projeto |
+| Várias telas: silêncio para tirar a tela da lista | 10 000 ms (sinal `vivo` a cada 3 000 ms) | `REPLICA_SILENCIO_MS`; `main.ts` `iniciarSetor` | projeto (3 sinais perdidos) | projeto |
+| Várias telas: chamadas registradas no diário | `passo1s`, `instruir`, `handoff`, `marcarConflito`, `pedidoFalado`, `setFase` + mudanças de `cfg` | `METODOS_DIARIO` | projeto (lockstep determinístico) | projeto |
+| Consoles humanos | console do instrutor + consoles das telas de setor abertas; os demais são automáticos | `cfg.consolesHumanos`, `automatico()` | projeto | projeto |
 
 ## 2. Rotas, fixos e plano de voo
 | Parâmetro | Valor | Código | Fonte | Situação |
