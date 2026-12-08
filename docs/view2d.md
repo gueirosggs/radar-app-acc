@@ -32,7 +32,7 @@ O motor avança em passos de **1 s** (o mesmo do teste A5). A tela recebe um **p
 | Anel laranja na selecionada | clique no alvo; Esc limpa |
 | Filtro por console | APP-SP, APP-RJ, ACC-CW, ACC-BS: dono = posição em destaque, demais esmaecidas |
 | Temas + razão de contraste | **Sala iluminada (padrão)**, STARS (inspirado), SAGITARIO cinza (inspirado), Personalizado; tabela no painel |
-| Caixas de estado no indicativo | alerta STCA (#C00000, texto branco, "CA", pisca 2 Hz), cautela/esteira (#FFE61F), handoff entrada (branca, pisca 2 Hz) e saída (#B89C47) — handoff entra no passo 3 |
+| Caixas de estado no indicativo | alerta STCA (#C00000, texto branco, "CA", pisca 2 Hz), cautela/esteira (#FFE61F), handoff entrada (branca, pisca 2 Hz) e saída (#B89C47) — handoff pelo console do operador (`docs/handoff.md`) |
 | Polígonos marcados como ilustrativos | contorno tracejado + aviso fixo na tela |
 | Transferências e alertas na linha do tempo | `LogEventos` (borda de subida); filtros por tipo |
 

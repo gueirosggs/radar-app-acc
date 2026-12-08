@@ -25,7 +25,7 @@ const tela = new Tela2D(document.querySelector<HTMLCanvasElement>('#radar')!, si
 
 const ctl: Controle = {
   velocidade: 1, pausado: false,
-  reiniciar: (n, seed) => { sim = new Simulacao({ n, seed, periodoVarreduraS: sim.cfg.periodoVarreduraS, fase: sim.cfg.fase }); tela.sim = sim; tela.selecionar(null); painel.atualizar(true); },
+  reiniciar: (n, seed) => { sim = new Simulacao({ n, seed, periodoVarreduraS: sim.cfg.periodoVarreduraS, fase: sim.cfg.fase, operador: sim.cfg.operador }); tela.sim = sim; tela.selecionar(null); painel.atualizar(true); },
 };
 const painel = montarPainel(document.querySelector('#painel')!, () => sim, tela, ctl);
 const nSel = document.querySelector<HTMLSelectElement>('#nAnv'); if (nSel && q.get('n')) nSel.value = q.get('n')!;

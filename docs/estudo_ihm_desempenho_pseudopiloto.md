@@ -248,7 +248,7 @@ core/desempenho.ts   interface ModeloDesempenho { cas/mach por fase, rocd(alt, p
 |---|---|---|
 | 1 | Tema "Sala iluminada" + caixas de estado (handoff, cautela, alerta) com piscar a 2 Hz — **feito 08/12/2026** | decisão 1 |
 | 2 | Atmosfera ISA, CAS/TAS/Mach e vento no motor; `ModeloDesempenho` com OpenAP — **feito 08/12/2026** (`docs/desempenho.md`) | — |
-| 3 | Máquina de estados de handoff + transferência de comunicações + eventos | — |
+| 3 | Máquina de estados de handoff + transferência de comunicações + eventos — **feito 08/12/2026** (`docs/handoff.md`) | — |
 | 4 | Comandos de plano de voo (CFL/XFL, direto, rota, espera, SSR) e strip eletrônica | 3 |
 | 5 | Estação de pseudopiloto (modo A), mesma página ou janela separada | 4 |
 | 6 | IA por texto com cotejamento (modo B) | 4, decisão 4 |

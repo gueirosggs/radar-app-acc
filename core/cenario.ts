@@ -27,6 +27,7 @@ import { PROJ_CRCEA_SE, paraNM } from './projection';
 import { type Aeronave, type CategoriaEsteira, novaAeronave, passo, instruirProa, instruirNivel } from './sim';
 import { STCA_ROTA, STCA_TMA, esteira, stca, type AlertaEsteira, type AlertaSTCA } from './alerts';
 import { LogEventos } from './events';
+import { EXTERNO, aplicar, estadoPara, novoRegistro, type AcaoHandoff, type EstadoSetor, type RegistroHandoff } from './handoff';
 import { componenteCauda, razaoCurva, SEM_VENTO, tasParaCasKt, tasKtParaMach, type Vento } from './atmosfera';
 import { desempenhoPadrao, nivelNoTeto, razaoVerticalFpm, tasProgramadaKt, type FaseVoo, type ModeloDesempenho, type PerfilTipo } from './desempenho';
 import { carregarVolumes, setorDono, type Delegacao, type Volume } from './airspace';
@@ -64,6 +65,10 @@ export interface Trafego {
   a: Aeronave; fluxo: Fluxo; rota: Fixo[]; i: number;
   destino?: string; pista?: string; thr?: Ponto;
   dono: string | null; volume: string | null;
+  /** Controle e comunicação (handoff/TOC). */
+  ho: RegistroHandoff;
+  /** Próximo órgão previsto e em quantos segundos (atualizado a cada varredura). */
+  proximo: { orgao: string; emS: number } | null;
   /** Perfil de desempenho do tipo (provedor configurado). */
   perf: PerfilTipo;
   /** Velocidade instruída pelo controle (kt CAS); sem ela, vale o programa do tipo. */
@@ -94,8 +99,22 @@ export interface ConfigCenario {
   fase: string;              // fase de delegação do corredor (delegacao.json)
   vento: Vento;              // vento uniforme do cenário (F1: um só vetor para toda a área e altitudes)
   modelo?: ModeloDesempenho; // provedor de desempenho; sem ele, o padrão definido em tempo de execução (OpenAP)
+  /** Console do operador (ex.: APP-SP). Esse setor faz o handoff à mão; os demais são automáticos. null = todos automáticos. */
+  operador: string | null;
+  handoff: ConfigHandoff;
 }
-export const CONFIG_CENARIO_PADRAO: ConfigCenario = { n: 60, seed: 7, periodoVarreduraS: 4.5, fase: DELEGACAO.fase_vigente, vento: SEM_VENTO };
+/**
+ * Tempos do handoff automático dos setores vizinhos. VALORES DE PROJETO, a validar com as cartas de acordo
+ * operacional (LoA) e a ICA 100-37 — conferir edição vigente. Não são critério de reprovação.
+ */
+export interface ConfigHandoff {
+  antecedenciaS: number;     // oferta quando faltam até N s para cruzar o limite (previsão pela rota)
+  aceiteAutoS: number;       // setor automático aceita N s depois da oferta
+  tocAutoS: number;          // setor automático transfere a comunicação N s depois do aceite
+  twrNm: number;             // chegada: APP transfere à TWR a N NM da cabeceira (ilustrativo)
+}
+export const CONFIG_HANDOFF_PADRAO: ConfigHandoff = { antecedenciaS: 120, aceiteAutoS: 8, tocAutoS: 5, twrNm: 6 };
+export const CONFIG_CENARIO_PADRAO: ConfigCenario = { n: 60, seed: 7, periodoVarreduraS: 4.5, fase: DELEGACAO.fase_vigente, vento: SEM_VENTO, operador: null, handoff: CONFIG_HANDOFF_PADRAO };
 
 // ---------- simulação ----------
 export class Simulacao {
@@ -136,7 +155,7 @@ export class Simulacao {
       { ...IF, altFt: t.elev + 4800, kt: 180 }, { ...F8, altFt: t.elev + 2500, kt: 160 }, { ...t, altFt: t.elev + 50 }] };
   }
 
-  private novaChegada(icao: string): Omit<Trafego, 'a' | 'perf'> {
+  private novaChegada(icao: string): Omit<Trafego, 'a' | 'perf' | 'ho' | 'proximo'> {
     const t = cabeceira(icao, PISTAS_EM_USO[icao]);
     // entrada a 45 NM, defasada até ±70° do prolongamento do eixo (entrada pela "lateral")
     const az = norm360(t.rumo + 180 + (this.rnd() * 140 - 70));
@@ -145,7 +164,7 @@ export class Simulacao {
     return { fluxo: 'chegada', rota, i: 0, destino: icao, pista, thr, dono: null, volume: null, manual: false };
   }
 
-  private novaPonte(deSP: boolean): Omit<Trafego, 'a' | 'perf'> {
+  private novaPonte(deSP: boolean): Omit<Trafego, 'a' | 'perf' | 'ho' | 'proximo'> {
     const [orig, dest] = deSP ? ['SBSP', 'SBRJ'] : ['SBRJ', 'SBSP'];
     const o = pontoAero(orig), d = pontoAero(dest), r = rumo(o.x, o.y, d.x, d.y);
     const sai = { x: o.x + 8 * Math.sin(rad(r)), y: o.y + 8 * Math.cos(rad(r)), altFt: 6000 };
@@ -158,7 +177,7 @@ export class Simulacao {
     return { fluxo: 'ponte', rota, i: 0, destino: dest, pista, thr, dono: null, volume: null, manual: false };
   }
 
-  private novoSobrevoo(): Omit<Trafego, 'a' | 'perf'> {
+  private novoSobrevoo(): Omit<Trafego, 'a' | 'perf' | 'ho' | 'proximo'> {
     const az = this.rnd() * 360, R = 230, desvio = this.rnd() * 120 - 60;
     const e = { x: R * Math.sin(rad(az)), y: R * Math.cos(rad(az)) };
     const az2 = norm360(az + 180 + desvio), s = { x: R * Math.sin(rad(az2)), y: R * Math.cos(rad(az2)) };
@@ -167,7 +186,7 @@ export class Simulacao {
     return { fluxo: 'sobrevoo', rota: [{ ...e, altFt: fl }, { ...s, altFt: fl }], i: 1, dono: null, volume: null, manual: false };
   }
 
-  private criar(base: Omit<Trafego, 'a' | 'perf'>): Trafego {
+  private criar(base: Omit<Trafego, 'a' | 'perf' | 'ho' | 'proximo'>): Trafego {
     const t = this.tipo(), perf = this.modelo.perfil(t.tipo);
     // nível acima do teto do tipo → maior nível do mesmo sentido que cabe (ex.: turboélice em sobrevoo)
     const rota = base.rota.map(f => ({ ...f, altFt: nivelNoTeto(f.altFt, perf.tetoFt) }));
@@ -177,7 +196,8 @@ export class Simulacao {
       id: this.indicativo(), x: p0.x, y: p0.y, altFt: p0.altFt, gsKt: gs, proa,
       tipo: t.tipo, esteira: t.est, destino: base.destino, pista: base.pista,
     });
-    return { ...base, rota, a, perf };
+    const dono = setorDono(VOLUMES, a.x, a.y, a.altFt, this.fase, CENTROS_APP)?.orgao ?? EXTERNO;
+    return { ...base, rota, a, perf, ho: novoRegistro(dono), proximo: null };
   }
 
   /** Duração estimada da rota (s): TAS programada no nível de cada fixo, média por perna. */
@@ -198,7 +218,7 @@ export class Simulacao {
   private popular() {
     const nCh = Math.round(this.cfg.n * 0.5), nPt = Math.round(this.cfg.n * 0.1), nSo = this.cfg.n - nCh - nPt;
     const aeros = Object.keys(PISTAS_EM_USO);
-    const lotes: { gerar: () => Omit<Trafego, 'a' | 'perf'>; fluxo: string }[] = [];
+    const lotes: { gerar: () => Omit<Trafego, 'a' | 'perf' | 'ho' | 'proximo'>; fluxo: string }[] = [];
     for (let k = 0; k < nCh; k++) { const ic = aeros[k % aeros.length]; lotes.push({ gerar: () => this.novaChegada(ic), fluxo: ic }); }
     for (let k = 0; k < nPt; k++) { const sp = k % 2 === 0; lotes.push({ gerar: () => this.novaPonte(sp), fluxo: sp ? 'SP-RJ' : 'RJ-SP' }); }
     for (let k = 0; k < nSo; k++) lotes.push({ gerar: () => this.novoSobrevoo(), fluxo: 'sobrevoo' });
@@ -213,10 +233,12 @@ export class Simulacao {
       this.trafegos.push(tr);
     }
     this.atualizarDonos(false);
+    // após a pré-rolagem: cada aeronave começa sob controle e na frequência do setor onde está
+    for (const tr of this.trafegos) tr.ho = novoRegistro(tr.dono ?? EXTERNO);
     this.varrer();
   }
 
-  private regerar(tr: Trafego): Omit<Trafego, 'a' | 'perf'> {
+  private regerar(tr: Trafego): Omit<Trafego, 'a' | 'perf' | 'ho' | 'proximo'> {
     if (tr.fluxo === 'chegada') return this.novaChegada(tr.destino!);
     if (tr.fluxo === 'ponte') return this.novaPonte(tr.destino === 'SBRJ');
     return this.novoSobrevoo();
@@ -273,6 +295,9 @@ export class Simulacao {
       if (registrar && novo !== tr.dono && tr.dono && novo)
         this.log.add(this.tS, 'transferencia', `${tr.a.id}: ${tr.dono} → ${novo} (${s!.volume}, ${Math.round(tr.a.altFt / 100).toString().padStart(3, '0')})`,
           { id: tr.a.id, de: tr.dono, para: novo });
+      if (registrar && novo !== tr.dono && (novo ?? EXTERNO) !== tr.ho.controle)
+        this.log.add(this.tS, 'handoff', `${tr.a.id}: entrou em ${novo ?? 'área externa'} sem handoff aceito (controle com ${tr.ho.controle})`,
+          { id: tr.a.id, evidencia: 'limite_sem_handoff', setor: novo ?? EXTERNO, controle: tr.ho.controle });
       tr.dono = novo; tr.volume = s?.volume ?? null;
     }
   }
@@ -298,6 +323,7 @@ export class Simulacao {
       h.push({ x: a.x, y: a.y, altFt: a.altFt, gsKt: a.gsKt, proa: a.proa, vsFpm: a.altAlvoFt === a.altFt ? 0 : Math.sign(a.altAlvoFt - a.altFt) * a.razaoVerticalFpm });
       if (h.length > 6) h.shift();   // 5 plotes de rastro + o atual
       this.plotes.set(a.id, h);
+      tr.proximo = this.preverProximo(tr);
     }
     this.proxVarredura = this.tS + this.cfg.periodoVarreduraS;
   }
@@ -311,8 +337,81 @@ export class Simulacao {
       if (this.terminou(tr)) { this.plotes.delete(tr.a.id); this.trafegos[k] = this.criar(this.regerar(tr)); }
     }
     this.atualizarDonos();
+    this.handoffAutomatico();
     this.alertas();
     if (this.tS >= this.proxVarredura) this.varrer();
+  }
+
+  // --- handoff e transferência de comunicações ---
+  /** O setor age sozinho? (todos menos o console do operador). */
+  private automatico(orgao: string) { return orgao !== this.cfg.operador; }
+
+  /**
+   * Posição prevista daqui a `t` s: pela rota (fixo a fixo, altitude interpolada até o nível do fixo) ou,
+   * sob vetoração, em linha reta na proa atual com a razão vertical atual. GS constante (aproximação).
+   */
+  private prever(tr: Trafego, t: number): { x: number; y: number; alt: number } {
+    const a = tr.a; let resto = a.gsKt / 3600 * t;
+    if (tr.manual || tr.i >= tr.rota.length) {
+      const dh = a.altAlvoFt - a.altFt, mh = a.razaoVerticalFpm / 60 * t;
+      return { x: a.x + resto * Math.sin(rad(a.proa)), y: a.y + resto * Math.cos(rad(a.proa)), alt: a.altFt + Math.sign(dh) * Math.min(Math.abs(dh), mh) };
+    }
+    let x = a.x, y = a.y, alt = a.altFt;
+    for (let k = tr.i; k < tr.rota.length; k++) {
+      const f = tr.rota[k], d = distancia(x, y, f.x, f.y);
+      if (d >= resto) { const q = d > 0 ? resto / d : 0; return { x: x + (f.x - x) * q, y: y + (f.y - y) * q, alt: alt + (f.altFt - alt) * q }; }
+      resto -= d; x = f.x; y = f.y; alt = f.altFt;
+    }
+    return { x, y, alt };
+  }
+
+  /** Próximo órgão: o setor geométrico atual, se ainda não tem o controle; senão o primeiro diferente na previsão. */
+  private preverProximo(tr: Trafego): { orgao: string; emS: number } | null {
+    const atual = tr.dono ?? EXTERNO;
+    if (atual !== tr.ho.controle) return { orgao: atual, emS: 0 };
+    // chegada na última perna: APP → TWR a twrNm da cabeceira
+    if (tr.thr && tr.destino && tr.i === tr.rota.length - 1 && !tr.manual) {
+      const d = distancia(tr.a.x, tr.a.y, tr.thr.x, tr.thr.y) - this.cfg.handoff.twrNm;
+      return { orgao: `TWR-${tr.destino}`, emS: Math.max(0, d / Math.max(tr.a.gsKt, 60) * 3600) };
+    }
+    const lim = this.cfg.handoff.antecedenciaS + 60;
+    for (let t = 15; t <= lim; t += 15) {
+      const p = this.prever(tr, t), o = setorDono(VOLUMES, p.x, p.y, p.alt, this.fase, CENTROS_APP)?.orgao ?? EXTERNO;
+      if (o !== atual) return { orgao: o, emS: t };
+    }
+    return null;
+  }
+
+  /** Executa uma ação de handoff e registra (com sucesso ou recusa) na linha do tempo. */
+  handoff(id: string, acao: AcaoHandoff, por: string, para?: string): boolean {
+    const tr = this.trafegos.find(t => t.a.id === id); if (!tr) return false;
+    const r = aplicar(tr.ho, acao, por, this.tS, para);
+    this.log.add(this.tS, 'handoff', `${id}: ${r.ok ? r.texto : `${acao} recusado — ${r.texto}`}`,
+      { id, acao, por, para: para ?? null, ok: r.ok, automatico: this.automatico(por) });
+    return r.ok;
+  }
+
+  /** Estado da aeronave vista pelo setor (para a caixa na tela e o painel). */
+  estadoHandoff(id: string, setor: string): EstadoSetor | null {
+    const tr = this.trafegos.find(t => t.a.id === id); if (!tr) return null;
+    return estadoPara(tr.ho, setor, tr.proximo?.orgao);
+  }
+
+  /** Setores automáticos oferecem, aceitam e transferem a comunicação; o console do operador só à mão. */
+  private handoffAutomatico() {
+    const H = this.cfg.handoff;
+    for (const tr of this.trafegos) {
+      const r = tr.ho, px = tr.proximo;
+      if (r.oferta) {
+        // setor automático retoma a oferta se a previsão mudou (aeronave vetorada para outro setor)
+        if (this.automatico(r.oferta.de) && px?.orgao !== r.oferta.para && this.tS - r.oferta.tS > 30) this.handoff(tr.a.id, 'retomar', r.oferta.de);
+        else if (this.automatico(r.oferta.para) && this.tS - r.oferta.tS >= H.aceiteAutoS) this.handoff(tr.a.id, 'aceitar', r.oferta.para);
+      } else if (r.aceito) {
+        if (this.automatico(r.aceito.de) && this.tS - r.aceito.tS >= H.tocAutoS) this.handoff(tr.a.id, 'transferirCom', r.aceito.de);
+      } else if (px && px.orgao !== r.controle && px.emS <= H.antecedenciaS && this.automatico(r.controle)) {
+        this.handoff(tr.a.id, 'oferecer', r.controle, px.orgao);
+      }
+    }
   }
 
   /** Velocidades da aeronave para o painel: TAS (sem vento), CAS e Mach. */

@@ -97,6 +97,15 @@ export class Tela2D {
       if (e.key === 'Escape') { this.selecionar(null); this.regua = null; }
       if (e.key === '+' || e.key === '=') { this.esc = Math.min(40, this.esc * 1.25); this.fundoSujo = true; }
       if (e.key === '-') { this.esc = Math.max(0.6, this.esc / 1.25); this.fundoSujo = true; }
+      // handoff da selecionada pelo console do operador: A aceita, H oferece ao próximo previsto, T transfere a comunicação
+      const op = this.sim.cfg.operador, tr = this.sim.trafegos.find(t => t.a.id === this.selecionada);
+      if (op && tr) {
+        const k = e.key.toLowerCase();
+        if (k === 'a') this.sim.handoff(tr.a.id, 'aceitar', op);
+        if (k === 'h' && tr.proximo) this.sim.handoff(tr.a.id, 'oferecer', op, tr.proximo.orgao);
+        if (k === 't') this.sim.handoff(tr.a.id, 'transferirCom', op);
+        if ('aht'.includes(k)) this.onSelecionar(tr.a.id);
+      }
     });
   }
 
@@ -208,6 +217,7 @@ export class Tela2D {
       const est: EstadoCaixa | null = emPerda.has(tr.a.id) ? 'alerta' : emPrevisto.has(tr.a.id) ? 'cautela' : this.estadoHandoff(tr);
       const cx = est ? t.caixas?.[est] : undefined;
       lin.forEach((s, i) => {
+        if (i === 0 && !cx && est === 'hoEntrada' && !piscaAceso(this.agoraMs())) return;   // tema sem caixas: indicativo pisca
         if (i === 0 && cx) {
           const aceso = !cx.pisca || piscaAceso(this.agoraMs());
           if (aceso) { c.fillStyle = cx.fundo; c.fillRect(ex - 2, ey - 1, c.measureText(s).width + 4, 14); c.fillStyle = cx.texto; }
@@ -228,10 +238,15 @@ export class Tela2D {
     c.textBaseline = 'alphabetic';
   }
 
-  destaque(tr: Trafego) { return !this.op.console || tr.dono === this.op.console; }
+  /** Em destaque: aeronaves sob controle do console (pelo handoff, não pela geometria). */
+  destaque(tr: Trafego) { return !this.op.console || tr.ho.controle === this.op.console; }
 
-  /** Estado de handoff para a caixa (máquina de estados no passo 3 do estudo; por ora nenhum). */
-  estadoHandoff(_tr: Trafego): EstadoCaixa | null { return null; }
+  /** Estado de handoff para a caixa, visto pelo console do operador (core/handoff.ts). */
+  estadoHandoff(tr: Trafego): EstadoCaixa | null {
+    const op = this.op.console; if (!op) return null;
+    const st = this.sim.estadoHandoff(tr.a.id, op);
+    return st === 'pendenteEntrada' ? 'hoEntrada' : st === 'pendenteSaida' || st === 'transferido' ? 'hoSaida' : null;
+  }
 
   /** Relógio do piscar (substituível em teste). */
   agoraMs: () => number = () => performance.now();

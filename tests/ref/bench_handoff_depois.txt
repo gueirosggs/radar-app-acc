@@ -1,0 +1,9 @@
+# Depois do passo 3: handoff + TOC (previsão do próximo setor a cada varredura). INDICATIVO.
+## n=150
+n=150 | fps por segundo: mín 60, mediana 61, máx 61 (15 amostras) | quadros 600
+desenho por quadro: mediana 1.10 ms, p95 1.60 ms | passo de 1 s do motor (15): mediana 3.30 ms, p95 4.90 ms | motor+desenho no pior quadro ≈ 6.50 ms | orçamento 60 fps: 16,7 ms
+sem erros na página
+## n=300
+n=300 | fps por segundo: mín 60, mediana 61, máx 61 (15 amostras) | quadros 600
+desenho por quadro: mediana 2.00 ms, p95 2.90 ms | passo de 1 s do motor (15): mediana 12.00 ms, p95 17.60 ms | motor+desenho no pior quadro ≈ 20.50 ms | orçamento 60 fps: 16,7 ms
+sem erros na página

@@ -6,12 +6,13 @@
 import { DELEGACAO, type Simulacao } from '../core/cenario';
 import { linhasEtiqueta } from '../core/etiqueta';
 import type { TipoEvento } from '../core/events';
+import type { AcaoHandoff } from '../core/handoff';
 import { TEMAS, relatorioContraste, temaPersonalizado } from '../view2d/temas';
 import type { Tela2D } from '../view2d/tela';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const hhmmss = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map(v => String(v).padStart(2, '0')).join(':');
-const ROT: Record<TipoEvento, string> = { transferencia: 'Transferência', stca: 'STCA', esteira: 'Esteira', instrucao: 'Instrução', sistema: 'Sistema' };
+const ROT: Record<TipoEvento, string> = { transferencia: 'Limite de setor', handoff: 'Handoff/TOC', stca: 'STCA', esteira: 'Esteira', instrucao: 'Instrução', sistema: 'Sistema' };
 
 export interface Controle { velocidade: number; pausado: boolean; reiniciar: (n: number, seed: number) => void }
 
@@ -48,7 +49,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   <section class="grp" id="sel"></section>
   <section class="grp"><h2>Alertas ativos</h2><ul class="lst" id="alertas"></ul></section>
   <section class="grp tl"><h2>Linha do tempo</h2>
-    <div class="filtros" id="filtros">${(['todos', 'transferencia', 'stca', 'esteira', 'instrucao', 'sistema'] as const).map(k =>
+    <div class="filtros" id="filtros">${(['todos', 'handoff', 'transferencia', 'stca', 'esteira', 'instrucao', 'sistema'] as const).map(k =>
       `<button type="button" data-f="${k}" class="${k === 'todos' ? 'on' : ''}">${k === 'todos' ? 'Todos' : ROT[k]}</button>`).join('')}</div>
     <ol class="lst" id="eventos"></ol></section>`;
 
@@ -66,7 +67,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   };
   for (const id of ['tema', 'cFundo', 'cRot', 'cEsm']) $(id).addEventListener('input', aplicarTema);
   aplicarTema();
-  sel('console').addEventListener('change', () => { tela.op.console = sel('console').value || null; });
+  sel('console').addEventListener('change', () => { tela.op.console = sel('console').value || null; obterSim().cfg.operador = tela.op.console; desenharSel(); });
   sel('fase').addEventListener('change', () => obterSim().setFase(sel('fase').value));
   sel('varr').addEventListener('change', () => { obterSim().cfg.periodoVarreduraS = Number(sel('varr').value); });
   sel('proj').addEventListener('change', () => { tela.op.projecaoMin = Number(sel('proj').value); });
@@ -87,6 +88,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
 
   // aeronave selecionada + instruções
   let selId: string | null = null;
+  let ultHo = '';   // chave do último bloco de handoff desenhado (evita redesenhar os botões sem mudança)
   tela.onSelecionar = id => { selId = id; desenharSel(); };
   function desenharSel() {
     const sim = obterSim(), tr = sim.trafegos.find(t => t.a.id === selId);
@@ -96,6 +98,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
       <p class="info" id="selInfo"></p>
       <p class="info" id="selPerf"></p>
       <p class="fonte">Desempenho: ${esc(tr.perf.fonte)}${tr.perf.estimado ? ' — <b>estimado</b>' : ''} · teto FL${Math.floor(tr.perf.tetoFt / 100)}</p>
+      <div class="ho" id="selHo"></div>
       <form id="instr" class="instr">
         <label>Proa <input id="iProa" type="number" min="0" max="360" step="5" inputmode="numeric"></label>
         <select id="iSent" aria-label="Sentido"><option value="">menor ângulo</option><option value="D">à direita</option><option value="E">à esquerda</option></select>
@@ -106,7 +109,15 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
       </form>`;
     $<HTMLInputElement>('iProa').value = String(Math.round(a.proa / 5) * 5 % 360);
     $<HTMLInputElement>('iNiv').value = String(Math.round(a.altAlvoFt / 100));
-    $<HTMLInputElement>('iVel').value = String(Math.round(a.gsAlvoKt / 10) * 10);
+    $<HTMLInputElement>('iVel').value = String(Math.round((tr.velInstruida ?? obterSim().velocidades(a.id)?.casKt ?? 250) / 10) * 10);
+    // handoff: delegação de eventos (os botões são redesenhados a cada atualização do painel)
+    $('selHo').addEventListener('click', e => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-h]'); if (!b) return;
+      const sim = obterSim(), op = sim.cfg.operador; if (!op) return;
+      const para = b.dataset.h === 'oferecer' ? $<HTMLSelectElement>('hoPara').value : undefined;
+      sim.handoff(a.id, b.dataset.h as AcaoHandoff, op, para);
+      ultHo = ''; atualizar(true);
+    });
     $('instr').addEventListener('submit', e => e.preventDefault());
     $('instr').querySelectorAll<HTMLButtonElement>('button').forEach(b => b.addEventListener('click', () => {
       const t = b.dataset.t as 'proa' | 'nivel' | 'velocidade' | 'rota';
@@ -119,6 +130,21 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   }
   desenharSel();
 
+  /** Bloco de handoff da selecionada: quem tem controle/comunicação, próximo setor e ações do console. */
+  function desenharHo(sim: Simulacao, tr: Simulacao['trafegos'][number]) {
+    const op = sim.cfg.operador, st = op ? sim.estadoHandoff(tr.a.id, op) : null, r = tr.ho, px = tr.proximo;
+    const opcoes = [...new Set([px?.orgao, 'APP-SP', 'APP-RJ', 'ACC-CW', 'ACC-BS', tr.destino ? `TWR-${tr.destino}` : undefined, 'EXT'].filter((o): o is string => !!o && o !== op))];
+    const chave = JSON.stringify([op, st, r, px?.orgao, px && Math.round(px.emS / 5)]);
+    if (chave === ultHo) return; ultHo = chave;
+    const ROT_EST: Record<string, string> = { naoConcernido: 'não concernido', notificado: 'notificado', pendenteEntrada: 'HANDOFF RECEBIDO', assumido: 'assumido', pendenteSaida: 'handoff oferecido', transferido: 'transferido — comunicação ainda aqui', comTransferida: 'comunicação transferida' };
+    const botoes = !op ? '<p class="fonte">Escolha a posição (acima) para operar o handoff. Sem posição, todos os setores são automáticos.</p>'
+      : st === 'pendenteEntrada' ? '<button type="button" data-h="aceitar">Aceitar (A)</button><button type="button" data-h="recusar" class="sec">Recusar</button>'
+      : st === 'assumido' ? `<select id="hoPara" aria-label="Órgão de destino">${opcoes.map(o => `<option>${esc(o)}</option>`).join('')}</select><button type="button" data-h="oferecer">Oferecer handoff (H)</button>`
+      : st === 'pendenteSaida' ? '<button type="button" data-h="retomar" class="sec">Retomar oferta</button>'
+      : st === 'transferido' ? '<button type="button" data-h="transferirCom">Transferir comunicação (T)</button>' : '';
+    $('selHo').innerHTML = `<p class="info">Controle ${esc(r.controle)} · comunicação ${esc(r.comunicacao)}${px ? ` · próximo ${esc(px.orgao)} em ${Math.round(px.emS)} s` : ''}${op ? ` · <b>${esc(ROT_EST[st!] ?? '')}</b>` : ''}</p><div class="btns">${botoes}</div>`;
+  }
+
   let ultimoN = -1;
   function atualizar(forcar = false) {
     const sim = obterSim();
@@ -129,6 +155,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
       const l = p ? linhasEtiqueta({ indicativo: tr.a.id, altFt: p.altFt, gsKt: p.gsKt, vsFpm: p.vsFpm, cfl: tr.a.cfl, tipo: tr.a.tipo, esteira: tr.a.esteira }, true) : [];
       $('selInfo').textContent = `${l.slice(1).join('  ')} · proa ${String(Math.round(tr.a.proa)).padStart(3, '0')} · setor ${tr.volume ?? '—'} (${tr.dono ?? 'sem dono'})${tr.manual ? ' · sob vetoração' : ''}`;
       const v = sim.velocidades(tr.a.id);
+      desenharHo(sim, tr);
       if (v) $('selPerf').textContent = `TAS ${Math.round(v.tasKt)} · CAS ${Math.round(v.casKt)} kt · M${v.mach.toFixed(2).replace('.', ',')} · ${Math.round(tr.a.razaoVerticalFpm)} ft/min · curva ${tr.a.razaoCurvaGrausS.toFixed(1).replace('.', ',')}°/s${tr.velInstruida ? ` · vel. instruída ${tr.velInstruida} kt` : ''}`;
     }
     const al = [
