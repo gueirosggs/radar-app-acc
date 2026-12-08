@@ -4,7 +4,8 @@
  *
  * Camadas: fundo (costa, volumes, pistas, anéis) em canvas fora da tela, redesenhado só quando a vista
  * muda; por quadro: rastros, alvos, linhas de projeção, etiquetas, anel de seleção, régua.
- * Interação: roda = zoom no cursor; arrastar = pan; clique = seleciona; Shift+arrastar ou botão direito = régua.
+ * Interação: roda = zoom no cursor; arrastar = pan; clique (alvo ou etiqueta) = seleciona; Shift+arrastar = régua;
+ * botão direito = menu de alterações (onMenu); duplo clique na etiqueta = gira a etiqueta (8 posições).
  */
 import { type Simulacao, type Trafego, VOLUMES, AERODROMOS, PISTAS_EM_USO, cabeceira, naFinal } from '../core/cenario';
 import { PROJ_CRCEA_SE, paraNM } from '../core/projection';
@@ -35,6 +36,15 @@ export class Tela2D {
   selecionada: string | null = null;
   private regua: { x0: number; y0: number; x1: number; y1: number } | null = null;
   onSelecionar: (id: string | null) => void = () => {};
+  /** Botão direito sobre um alvo ou etiqueta: abre o menu de alterações (ui/menu_contexto.ts). */
+  onMenu: (id: string, clientX: number, clientY: number) => void = () => {};
+  /**
+   * Posição da etiqueta em volta do alvo, por aeronave: 0 = norte, 1 = nordeste (padrão), … 7 = noroeste
+   * (passos de 45°). Duplo clique na etiqueta gira para a próxima, para tirar sobreposição.
+   */
+  readonly posEtiqueta = new Map<string, number>();
+  /** Retângulos das etiquetas do último quadro (px), para clique, duplo clique e menu. */
+  private caixasEtiqueta: { id: string; x: number; y: number; w: number; h: number }[] = [];
 
   constructor(cv: HTMLCanvasElement, public sim: Simulacao, public op: OpcoesTela) {
     this.cv = cv; this.ctx = cv.getContext('2d')!;
@@ -63,7 +73,17 @@ export class Tela2D {
     const cv = this.cv;
     let arr: { px: number; py: number; cx: number; cy: number; moveu: boolean; regua: boolean } | null = null;
     const pos = (e: PointerEvent | WheelEvent | MouseEvent) => { const r = cv.getBoundingClientRect(); return { px: e.clientX - r.left, py: e.clientY - r.top }; };
-    cv.addEventListener('contextmenu', e => e.preventDefault());
+    // botão direito: menu de alterações da aeronave sob o cursor (alvo ou etiqueta)
+    cv.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      const { px, py } = pos(e), id = this.etiquetaEm(px, py) ?? this.maisProxima(px, py);
+      if (id) { this.selecionar(id); this.onMenu(id, e.clientX, e.clientY); }
+    });
+    // duplo clique na etiqueta: gira a etiqueta em volta do alvo (8 posições)
+    cv.addEventListener('dblclick', e => {
+      const { px, py } = pos(e), id = this.etiquetaEm(px, py); if (!id) return;
+      this.girarEtiqueta(id);
+    });
     cv.addEventListener('wheel', e => {
       e.preventDefault();
       const { px, py } = pos(e), x = this.mx(px), y = this.my(py);
@@ -73,7 +93,8 @@ export class Tela2D {
     }, { passive: false });
     cv.addEventListener('pointerdown', e => {
       const { px, py } = pos(e); cv.setPointerCapture(e.pointerId);
-      const regua = e.shiftKey || e.button === 2;
+      if (e.button === 2) return;   // botão direito: menu (contextmenu); régua só com Shift + arrastar
+      const regua = e.shiftKey;
       arr = { px, py, cx: this.cx, cy: this.cy, moveu: false, regua };
       if (regua) this.regua = { x0: this.mx(px), y0: this.my(py), x1: this.mx(px), y1: this.my(py) };
     });
@@ -87,7 +108,7 @@ export class Tela2D {
     cv.addEventListener('pointerup', e => {
       if (!arr) return;
       const { px, py } = pos(e);
-      if (!arr.moveu && !arr.regua) { this.selecionar(this.maisProxima(px, py)); }
+      if (!arr.moveu && !arr.regua) { this.selecionar(this.etiquetaEm(px, py) ?? this.maisProxima(px, py)); }
       if (arr.regua && !arr.moveu) this.regua = null;   // clique simples com Shift apaga a régua
       arr = null;
     });
@@ -110,6 +131,18 @@ export class Tela2D {
   }
 
   selecionar(id: string | null) { this.selecionada = id; this.onSelecionar(id); }
+
+  /** Gira a etiqueta da aeronave para a próxima posição (sentido horário, 45°). */
+  girarEtiqueta(id: string) { this.posEtiqueta.set(id, ((this.posEtiqueta.get(id) ?? 1) + 1) % 8); }
+
+  /** Aeronave cuja etiqueta contém o ponto (px), a de cima primeiro. */
+  etiquetaEm(px: number, py: number): string | null {
+    for (let k = this.caixasEtiqueta.length - 1; k >= 0; k--) {
+      const b = this.caixasEtiqueta[k];
+      if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return b.id;
+    }
+    return null;
+  }
 
   private maisProxima(px: number, py: number): string | null {
     let melhor: string | null = null, dm = 14;
@@ -199,6 +232,7 @@ export class Tela2D {
     c.font = fonte; c.textBaseline = 'top';
     // esmaecidas primeiro, destaque por cima
     const ordem = [...this.sim.trafegos].sort((u, v) => Number(this.destaque(u)) - Number(this.destaque(v)));
+    this.caixasEtiqueta = [];
     for (const tr of ordem) {
       const h = this.sim.plotes.get(tr.a.id); if (!h?.length) continue;
       const p = h[h.length - 1], X = this.sx(p.x), Y = this.sy(p.y);
@@ -217,8 +251,15 @@ export class Tela2D {
       c.beginPath(); c.moveTo(X, Y); c.lineTo(X + L * Math.sin(rp), Y - L * Math.cos(rp)); c.stroke();
       // etiqueta com linha-guia
       const lin = linhasEtiqueta({ indicativo: tr.a.id, altFt: p.altFt, gsKt: p.gsKt, vsFpm: p.vsFpm, cfl: tr.a.cfl, tipo: tr.a.tipo, esteira: tr.a.esteira }, this.op.estendida);
-      const ex = X + 16, ey = Y - 16 - lin.length * 13;
-      c.beginPath(); c.moveTo(X + 4, Y - 4); c.lineTo(ex - 2, ey + lin.length * 13); c.lineWidth = 1; c.stroke();
+      // posição da etiqueta: direção k×45° a partir do norte, centro da caixa a ~30 px do alvo
+      const larg = Math.max(...lin.map(s => c.measureText(s).width)), alt = lin.length * 13;
+      const k = this.posEtiqueta.get(tr.a.id) ?? 1, ang = k * Math.PI / 4, dx = Math.sin(ang), dy = -Math.cos(ang);
+      const ccx = X + dx * (22 + larg / 2), ccy = Y + dy * (18 + alt / 2);
+      const ex = ccx - larg / 2, ey = ccy - alt / 2;
+      // linha-guia do alvo até a borda da caixa mais próxima
+      const gx = Math.min(Math.max(X, ex - 2), ex + larg + 2), gy = Math.min(Math.max(Y, ey), ey + alt);
+      c.beginPath(); c.moveTo(X + dx * 4, Y + dy * 4); c.lineTo(gx, gy); c.lineWidth = 1; c.stroke();
+      this.caixasEtiqueta.push({ id: tr.a.id, x: ex - 3, y: ey - 2, w: larg + 6, h: alt + 4 });
       if (emPerda.has(tr.a.id)) lin[0] = `CA ${lin[0]}`;
       // caixa de estado atrás do indicativo (tema com caixas): o estado vem da caixa; o texto, da cor da caixa
       const est: EstadoCaixa | null = emPerda.has(tr.a.id) ? 'alerta' : emPrevisto.has(tr.a.id) ? 'cautela' : this.estadoHandoff(tr);

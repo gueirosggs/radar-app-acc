@@ -18,6 +18,7 @@ import { MestrePiloto, montarEstacao, montarSecaoPiloto, transporteCanal } from 
 import { montarSecaoDemanda } from './ui/demanda_ui';
 import { montarSecaoFicha } from './ui/ficha_painel';
 import { montarSecaoRoteiro } from './ui/roteiro_ui';
+import { montarMenuContexto } from './ui/menu_contexto';
 
 function iniciarPseudopiloto() {
   document.title = 'Pseudopiloto — Radar APP e ACC';
@@ -56,6 +57,9 @@ async function iniciarControlador() {
   const mestre = new MestrePiloto(() => sim);
   montarSecaoPiloto(document.querySelector('#painel')!, mestre);
   montarSecaoDemanda(document.querySelector('#painel')!, d => novo({ demanda: d, roteiro: null }));
+  // gancho para testes automatizados no navegador (Playwright): tela e simulação em uso
+  Object.assign(window, { __radar: { tela, obterSim: () => sim } });
+  montarMenuContexto(tela, () => sim, () => { painel.atualizar(true); painel.redesenharSel(); });
   montarSecaoRoteiro(document.querySelector('#painel')!, r => {
     // cenários prontos foram desenhados no espaço padrão: volta a ele antes (mesmo caminho da escolha manual)
     const es = document.querySelector<HTMLSelectElement>('#espaco');

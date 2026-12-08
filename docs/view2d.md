@@ -28,7 +28,9 @@ O motor avança em passos de **1 s** (o mesmo do teste A5). A tela recebe um **p
 | Varredura configurável 4–5 s | painel; `cfg.periodoVarreduraS` |
 | Zoom e pan | roda do mouse (no cursor), arrastar; teclas + e − |
 | Anéis de distância | 5/10/20 NM, centro escolhido (SBSP, SBGR, SBKP, SBRJ, SBGL) |
-| Régua de distância e rumo | Shift + arrastar ou botão direito; rumo **verdadeiro** (°V) |
+| Régua de distância e rumo | Shift + arrastar; rumo **verdadeiro** (°V). (Até 08/12/2026 também botão direito, que passou a abrir o menu.) |
+| Menu de alterações | botão direito no alvo ou na etiqueta: proa, nível, velocidade, direto, espera, retomar, handoff, girar etiqueta (`ui/menu_contexto.ts`) |
+| Girar etiqueta | duplo clique na etiqueta: 8 posições em volta do alvo, passos de 45° (padrão nordeste) |
 | Anel laranja na selecionada | clique no alvo; Esc limpa |
 | Filtro por console | APP-SP, APP-RJ, ACC-CW, ACC-BS: dono = posição em destaque, demais esmaecidas |
 | Temas + razão de contraste | **Sala iluminada (padrão)**, STARS (inspirado), SAGITARIO cinza (inspirado), Personalizado; tabela no painel |

@@ -68,6 +68,10 @@ a.botao{display:inline-block;padding:5px 10px;border:1px solid var(--ln);border-
 /* criticidade na subtela de comandos: vermelho = ação agora; âmbar = pendente (mesmas cores dos alertas) */
 .grp.crit,.ho.crit{box-shadow:inset 4px 0 0 var(--er)}.grp.aviso,.ho.aviso{box-shadow:inset 4px 0 0 var(--wa)}
 .ho{padding-left:8px}button.crit{background:var(--er);color:#fff;border-color:var(--er);font-weight:600}button.aviso{background:var(--wa);color:#111;border-color:var(--wa)}
+.menuCtx{position:fixed;z-index:50;min-width:290px;max-width:360px;background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:8px;box-shadow:0 6px 24px #0008;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.menuCtx header{display:flex;gap:8px;align-items:center}.menuCtx header span{color:var(--mut);flex:1}.menuCtx header button{min-height:26px;padding:0 8px}
+.menuCtx form,.menuCtx .lin{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.menuCtx form label{width:64px;color:var(--mut)}
+.menuCtx input{width:80px}.menuCtx .res{margin:0;font-size:12px;color:var(--mut)}.menuCtx .res.ok{color:var(--ok)}.menuCtx .res.erro{color:var(--er)}
 .cmdAjuda abbr{text-decoration:underline dotted;cursor:help}.fonte.ok{color:var(--ok)}
 .lst{list-style:none;margin:0;padding:0;font-size:12.5px}
 .lst li{padding:4px 0;border-top:1px solid #1f2428}
