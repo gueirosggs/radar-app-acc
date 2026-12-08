@@ -10,7 +10,7 @@
  * pt-BR) e confirma em "Falado"; só então o pedido entra na linha do tempo do controlador. Com "Voz automática",
  * a estação fala sozinha cada pedido novo e confirma ao terminar a fala.
  */
-import type { Simulacao } from '../core/cenario';
+import { comFrequencia, type Simulacao } from '../core/cenario';
 import { CANAL, Distribuidor, EXCEDENTE, montarEstado, receberComando, receberFalado, type Estado, type ParaEstacao, type ParaMestre } from '../core/pseudopiloto';
 
 /** Síntese de voz do navegador (Web Speech API), voz pt-BR se houver. Null se o navegador não oferece. */
@@ -122,7 +122,7 @@ export function montarEstacao(raiz: HTMLElement, tr: Transporte, compacta = fals
     const lista = minhas();
     if (sel && !lista.some(i => i.id === sel)) sel = null;
     const semConexao = performance.now() - ultimoT > 3000;
-    $('ppInfo').innerHTML = `${esc(estado.operador ?? 'sem console escolhido')} · T+${hhmmss(estado.tS)} · ${lista.filter(i => i.posicao !== EXCEDENTE).length}/6${lista.some(i => i.posicao === EXCEDENTE) ? ' · <b>há excedentes</b>' : ''}${semConexao ? ' · <b class="erro">sem conexão</b>' : ''}`;
+    $('ppInfo').innerHTML = `${esc(estado.operador ? comFrequencia(estado.operador) : 'sem console escolhido')} · T+${hhmmss(estado.tS)} · ${lista.filter(i => i.posicao !== EXCEDENTE).length}/6${lista.some(i => i.posicao === EXCEDENTE) ? ' · <b>há excedentes</b>' : ''}${semConexao ? ' · <b class="erro">sem conexão</b>' : ''}`;
     $('ppLista').innerHTML = !estado.operador ? '<p class="vazio">Na tela do controlador, escolha a posição (console). O pseudopiloto pilota as aeronaves na frequência desse console.</p>'
       : !lista.length ? '<p class="vazio">Nenhuma aeronave na frequência para esta posição.</p>'
       : lista.map(i => `<div class="pp-anv${i.id === sel ? ' sel' : ''}${i.posicao === EXCEDENTE ? ' exc' : ''}" data-id="${esc(i.id)}">

@@ -1,0 +1,2 @@
+08/12/2026 — espaço Setorizado e frequências fictícias
+bench:core n=150 depois: mediana 2.219 ms, p95 2.904 ms (antes: p95 3.226 ms; dentro do ruído). Frequência só em texto de log/painel.

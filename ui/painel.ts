@@ -4,7 +4,7 @@
  * instruções e plano de voo), alertas ativos e linha do tempo de eventos.
  * Tudo que o operador faz vira evento (log) no motor — a linha do tempo é a evidência do exercício.
  */
-import { DELEGACAO, ESPACOS, ESPACO_ATIVO, type Simulacao, type Trafego } from '../core/cenario';
+import { DELEGACAO, ESPACOS, ESPACO_ATIVO, comFrequencia, frequencia, type Simulacao, type Trafego } from '../core/cenario';
 import { executar } from '../core/comandos';
 import { linhasEtiqueta } from '../core/etiqueta';
 import type { TipoEvento } from '../core/events';
@@ -113,7 +113,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   /** Posições do espaço aéreo em uso (a variante TMA-SP 2000 divide o APP-SP em S1–S5 e VFR). */
   const preencherConsoles = () => {
     const atual = obterSim().cfg.operador ?? '';
-    sel('console').innerHTML = `<option value="">Todas</option>${ESPACO_ATIVO.consoles.map(o => `<option>${esc(o)}</option>`).join('')}`;
+    sel('console').innerHTML = `<option value="">Todas</option>${ESPACO_ATIVO.consoles.map(o => `<option value="${esc(o)}">${esc(comFrequencia(o))}</option>`).join('')}`;
     sel('console').value = ESPACO_ATIVO.consoles.includes(atual) ? atual : '';
   };
   preencherConsoles();
@@ -204,13 +204,13 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
     const ROT_EST: Record<string, string> = { naoConcernido: 'não concernido', notificado: 'notificado', pendenteEntrada: 'HANDOFF RECEBIDO', assumido: 'assumido', pendenteSaida: 'handoff oferecido', transferido: 'transferido — comunicação ainda aqui', comTransferida: 'comunicação transferida' };
     const botoes = !op ? '<p class="fonte">Escolha a posição (acima) para operar o handoff. Sem posição, todos os setores são automáticos.</p>'
       : st === 'pendenteEntrada' ? '<button type="button" data-h="aceitar" class="crit" title="Assume o controle da aeronave oferecida pelo setor anterior">Aceitar (A)</button><button type="button" data-h="recusar" class="sec" title="Recusa a oferta: o setor anterior continua com o controle">Recusar</button>'
-      : st === 'assumido' ? `<select id="hoPara" aria-label="Órgão de destino" title="Setor que vai receber a aeronave">${opcoes.map(o => `<option>${esc(o)}</option>`).join('')}</select><button type="button" data-h="oferecer"${px && px.emS <= 60 ? ' class="aviso"' : ''} title="Oferece a aeronave ao setor escolhido, antes do limite">Oferecer handoff (H)</button>`
+      : st === 'assumido' ? `<select id="hoPara" aria-label="Órgão de destino" title="Setor que vai receber a aeronave">${opcoes.map(o => `<option value="${esc(o)}">${esc(comFrequencia(o))}</option>`).join('')}</select><button type="button" data-h="oferecer"${px && px.emS <= 60 ? ' class="aviso"' : ''} title="Oferece a aeronave ao setor escolhido, antes do limite">Oferecer handoff (H)</button>`
       : st === 'pendenteSaida' ? '<button type="button" data-h="retomar" class="sec" title="Cancela a oferta feita">Retomar oferta</button>'
-      : st === 'transferido' ? '<button type="button" data-h="transferirCom" class="aviso" title="O outro setor aceitou: mande a aeronave para a frequência dele">Transferir comunicação (T)</button>' : '';
+      : st === 'transferido' ? `<button type="button" data-h="transferirCom" class="aviso" title="O outro setor aceitou: mande a aeronave para a frequência dele">Transferir comunicação (T)${r.aceito && frequencia(r.aceito.para) ? ' → ' + esc(frequencia(r.aceito.para)!) : ''}</button>` : '';
     // criticidade: vermelho = ação sua agora (handoff recebido; limite a menos de 60 s sem oferta); âmbar = pendente
     const nivel = st === 'pendenteEntrada' || (st === 'assumido' && px && px.orgao !== op && px.emS <= 60) ? 'crit' : st === 'transferido' || st === 'pendenteSaida' ? 'aviso' : '';
     $('selHo').className = `ho ${nivel}`;
-    $('selHo').innerHTML = `${st === 'assumido' && px && px.orgao !== op && px.emS <= 60 ? `<p class="info"><b>Limite com ${esc(px.orgao)} em ${Math.round(px.emS)} s — ofereça o handoff</b></p>` : ''}<p class="info">Controle ${esc(r.controle)} · comunicação ${esc(r.comunicacao)}${px ? ` · próximo ${esc(px.orgao)} em ${Math.round(px.emS)} s` : ''}${op ? ` · <b>${esc(ROT_EST[st!] ?? '')}</b>` : ''}</p><div class="btns">${botoes}</div>`;
+    $('selHo').innerHTML = `${st === 'assumido' && px && px.orgao !== op && px.emS <= 60 ? `<p class="info"><b>Limite com ${esc(px.orgao)} em ${Math.round(px.emS)} s — ofereça o handoff</b></p>` : ''}<p class="info">Controle ${esc(r.controle)} · comunicação ${esc(comFrequencia(r.comunicacao))}${px ? ` · próximo ${esc(comFrequencia(px.orgao))} em ${Math.round(px.emS)} s` : ''}${op ? ` · <b>${esc(ROT_EST[st!] ?? '')}</b>` : ''}</p><div class="btns">${botoes}</div>`;
   }
 
   /**
@@ -236,7 +236,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
       <span>${esc(sim.proximoFixo(t) ?? (t.manual ? 'vetorada' : '—'))}</span>
       <span>${esc(t.proximo ? `${t.proximo.orgao} ${Math.round(t.proximo.emS / 5) * 5} s` : '—')}</span><em>${esc(EST[st])}</em></div>`).join('');
     const chave = op + html;   // redesenha só quando muda (tempo em passos de 5 s), para não perder clique
-    $('stripsOp').textContent = `${op} · ${linhas.length}`;
+    $('stripsOp').textContent = `${comFrequencia(op)} · ${linhas.length}`;
     if (chave !== ultStrips) { ultStrips = chave; $('strips').innerHTML = html || '<p class="vazio">Nenhuma aeronave.</p>'; }
   }
 

@@ -29,6 +29,8 @@ import corredor from '../data/airspace/corredor_ponte_aerea.geojson?raw';
 import accCw from '../data/airspace/acc_cw.geojson?raw';
 import accBs from '../data/airspace/acc_bs.geojson?raw';
 import tmaSp2000 from '../data/variantes/tma_sp_2000.geojson?raw';
+import setorizado from '../data/variantes/setorizado.geojson?raw';
+import frequenciasJson from '../data/frequencias_ilustrativas.json';
 import { distancia, norm360, rad, rumo, paraMagnetico, paraVerdadeiro, DECLINACAO_W_PADRAO } from './geo';
 import { PROJ_CRCEA_SE, paraNM } from './projection';
 import { type PerfilDemanda, simultaneas } from './demanda';
@@ -58,9 +60,23 @@ export interface EspacoAereo { id: string; nome: string; volumes: Volume[]; cons
 export const ESPACOS: EspacoAereo[] = [
   { id: 'padrao', nome: 'Padrão (ilustrativo, Fase 1)', volumes: vols(tmaSp, tmaRj, corredor, accCw, accBs),
     consoles: ['APP-SP', 'APP-RJ', 'ACC-CW', 'ACC-BS'], apelidos: {} },
+  { id: 'setorizado', nome: 'Setorizado (APP-SP, ACC-CW e ACC-BS por setor; ilustrativo)', volumes: vols(setorizado, tmaRj, corredor),
+    consoles: ['APP-SP 1', 'APP-SP 2', 'APP-SP 3', 'APP-SP 4', 'APP-RJ', 'ACC-CW 1', 'ACC-CW 2', 'ACC-CW 3', 'ACC-CW 4', 'ACC-BS 1', 'ACC-BS 2', 'ACC-BS 3', 'ACC-BS 4'],
+    // corredor SP-RJ: titular ACC-CW → setor 3 (leste baixo); delegado ao APP-SP → setor 2 (norte). Escolha de projeto.
+    apelidos: { 'ACC-CW': 'ACC-CW 3', 'APP-SP': 'APP-SP 2' } },
   { id: 'tma-sp-2000', nome: 'TMA-SP anos 2000 (reconstrução ilustrativa)', volumes: vols(tmaSp2000, tmaRj, corredor, accCw, accBs),
     consoles: ['APP-SP S1', 'APP-SP S2', 'APP-SP S3', 'APP-SP S4', 'APP-SP S5', 'APP-SP VFR', 'APP-RJ', 'ACC-CW', 'ACC-BS'], apelidos: { 'APP-SP': 'APP-SP S3' } },
 ];
+/**
+ * Frequência de cada órgão/setor: FICTÍCIA (data/frequencias_ilustrativas.json; não é a da AIP). Setor sem
+ * frequência própria usa a do órgão ("APP-SP 9" → "APP-SP").
+ */
+export const FREQUENCIAS = (frequenciasJson as { frequencias: Record<string, string> }).frequencias;
+export const frequencia = (orgao: string | null | undefined): string | null =>
+  orgao ? FREQUENCIAS[orgao] ?? FREQUENCIAS[orgao.split(' ')[0]] ?? null : null;
+/** "ACC-CW 2 (125,425)". */
+export const comFrequencia = (orgao: string) => { const f = frequencia(orgao); return f ? `${orgao} (${f})` : orgao; };
+
 /** Volumes do espaço em uso. O array é o mesmo objeto sempre (a tela o lê); `usarEspaco` troca o conteúdo. */
 export const VOLUMES: Volume[] = [...ESPACOS[0].volumes];
 export let ESPACO_ATIVO: EspacoAereo = ESPACOS[0];
@@ -806,7 +822,9 @@ export class Simulacao {
   handoff(id: string, acao: AcaoHandoff, por: string, para?: string): boolean {
     const tr = this.trafegos.find(t => t.a.id === id); if (!tr) return false;
     const r = aplicar(tr.ho, acao, por, this.tS, para);
-    this.log.add(this.tS, 'handoff', `${id}: ${r.ok ? r.texto : `${acao} recusado — ${r.texto}`}`,
+    // na transferência de comunicação, a frequência do novo setor (fictícia) — é o que o controlador fala
+    const freq = r.ok && acao === 'transferirCom' ? frequencia(tr.ho.comunicacao) : null;
+    this.log.add(this.tS, 'handoff', `${id}: ${r.ok ? r.texto : `${acao} recusado — ${r.texto}`}${freq ? ` (${freq})` : ''}`,
       { id, acao, por, para: para ?? null, ok: r.ok, automatico: this.automatico(por) });
     return r.ok;
   }
