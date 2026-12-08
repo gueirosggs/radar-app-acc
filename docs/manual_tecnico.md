@@ -72,6 +72,11 @@ Atualizado em 08/12/2026. Fontes completas das normas: `data/normas.json`.
 | Posições | 1 a 5 | `#nPP` | projeto | projeto |
 | Estado publicado | 1 Hz; "sem conexão" após 3 s | `main.ts`, `ui/estacao_piloto.ts` | projeto | projeto |
 | Canal | BroadcastChannel `radar-app-acc/pseudopiloto` | `CANAL` | mesma máquina; outra máquina exige WebSocket | projeto |
+| Frase do pedido de nível | "<órgão>, <indicativo>, solicita nível <FL>, <motivo>" | `pedidoNivel` (`core/fala.ts`) | modelo de projeto; MCA 100-16 (conferir edição vigente) | a validar |
+| Números falados | algarismo por algarismo, "meia" para o 6 | `digitos` | uso corrente na fonia brasileira; MCA 100-16 (conferir) | a validar |
+| Letras do indicativo | alfabeto fonético OACI | `indicativoFalado` | OACI Anexo 10, Vol. II | norma |
+| Nome de chamada | APP-SP "Controle São Paulo", APP-RJ "Controle Rio", ACC-CW "Centro Curitiba", ACC-BS "Centro Brasília" | `CHAMADA` | ilustrativo; conferir na AIP | a validar |
+| Voz | Web Speech API, `lang` pt-BR, velocidade 1,05 | `falar` (`ui/estacao_piloto.ts`) | projeto | projeto |
 
 ## 6. Demanda (VRA/SIROS)
 | Parâmetro | Valor | Código | Fonte | Situação |
@@ -117,7 +122,8 @@ métricas são evidência, não critério de reprovação.
 | Milhas extras | voada − planejada na entrada; só de quem saiu | `metricasRoteiro` | definição de projeto | projeto |
 | Espaçamento na cabeceira | intervalo entre pousos × GS do seguidor; exigido = `ESTEIRA_NM` ou 3 NM | `metricasRoteiro` | Doc 4444 8.7.3.4 (conferir edição vigente) | norma |
 | Antecedência da marcação | 1º alerta STCA do par − hora do `CF` | `metricasRoteiro` | definição de projeto | projeto |
-| Resposta a pedido do piloto | 1ª instrução de nível aceita para o nível pedido − hora do pedido | `metricasRoteiro` | definição de projeto | projeto |
+| Resposta a pedido do piloto | 1ª instrução de nível aceita para o nível pedido, depois da fala − hora da fala | `metricasRoteiro` | definição de projeto | projeto |
+| Atraso da fala | hora da fala − hora do pedido pronto (evidência do pseudopiloto) | `metricasRoteiro` | definição de projeto | projeto |
 | Atualização das métricas no painel | 2 s | `montarSecaoRoteiro` | projeto | projeto |
 
 ## 9. Desempenho do software (medição)

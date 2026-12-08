@@ -35,8 +35,27 @@ Código: `core/pseudopiloto.ts` (distribuição, estado, validação), `ui/estac
   servidor WebSocket (Fase 2), com a mesma mensagem.
 - **Artefato publicado:** a página roda numa moldura isolada; a aba nova pode não compartilhar o canal. Use a
   estação dentro da página (`Estação nesta página`).
-- Sem voz: o controlador fala na sala ou no rádio real. Modos B (texto com IA) e C (voz) ficam para os passos 6 e 8
+- Voz só para os pedidos do piloto (seção abaixo), pela síntese do navegador. O controlador fala na sala ou no rádio real. Modos B (texto com IA) e C (voz) ficam para os passos 6 e 8
   do estudo.
+
+## Pedidos do piloto (fala)
+
+Nos roteiros com `pedido` (hoje o FO-06-3, `docs/cenarios_prontos.md`), a aeronave "quer" algo numa hora marcada.
+O pedido aparece no cartão da aeronave, na estação da posição dona, como **FALAR**, com a frase escrita.
+
+| Botão | O que faz |
+|---|---|
+| Ouvir | lê a frase em voz alta (síntese de voz do navegador, pt-BR; ensaio, não confirma) |
+| Falado | confirma que o pseudopiloto falou na frequência: o pedido entra na linha do tempo do controlador (`PP-<posição>`) |
+| Voz automática | fala sozinha cada pedido novo das minhas aeronaves e confirma ao terminar a fala |
+
+- Frase (`core/fala.ts`): "<órgão>, <indicativo>, solicita nível <FL>, <motivo>". Na forma falada, os números saem
+  algarismo por algarismo ("três nove zero", "meia" para o 6) e as letras do indicativo pelo alfabeto fonético da
+  OACI (Anexo 10, Vol. II). Os indicativos são fictícios e não têm designador telefônico.
+- **Modelo de projeto, a conferir com o MCA 100-16** (Fraseologia; conferir edição vigente), como manda o estudo
+  (`docs/estudo_ihm_desempenho_pseudopiloto.md` §4.3). Nome de chamada dos órgãos (`CHAMADA`): ilustrativo, conferir na AIP.
+- Só a posição dona da aeronave (ou excedente) confirma a fala; outra posição recebe recusa.
+- Sem síntese de voz no navegador, "Ouvir" e "Voz automática" ficam desligados; o pseudopiloto lê a frase e usa "Falado".
 
 ## Razão de curva
 Opção do instrutor no painel (**Curva**), gravada no log como evento de sistema:

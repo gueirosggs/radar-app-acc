@@ -19,6 +19,7 @@
  */
 import type { Simulacao } from './cenario';
 import { executar } from './comandos';
+import { pedidoNivel, type Fala } from './fala';
 
 export const AERONAVES_POR_PILOTO = 6;
 export const CANAL = 'radar-app-acc/pseudopiloto';
@@ -30,11 +31,14 @@ export interface ItemPiloto {
   casKt: number; mach: number; gsKt: number;
   modo: 'rota' | 'vetorada' | 'espera'; proximoFixo: string | null; destino: string | null; origem: string | null; pista: string | null;
   instruida: string | null;
+  /** Pedido do piloto pronto para falar (roteiro FO-06-3): nível, frase escrita e forma falada. */
+  pedido: (Fala & { nivelFt: number; prontoS: number }) | null;
 }
 export interface Estado { tS: number; operador: string | null; posicoes: string[]; itens: ItemPiloto[] }
 
 export type ParaMestre =
   | { tipo: 'comando'; posicao: string; texto: string; selecionada: string | null; n: number }
+  | { tipo: 'falado'; posicao: string; id: string; nivelFt: number; n: number }
   | { tipo: 'ola' };
 export type ParaEstacao =
   | { tipo: 'estado'; estado: Estado }
@@ -66,7 +70,7 @@ export class Distribuidor {
 export function montarEstado(sim: Simulacao, dist: Distribuidor): Estado {
   const op = sim.cfg.operador;
   const naFreq = op ? sim.trafegos.filter(t => t.ho.comunicacao === op) : [];
-  const pos = dist.atualizar(naFreq.map(t => t.a.id));
+  const pos = dist.atualizar(naFreq.map(t => t.a.id)), aFalar = sim.pedidosAFalar();
   const itens = naFreq.map((t): ItemPiloto => {
     const v = sim.velocidades(t.a.id)!, a = t.a, vi = t.velInstruida;
     return {
@@ -76,6 +80,7 @@ export function montarEstado(sim: Simulacao, dist: Distribuidor): Estado {
       modo: t.espera ? 'espera' : t.manual ? 'vetorada' : 'rota', proximoFixo: sim.proximoFixo(t),
       destino: t.destino ?? null, origem: t.origem ?? null, pista: t.pista ?? null,
       instruida: vi ? (vi.mach !== undefined ? `M${vi.mach.toFixed(2)}` : `${Math.round(vi.casKt!)} kt`) : null,
+      pedido: (p => p ? { ...pedidoNivel(op, a.id, p.nivelFt, p.motivo), nivelFt: p.nivelFt, prontoS: p.pedidoS } : null)(aFalar.find(p => p.id === a.id)),
     };
   });
   return { tS: sim.tS, operador: op, posicoes: dist.posicoes, itens };
@@ -94,4 +99,17 @@ export function receberComando(sim: Simulacao, estado: Estado, m: Extract<ParaMe
   if (it.posicao !== m.posicao && it.posicao !== EXCEDENTE) return resp(false, [`${id} é da posição ${it.posicao}`]);
   const r = executar(sim, m.texto, id, `PP-${m.posicao}`);
   return resp(r.ok, r.textos);
+}
+
+/**
+ * A estação confirma que falou o pedido do piloto na frequência. Mesma regra de posse do comando: só a posição
+ * dona da aeronave (ou excedente). O texto registrado é a frase escrita de `core/fala.ts`.
+ */
+export function receberFalado(sim: Simulacao, estado: Estado, m: Extract<ParaMestre, { tipo: 'falado' }>): ParaEstacao {
+  const resp = (ok: boolean, textos: string[]): ParaEstacao => ({ tipo: 'resposta', posicao: m.posicao, n: m.n, ok, textos });
+  const it = estado.itens.find(i => i.id === m.id);
+  if (!it || !it.pedido || it.pedido.nivelFt !== m.nivelFt) return resp(false, [`${m.id}: não há pedido a falar nesta frequência`]);
+  if (it.posicao !== m.posicao && it.posicao !== EXCEDENTE) return resp(false, [`${m.id} é da posição ${it.posicao}`]);
+  const r = sim.pedidoFalado(m.id, m.nivelFt, `PP-${m.posicao}`, it.pedido.texto);
+  return resp(r.ok, [r.texto]);
 }

@@ -1,0 +1,7 @@
+n=150 aeronaves | tick do núcleo: mediana 1.890 ms, p95 2.378 ms, máx 4.431 ms | orçamento 60 fps: 16,7 ms
+n=150 | fps por segundo: mín 60, mediana 61, máx 61 (14 amostras) | quadros 600
+desenho por quadro: mediana 1.00 ms, p95 1.70 ms | passo de 1 s do motor (15): mediana 3.10 ms, p95 5.90 ms | motor+desenho no pior quadro ≈ 7.60 ms | orçamento 60 fps: 16,7 ms
+sem erros na página
+n=300 | fps por segundo: mín 60, mediana 61, máx 61 (30 amostras) | quadros 600
+desenho por quadro: mediana 2.10 ms, p95 3.40 ms | passo de 1 s do motor (30): mediana 9.80 ms, p95 13.70 ms | motor+desenho no pior quadro ≈ 17.10 ms | orçamento 60 fps: 16,7 ms
+sem erros na página

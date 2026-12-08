@@ -83,16 +83,26 @@ describe('cenários prontos FO-01 a FO-06', () => {
     expect(new Set(roteiro('FO-05-3')!.itens.map(i => i.k === 'chegada' ? i.aero : '')).size).toBe(2);
   });
 
-  it('FO-06 passo 3: pedidos do piloto entram no log; atender conta o tempo de resposta', () => {
+  it('FO-06 passo 3: pedido falado e atendido conta o tempo de resposta a partir da fala', () => {
     const s = rodar('FO-06-3', 900, x => {
-      const p = x.acomp!.pedidos.find(q => q.atendidoS === null && x.tS === q.pedidoS + 30);
+      for (const p of x.pedidosAFalar()) if (x.tS === p.pedidoS + 10) x.pedidoFalado(p.id, p.nivelFt, 'PP-P1', `solicita nível ${p.nivelFt / 100}`);
+      const p = x.acomp!.pedidos.find(q => q.faladoS !== null && q.atendidoS === null && x.tS === q.faladoS + 30);
       if (p) executar(x, `${p.id} N${p.nivelFt / 100}`, null, 'ACC-CW');
     });
     const m = metricasRoteiro(s)!;
     expect(m.pedidos).toBe(3);
+    expect(m.pedidosFalados).toBe(3);
+    expect(m.atrasoFalaMedioS).toBe(10);
     expect(m.pedidosAtendidos).toBeGreaterThanOrEqual(2);
     expect(m.respostaMediaS).toBe(30);
-    expect(s.log.lista('coordenacao').some(e => e.texto.includes('solicita FL390'))).toBe(true);
+  });
+
+  it('FO-06 passo 3: sem fala, o pedido fica pendente e não aparece ao controlador', () => {
+    const s = rodar('FO-06-3', 900);
+    const m = metricasRoteiro(s)!;
+    expect(m.pedidos).toBe(3);
+    expect(m.pedidosFalados).toBe(0);
+    expect(s.log.lista('coordenacao').some(e => e.dados?.evidencia === 'pedido_piloto')).toBe(false);
   });
 
   it('FO-04: 6 pousos, intervalos comparados com a esteira (pesado à frente exige mais)', () => {

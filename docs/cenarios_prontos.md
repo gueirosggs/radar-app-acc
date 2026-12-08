@@ -68,9 +68,13 @@ e, no FO-01, que só eles alertam.
 altitude atribuída pelo controle. A regra semicircular não se aplica a eles (decisão de projeto, para criar
 cruzamentos e frontais no mesmo nível). O teste de paridade só vale para itens no FL140 ou acima.
 
-**Pedidos do piloto (FO-06 passo 3):** na hora marcada, o log mostra "SIMxxx (piloto): solicita FL390 —
-motivo". O pedido conta como atendido na primeira instrução de nível aceita para o nível pedido. O tempo de
-resposta é a diferença entre as duas horas. A coordenação com o setor seguinte (XFL, handoff) continua no log.
+**Pedidos do piloto (FO-06 passo 3):** na hora marcada, o pedido fica **pronto** e aparece na estação do
+pseudopiloto dono da aeronave (cartão "FALAR", `docs/pseudopiloto.md` §Pedidos do piloto). O controlador só
+"ouve" quando o pseudopiloto fala e confirma: aí o log registra "SIMxxx (piloto, PP-P1): Centro Curitiba,
+SIMxxx, solicita nível 390, motivo". Antes disso há só uma nota de sistema, para o instrutor. O pedido conta como
+atendido na primeira instrução de nível aceita para o nível pedido **depois da fala**; o tempo de resposta conta
+da fala. O atraso entre o pedido pronto e a fala é evidência do pseudopiloto (dimensionamento), não do aluno.
+A aeronave precisa estar na frequência do console do aluno para o pedido aparecer na estação.
 
 Os níveis dos itens `reta` seguem a regra semicircular pelo rumo **magnético** (ICA 100-12; conferir
 edição vigente): o conflito do FO-01 é entre dois voos em nível correto, de propósito. O teste confere a
@@ -107,7 +111,7 @@ Os passos 1 a 3 de cada FO estão prontos (seção 2). Novos passos entram como 
 sem mudar o motor. Fora do alcance atual:
 - FO-01: os distratores são fixos; não há tráfego aleatório de fundo misturado ao roteiro.
 - FO-05: "transferência entre esperas" é decisão do aluno (instruir `E` em outro fixo); não há medida automática.
-- FO-06: o pedido do piloto é texto no log; a estação do pseudopiloto ainda não o "fala" na fonia.
+- FO-06: a frase do pedido é modelo de projeto (a conferir com o MCA 100-16); a voz é a síntese do navegador.
 
 ## 5. Fontes
 

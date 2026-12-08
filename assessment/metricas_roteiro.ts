@@ -13,8 +13,9 @@
  *    com o mínimo radar da TMA (3 NM, `STCA_TMA`);
  *  - antecedência da marcação (FO-01): hora do primeiro alerta STCA do par − hora da marcação `CF`
  *    (positiva = o aluno anunciou antes do sistema);
- *  - pedidos do piloto (FO-06 passo 3): atendido = primeira instrução de nível aceita para o nível pedido;
- *    tempo de resposta = hora dessa instrução − hora do pedido.
+ *  - pedidos do piloto (FO-06 passo 3): só contam depois que o pseudopiloto os fala na frequência. Atendido =
+ *    primeira instrução de nível aceita para o nível pedido depois da fala; tempo de resposta = hora dessa
+ *    instrução − hora da fala. O atraso da fala (fala − pedido pronto) é evidência do pseudopiloto, não do aluno.
  */
 import type { Simulacao } from '../core/cenario';
 import { ESTEIRA_NM, STCA_TMA } from '../core/alerts';
@@ -32,7 +33,7 @@ export interface MetricasRoteiro {
   pousos: number; intervalos: IntervaloPouso[]; intervalosAbaixoDoExigido: number;
   conflitos: ConflitoRoteiro[]; conflitosNaoMarcados: number; marcacoesSemAlerta: number;
   limiteSemHandoff: number;
-  pedidos: number; pedidosAtendidos: number; respostaMediaS: number | null;
+  pedidos: number; pedidosFalados: number; pedidosAtendidos: number; respostaMediaS: number | null; atrasoFalaMedioS: number | null;
 }
 
 const arred = (n: number, c = 1) => Math.round(n * 10 ** c) / 10 ** c;
@@ -81,7 +82,7 @@ export function metricasRoteiro(sim: Simulacao): MetricasRoteiro | null {
       exigidoNm: ESTEIRA_NM[`${a.esteira}${b.esteira}`] ?? STCA_TMA.minHorizNm });
   }
 
-  const ms = ac.menorSep, at = ac.pedidos.filter(p => p.atendidoS !== null);
+  const ms = ac.menorSep, at = ac.pedidos.filter(p => p.atendidoS !== null), fal = ac.pedidos.filter(p => p.faladoS !== null);
   return {
     roteiro: r.id, fo: r.fo, duracaoS: Math.round(sim.tS),
     aeronaves: ac.aeronaves.size, sairam,
@@ -94,8 +95,9 @@ export function metricasRoteiro(sim: Simulacao): MetricasRoteiro | null {
     conflitos, conflitosNaoMarcados: conflitos.filter(c => c.marcadoS === null).length,
     marcacoesSemAlerta: [...marc.keys()].filter(p => !conf.has(p)).length,
     limiteSemHandoff: ev.filter(e => e.dados?.evidencia === 'limite_sem_handoff').length,
-    pedidos: ac.pedidos.length, pedidosAtendidos: at.length,
-    respostaMediaS: at.length ? Math.round(at.reduce((s, p) => s + (p.atendidoS! - p.pedidoS), 0) / at.length) : null,
+    pedidos: ac.pedidos.length, pedidosFalados: fal.length, pedidosAtendidos: at.length,
+    respostaMediaS: at.length ? Math.round(at.reduce((s, p) => s + (p.atendidoS! - p.faladoS!), 0) / at.length) : null,
+    atrasoFalaMedioS: fal.length ? Math.round(fal.reduce((s, p) => s + (p.faladoS! - p.pedidoS), 0) / fal.length) : null,
   };
 }
 
@@ -117,6 +119,9 @@ export function resumoMetricas(m: MetricasRoteiro): [string, string][] {
     l.push(['Antecedência da marcação × STCA', ant || '—'], ['Conflitos não marcados', String(m.conflitosNaoMarcados)], ['Marcações sem alerta', String(m.marcacoesSemAlerta)]);
   }
   l.push(['Limite cruzado sem handoff', String(m.limiteSemHandoff)]);
-  if (m.pedidos) l.push(['Pedidos do piloto atendidos (resposta média)', `${m.pedidosAtendidos} de ${m.pedidos}${m.respostaMediaS !== null ? ` (${m.respostaMediaS} s)` : ''}`]);
+  if (m.pedidos) l.push(
+    ['Pedidos do piloto atendidos (resposta média após a fala)', `${m.pedidosAtendidos} de ${m.pedidosFalados} falados${m.respostaMediaS !== null ? ` (${m.respostaMediaS} s)` : ''}`],
+    ['Pedidos falados pelo pseudopiloto (atraso médio)', `${m.pedidosFalados} de ${m.pedidos}${m.atrasoFalaMedioS !== null ? ` (${m.atrasoFalaMedioS} s)` : ''}`],
+  );
   return l;
 }

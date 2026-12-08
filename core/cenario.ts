@@ -218,8 +218,11 @@ export interface AcompanhamentoRoteiro {
   menorSep: { a: string; b: string; horizNm: number; vertFt: number; tS: number } | null;
   /** Chegadas que cruzaram a cabeceira pela rota (ordem de pouso). */
   pousos: { id: string; tS: number; esteira: CategoriaEsteira; grupo: string; gsKt: number }[];
-  /** Pedidos de nível do piloto (FO-06 passo 3): hora do pedido e da primeira instrução para esse nível. */
-  pedidos: { id: string; nivelFt: number; motivo: string; pedidoS: number; atendidoS: number | null }[];
+  /**
+   * Pedidos de nível do piloto (FO-06 passo 3): hora em que o pedido ficou pronto (`pedidoS`), em que o
+   * pseudopiloto o falou (`faladoS`) e da primeira instrução para esse nível depois da fala (`atendidoS`).
+   */
+  pedidos: { id: string; nivelFt: number; motivo: string; pedidoS: number; faladoS: number | null; falouPor: string | null; atendidoS: number | null }[];
 }
 
 // ---------- simulação ----------
@@ -391,9 +394,11 @@ export class Simulacao {
   }
 
   /**
-   * Pedidos de nível do piloto (roteiro): na hora marcada, registra o pedido no log (o controlador vê na linha
-   * do tempo; o pseudopiloto "fala"). Atendido = primeira instrução de nível aceita para esse nível depois do
-   * pedido. Evidência de coordenação (FO-06), não critério.
+   * Pedidos de nível do piloto (roteiro): na hora marcada, o pedido fica PRONTO e aparece na estação do
+   * pseudopiloto, que o fala na frequência e confirma (`pedidoFalado`). Só então o controlador "ouviu": a linha
+   * do tempo registra a fala e o tempo de resposta conta a partir dela. Antes, o log só tem uma nota de sistema
+   * (para o instrutor). Atendido = primeira instrução de nível aceita para esse nível depois da fala.
+   * Evidência de coordenação (FO-06), não critério.
    */
   private pedidosPiloto() {
     const ac = this.acomp!;
@@ -402,10 +407,22 @@ export class Simulacao {
       if (p.tS > this.tS) continue;
       this.pedidosAgendados.splice(k, 1);
       if (!this.trafegos.some(t => t.a.id === p.id)) continue;
-      ac.pedidos.push({ id: p.id, nivelFt: p.nivelFt, motivo: p.motivo, pedidoS: this.tS, atendidoS: null });
-      this.log.add(this.tS, 'coordenacao', `${p.id} (piloto): solicita FL${String(p.nivelFt / 100).padStart(3, '0')} — ${p.motivo}`,
-        { evidencia: 'pedido_piloto', id: p.id, nivelFt: p.nivelFt });
+      ac.pedidos.push({ id: p.id, nivelFt: p.nivelFt, motivo: p.motivo, pedidoS: this.tS, faladoS: null, falouPor: null, atendidoS: null });
+      this.log.add(this.tS, 'sistema', `Pedido de ${p.id} pronto para o pseudopiloto falar: FL${String(p.nivelFt / 100).padStart(3, '0')} — ${p.motivo}`,
+        { evidencia: 'pedido_pronto', id: p.id, nivelFt: p.nivelFt });
     }
+  }
+
+  /** Pedidos prontos que o pseudopiloto ainda não falou (aparecem na estação). */
+  pedidosAFalar() { return this.acomp?.pedidos.filter(p => p.faladoS === null && this.trafegos.some(t => t.a.id === p.id)) ?? []; }
+
+  /** O pseudopiloto falou o pedido na frequência: registra a fala (é o que o controlador ouve). */
+  pedidoFalado(id: string, nivelFt: number, por: string, texto: string): { ok: boolean; texto: string } {
+    const p = this.acomp?.pedidos.find(q => q.id === id && q.nivelFt === nivelFt && q.faladoS === null);
+    if (!p) return { ok: false, texto: `${id}: não há pedido de FL${Math.round(nivelFt / 100)} a falar` };
+    p.faladoS = this.tS; p.falouPor = por;
+    this.log.add(this.tS, 'coordenacao', `${id} (piloto, ${por}): ${texto}`, { evidencia: 'pedido_piloto', id, nivelFt, por });
+    return { ok: true, texto: `${id}: pedido falado` };
   }
 
   /** Acumula o acompanhamento do roteiro (1 s): distância voada, espera e menor separação. */
@@ -752,7 +769,7 @@ export class Simulacao {
     const a = tr.a, fl = (n: number) => String(Math.round(n / 100)).padStart(3, '0');
     const fim = (ok: boolean, txt: string, cat: 'instrucao' | 'coordenacao' = 'instrucao') => {
       const texto = `${id}: ${ok ? txt : `recusado — ${txt}`}`;
-      if (ok && tipo === 'nivel' && this.acomp) for (const p of this.acomp.pedidos) if (p.id === id && p.atendidoS === null && p.nivelFt === valor) p.atendidoS = this.tS;
+      if (ok && tipo === 'nivel' && this.acomp) for (const p of this.acomp.pedidos) if (p.id === id && p.faladoS !== null && p.atendidoS === null && p.nivelFt === valor) p.atendidoS = this.tS;
       this.log.add(this.tS, cat, texto, { id, tipo, valor: valor ?? null, por, ok });
       return { ok, texto };
     };

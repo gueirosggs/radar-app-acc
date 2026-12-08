@@ -4,9 +4,28 @@
  *
  * Uso na sala: o controlador fala (sala ou rádio); o pseudopiloto ouve, coteja em voz e digita o comando.
  * Cada comando entra na linha do tempo com o autor `PP-<posição>` e a hora.
+ *
+ * Pedidos do piloto (roteiros com `pedido`, ex.: FO-06-3): aparecem no cartão da aeronave como "FALAR", com a
+ * frase (`core/fala.ts`). O pseudopiloto fala na frequência (ou usa "Ouvir", síntese de voz do navegador em
+ * pt-BR) e confirma em "Falado"; só então o pedido entra na linha do tempo do controlador. Com "Voz automática",
+ * a estação fala sozinha cada pedido novo e confirma ao terminar a fala.
  */
 import type { Simulacao } from '../core/cenario';
-import { CANAL, Distribuidor, EXCEDENTE, montarEstado, receberComando, type Estado, type ParaEstacao, type ParaMestre } from '../core/pseudopiloto';
+import { CANAL, Distribuidor, EXCEDENTE, montarEstado, receberComando, receberFalado, type Estado, type ParaEstacao, type ParaMestre } from '../core/pseudopiloto';
+
+/** Síntese de voz do navegador (Web Speech API), voz pt-BR se houver. Null se o navegador não oferece. */
+function falar(texto: string, aoFim?: () => void): boolean {
+  const ss = typeof speechSynthesis !== 'undefined' ? speechSynthesis : null;
+  if (!ss || typeof SpeechSynthesisUtterance === 'undefined') return false;
+  const u = new SpeechSynthesisUtterance(texto);
+  u.lang = 'pt-BR'; u.rate = 1.05;
+  const v = ss.getVoices().find(x => x.lang?.toLowerCase().startsWith('pt-br')) ?? ss.getVoices().find(x => x.lang?.toLowerCase().startsWith('pt'));
+  if (v) u.voice = v;
+  if (aoFim) { u.onend = aoFim; u.onerror = aoFim; }
+  ss.speak(u);
+  return true;
+}
+const vozDisponivel = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const fl = (ft: number) => String(Math.round(ft / 100)).padStart(3, '0');
@@ -42,7 +61,7 @@ export class MestrePiloto {
   private tratar(m: ParaMestre) {
     if (m.tipo === 'ola') { this.publicarEstado(); return; }
     this.estado = montarEstado(this.obterSim(), this.dist);
-    this.publicar(receberComando(this.obterSim(), this.estado, m));
+    this.publicar(m.tipo === 'falado' ? receberFalado(this.obterSim(), this.estado, m) : receberComando(this.obterSim(), this.estado, m));
     this.publicarEstado();
   }
   /** Transporte para uma estação na mesma página. */
@@ -71,7 +90,8 @@ export function montarSecaoPiloto(painel: HTMLElement, mestre: MestrePiloto) {
  */
 export function montarEstacao(raiz: HTMLElement, tr: Transporte, compacta = false) {
   raiz.innerHTML = `<div class="pp${compacta ? ' compacta' : ''}">
-    <div class="pp-topo"><label>Posição <select id="ppPos"></select></label><span id="ppInfo" class="fonte"></span></div>
+    <div class="pp-topo"><label>Posição <select id="ppPos"></select></label><span id="ppInfo" class="fonte"></span>
+      <label class="fonte" title="${vozDisponivel() ? 'Fala sozinha cada pedido novo (voz do navegador, pt-BR) e confirma ao terminar' : 'Este navegador não tem síntese de voz'}"><input type="checkbox" id="ppVoz"${vozDisponivel() ? '' : ' disabled'}> Voz automática</label></div>
     <form id="ppCmd" class="cmd" autocomplete="off"><input id="ppTxt" spellcheck="false" aria-label="Comando do pseudopiloto" placeholder="P270D · N150 · V250 · D GSP3 · E ISP17R · R · S4512"><button>Executar</button></form>
     <p class="fonte" id="ppRes">Clique numa aeronave (ou escreva o indicativo antes do comando). Enter executa; ↑/↓ troca a aeronave.</p>
     <div class="pp-lista" id="ppLista"></div>
@@ -80,6 +100,19 @@ export function montarEstacao(raiz: HTMLElement, tr: Transporte, compacta = fals
   let estado: Estado | null = null, ultimoT = 0, sel: string | null = null, n = 0;
   let posicao = new URLSearchParams(location.hash.split('?')[1] ?? '').get('pos') ?? 'P1';
   const hist: { t: number; texto: string; ok?: boolean; resp?: string; n: number }[] = [];
+  /** Pedidos já falados pela voz automática (id:nível), para não repetir enquanto o estado não atualiza. */
+  const jaFalados = new Set<string>();
+  const confirmarFala = (id: string, nivelFt: number) => {
+    const m: ParaMestre = { tipo: 'falado', posicao, id, nivelFt, n: ++n };
+    hist.push({ t: estado?.tS ?? 0, texto: `${id} FALOU FL${Math.round(nivelFt / 100)}`, n: m.n }); tr.enviar(m);
+  };
+  function vozAutomatica() {
+    if (!$<HTMLInputElement>('ppVoz').checked) return;
+    for (const i of minhas()) if (i.pedido && !jaFalados.has(`${i.id}:${i.pedido.nivelFt}`)) {
+      const p = i.pedido, chave = `${i.id}:${p.nivelFt}`; jaFalados.add(chave);
+      falar(p.falado, () => confirmarFala(i.id, p.nivelFt));
+    }
+  }
 
   const minhas = () => (estado?.itens ?? []).filter(i => i.posicao === posicao || i.posicao === EXCEDENTE);
   function desenhar() {
@@ -98,12 +131,13 @@ export function montarEstacao(raiz: HTMLElement, tr: Transporte, compacta = fals
         <span>P${tres(i.proa)}${Math.abs(i.proa - i.proaAlvo) > 1 ? '→' + tres(i.proaAlvo) : ''}</span>
         <span>IAS ${i.casKt} kt · M${i.mach.toFixed(2).replace('.', ',')}${i.instruida ? ' (' + esc(i.instruida) + ')' : ''}</span>
         <span>${i.modo === 'rota' ? 'rota ' + esc(i.proximoFixo ?? '') : i.modo === 'espera' ? esc(i.proximoFixo ?? 'espera') : 'vetorada'}</span>
-        ${i.destino ? `<span>${esc(i.destino)} ${esc(i.pista ?? '')}</span>` : i.origem ? `<span>saída ${esc(i.origem)} ${esc(i.pista ?? '')}</span>` : ''}${i.posicao === EXCEDENTE ? '<em>excedente (sem posição livre)</em>' : ''}</div>`).join('');
+        ${i.destino ? `<span>${esc(i.destino)} ${esc(i.pista ?? '')}</span>` : i.origem ? `<span>saída ${esc(i.origem)} ${esc(i.pista ?? '')}</span>` : ''}${i.posicao === EXCEDENTE ? '<em>excedente (sem posição livre)</em>' : ''}
+        ${i.pedido ? `<div class="pp-fala"><b>FALAR</b> <q>${esc(i.pedido.texto)}</q> <span class="btns"><button type="button" data-ouvir="${esc(i.id)}"${vozDisponivel() ? '' : ' disabled title="sem síntese de voz neste navegador"'}>Ouvir</button><button type="button" data-falado="${esc(i.id)}">Falado</button></span></div>` : ''}</div>`).join('');
     $('ppHist').innerHTML = hist.slice(-12).reverse().map(h => `<li class="${h.ok === false ? 'erro' : ''}"><time>${hhmmss(h.t)}</time>${esc(h.texto)}${h.resp ? ' — ' + esc(h.resp) : ' …'}</li>`).join('') || '<li class="vazio">Nenhum</li>';
   }
 
   tr.ouvir(m => {
-    if (m.tipo === 'estado') { estado = m.estado; ultimoT = performance.now(); desenhar(); return; }
+    if (m.tipo === 'estado') { estado = m.estado; ultimoT = performance.now(); desenhar(); vozAutomatica(); return; }
     if (m.posicao !== posicao) return;
     const h = hist.find(x => x.n === m.n); if (h) { h.ok = m.ok; h.resp = m.textos.join(' · '); }
     $('ppRes').textContent = m.textos.join(' · '); $('ppRes').classList.toggle('erro', !m.ok);
@@ -113,7 +147,14 @@ export function montarEstacao(raiz: HTMLElement, tr: Transporte, compacta = fals
   setInterval(desenhar, 1000);
 
   $('ppPos').addEventListener('change', e => { posicao = (e.target as HTMLSelectElement).value; sel = null; desenhar(); });
-  $('ppLista').addEventListener('click', e => { const d = (e.target as HTMLElement).closest<HTMLElement>('[data-id]'); if (d) { sel = d.dataset.id!; desenhar(); $('ppTxt').focus(); } });
+  $('ppLista').addEventListener('click', e => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ouvir],[data-falado]');
+    if (b) {
+      const id = b.dataset.ouvir ?? b.dataset.falado!, p = minhas().find(i => i.id === id)?.pedido; if (!p) return;
+      if (b.dataset.ouvir) falar(p.falado); else { jaFalados.add(`${id}:${p.nivelFt}`); confirmarFala(id, p.nivelFt); }
+      return;
+    }
+    const d = (e.target as HTMLElement).closest<HTMLElement>('[data-id]'); if (d) { sel = d.dataset.id!; desenhar(); $('ppTxt').focus(); } });
   $('ppTxt').addEventListener('keydown', e => {
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
     e.preventDefault();
