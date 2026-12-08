@@ -119,3 +119,14 @@ previsão de setor e o passo do motor entre quadros).
 - "Retomar" volta ao próximo fixo da rota, mesmo que tenha ficado para trás durante a vetoração.
 - XFL não muda o perfil da aeronave; é registro de coordenação.
 - Frequência é só registro; a transferência de comunicação continua sendo a ação TOC do controlador.
+
+## Declinação magnética (08/12/2026)
+- Decisão do idealizador: **22° W** em toda a área (`DECLINACAO_W_PADRAO`, `core/geo.ts`; `declinacaoW` no cenário).
+- O motor voa em graus verdadeiros (como a referência `tests/ref/rosa_ref.py`). São **magnéticos**: a proa
+  instruída (`P270` = 270 magnética = 248 verdadeira), a proa mostrada no painel e na estação do pseudopiloto,
+  o rumo de aproximação da espera e a regra semicircular (ICA 100-12 / Anexo 2 — conferir edição vigente).
+- Conferência: pela diferença entre designador e rumo verdadeiro das pistas em `data/airports.json`, SBSP 17R/35L
+  dá 23,1° W, SBKP 15/33 22,5° W e SBRJ 02L/20R 22,6° W (designadores são arredondados de 10°). O valor real
+  varia na área e no tempo: conferir a carta/AIP e o modelo geomagnético vigente (WMM).
+- O vento continua em graus verdadeiros (como no METAR); a ATIS informa vento magnético — conversão a fazer
+  quando houver ATIS no simulador.

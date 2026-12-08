@@ -72,7 +72,7 @@ export function montarEstado(sim: Simulacao, dist: Distribuidor): Estado {
     return {
       id: a.id, tipo: a.tipo, esteira: a.esteira, ssr: t.pv.ssr, posicao: pos.get(a.id)!,
       altFt: Math.round(a.altFt), cfl: a.cfl ?? null, vsFpm: a.altAlvoFt === a.altFt ? 0 : Math.sign(a.altAlvoFt - a.altFt) * Math.round(a.razaoVerticalFpm),
-      proa: Math.round(a.proa), proaAlvo: Math.round(a.proaAlvo), casKt: Math.round(v.casKt), mach: Math.round(v.mach * 100) / 100, gsKt: Math.round(a.gsKt),
+      proa: Math.round(sim.magnetico(a.proa)), proaAlvo: Math.round(sim.magnetico(a.proaAlvo)), casKt: Math.round(v.casKt), mach: Math.round(v.mach * 100) / 100, gsKt: Math.round(a.gsKt),
       modo: t.espera ? 'espera' : t.manual ? 'vetorada' : 'rota', proximoFixo: sim.proximoFixo(t),
       destino: t.destino ?? null, pista: t.pista ?? null,
       instruida: vi ? (vi.mach !== undefined ? `M${vi.mach.toFixed(2)}` : `${Math.round(vi.casKt!)} kt`) : null,

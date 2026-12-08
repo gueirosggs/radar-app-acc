@@ -9,12 +9,13 @@
  * `#pseudopiloto` (ex.: aberta pelo botão do painel): a página vira a estação do pseudopiloto, sem
  * simulação própria — recebe o estado da tela do controlador e manda comandos (core/pseudopiloto.ts).
  */
-import { Simulacao } from './core/cenario';
+import { Simulacao, type ConfigCenario } from './core/cenario';
 import { Tela2D } from './view2d/tela';
 import { TEMAS } from './view2d/temas';
 import { montarPainel, type Controle } from './ui/painel';
 import { carregarOpenAP } from './core/desempenho';
 import { MestrePiloto, montarEstacao, montarSecaoPiloto, transporteCanal } from './ui/estacao_piloto';
+import { montarSecaoDemanda } from './ui/demanda_ui';
 
 function iniciarPseudopiloto() {
   document.title = 'Pseudopiloto — Radar APP e ACC';
@@ -37,13 +38,20 @@ async function iniciarControlador() {
   const tela = new Tela2D(document.querySelector<HTMLCanvasElement>('#radar')!, sim,
     { tema: TEMAS.iluminada, console: null, estendida: false, projecaoMin: 1, aneisNm: 10, centroAneis: 'SBSP' });
 
+  /** Recria o cenário mantendo as escolhas do instrutor (varredura, fase, console, curva, demanda). */
+  function novo(m: Partial<ConfigCenario>) {
+    const c = sim.cfg;
+    sim = new Simulacao({ n: c.n, seed: c.seed, periodoVarreduraS: c.periodoVarreduraS, fase: c.fase, operador: c.operador, curva: c.curva, demanda: c.demanda, ...m });
+    tela.sim = sim; tela.selecionar(null); painel.atualizar(true);
+  }
   const ctl: Controle = {
     velocidade: 1, pausado: false,
-    reiniciar: (n, seed) => { sim = new Simulacao({ n, seed, periodoVarreduraS: sim.cfg.periodoVarreduraS, fase: sim.cfg.fase, operador: sim.cfg.operador, curva: sim.cfg.curva }); tela.sim = sim; tela.selecionar(null); painel.atualizar(true); },
+    reiniciar: (n, seed) => novo({ n, seed }),
   };
   const painel = montarPainel(document.querySelector('#painel')!, () => sim, tela, ctl);
   const mestre = new MestrePiloto(() => sim);
   montarSecaoPiloto(document.querySelector('#painel')!, mestre);
+  montarSecaoDemanda(document.querySelector('#painel')!, d => novo({ demanda: d }));
   const nSel = document.querySelector<HTMLSelectElement>('#nAnv'); if (nSel && q.get('n')) nSel.value = q.get('n')!;
 
   // métricas: fps (1 s móvel), tempo de motor e de desenho por quadro

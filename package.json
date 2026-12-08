@@ -11,7 +11,8 @@
     "ref": "python3 tests/ref/rosa_ref.py",
     "relatorio:a5": "vite-node tests/relatorio_a5.ts",
     "bench:fps": "node tests/bench_fps.mjs",
-    "bench:core": "vite-node tests/bench_core.ts"
+    "bench:core": "vite-node tests/bench_core.ts",
+    "demanda": "vite-node tools/importar_demanda.ts --"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

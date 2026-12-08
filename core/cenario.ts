@@ -26,8 +26,9 @@ import tmaRj from '../data/airspace/tma_rj.geojson?raw';
 import corredor from '../data/airspace/corredor_ponte_aerea.geojson?raw';
 import accCw from '../data/airspace/acc_cw.geojson?raw';
 import accBs from '../data/airspace/acc_bs.geojson?raw';
-import { distancia, norm360, rad, rumo } from './geo';
+import { distancia, norm360, rad, rumo, paraMagnetico, paraVerdadeiro, DECLINACAO_W_PADRAO } from './geo';
 import { PROJ_CRCEA_SE, paraNM } from './projection';
+import { type PerfilDemanda, simultaneas } from './demanda';
 import { type Aeronave, type CategoriaEsteira, novaAeronave, passo, instruirProa, instruirNivel } from './sim';
 import { STCA_ROTA, STCA_TMA, esteira, stca, type AlertaEsteira, type AlertaSTCA } from './alerts';
 import { LogEventos } from './events';
@@ -158,6 +159,17 @@ export interface ConfigCenario {
   handoff: ConfigHandoff;
   /** Razão de curva: 'desempenho' (25° de inclinação, máx. 3°/s) ou 'padrao' (3°/s até 14.000 ft, 1,5°/s acima — critério do ATM002), por exercício. */
   curva: 'desempenho' | 'padrao';
+  /**
+   * Perfil de demanda importado (VRA/SIROS, `core/demanda.ts`). Com ele, chegadas e ponte saem das taxas
+   * por hora (Lei de Little) e a mistura de tipos, do arquivo; os sobrevoos continuam 40% de `n` (não
+   * derivados do arquivo). Sem ele (null), a mistura fixa de sempre.
+   */
+  demanda: PerfilDemanda | null;
+  /**
+   * Declinação magnética (° W). Interno em graus verdadeiros; proa instruída, proa exibida e regra
+   * semicircular em graus magnéticos. Padrão 22° W (decisão do idealizador; ver `core/geo.ts`).
+   */
+  declinacaoW: number;
 }
 /**
  * Tempos do handoff automático dos setores vizinhos. VALORES DE PROJETO, a validar com as cartas de acordo
@@ -170,7 +182,7 @@ export interface ConfigHandoff {
   twrNm: number;             // chegada: APP transfere à TWR a N NM da cabeceira (ilustrativo)
 }
 export const CONFIG_HANDOFF_PADRAO: ConfigHandoff = { antecedenciaS: 120, aceiteAutoS: 8, tocAutoS: 5, twrNm: 6 };
-export const CONFIG_CENARIO_PADRAO: ConfigCenario = { n: 60, seed: 7, periodoVarreduraS: 4.5, fase: DELEGACAO.fase_vigente, vento: SEM_VENTO, operador: null, handoff: CONFIG_HANDOFF_PADRAO, curva: 'desempenho' };
+export const CONFIG_CENARIO_PADRAO: ConfigCenario = { n: 60, seed: 7, periodoVarreduraS: 4.5, fase: DELEGACAO.fase_vigente, vento: SEM_VENTO, operador: null, handoff: CONFIG_HANDOFF_PADRAO, curva: 'desempenho', demanda: null, declinacaoW: DECLINACAO_W_PADRAO };
 
 // ---------- simulação ----------
 export class Simulacao {
@@ -200,13 +212,21 @@ export class Simulacao {
   setFase(f: string) { this.cfg.fase = f; this.log.add(this.tS, 'sistema', `Fase de delegação do corredor: ${this.fase.descricao}`); }
 
   // --- geração ---
+  /** Verdadeiro → magnético com a declinação do cenário. */
+  magnetico(v: number) { return paraMagnetico(v, this.cfg.declinacaoW); }
+  /** Magnético → verdadeiro com a declinação do cenário. */
+  verdadeiro(m: number) { return paraVerdadeiro(m, this.cfg.declinacaoW); }
+
   private indicativo() { return `${PREFIXOS[Math.floor(this.rnd() * PREFIXOS.length)]}${this.seq++}`; }
   /** Código SSR fictício: sequência octal 4101–4777 (faixa escolhida para o simulador, não a alocação real). */
   private ssr() {
     if (this.seqSsr > 0o4777) this.seqSsr = 0o4101;
     return (this.seqSsr++).toString(8);
   }
-  private tipo() { let r = this.rnd() * 100; for (const t of TIPOS) if ((r -= t.p) < 0) return t; return TIPOS[0]; }
+  private tipo() {
+    const tab = this.cfg.demanda?.tipos.length ? this.cfg.demanda.tipos : TIPOS, tot = tab.reduce((s, t) => s + t.p, 0);
+    let r = this.rnd() * tot; for (const t of tab) if ((r -= t.p) < 0) return t; return tab[0];
+  }
 
   private rotaChegada(icao: string, entrada: Fixo[], pista = PISTAS_EM_USO[icao]): { rota: Fixo[]; thr: Ponto; pista: string } {
     const t = cabeceira(icao, pista);
@@ -230,8 +250,8 @@ export class Simulacao {
     const [orig, dest] = deSP ? ['SBSP', 'SBRJ'] : ['SBRJ', 'SBSP'];
     const o = pontoAero(orig), d = pontoAero(dest), r = rumo(o.x, o.y, d.x, d.y);
     const sai = { x: o.x + 8 * Math.sin(rad(r)), y: o.y + 8 * Math.cos(rad(r)), altFt: 6000 };
-    // semicircular (ICA 100-12 / Anexo 2: rumo magnético 000–179 níveis ímpares) — simplificado no rumo verdadeiro, conferir edição vigente
-    const cruz = deSP ? 15000 : 16000;
+    // semicircular (ICA 100-12 / Anexo 2: rumo MAGNÉTICO 000–179 → níveis ímpares) — conferir edição vigente
+    const cruz = this.magnetico(rumo(o.x, o.y, d.x, d.y)) < 180 ? 15000 : 16000;
     const meio = { ...meioPonte(deSP), altFt: cruz, nome: deSP ? 'PTE1' : 'PTE2' };
     const { rota, thr, pista } = this.rotaChegada(dest, [sai, meio]);
     return { fluxo: 'ponte', rota, i: 0, destino: dest, pista, thr, dono: null, volume: null, manual: false };
@@ -241,7 +261,7 @@ export class Simulacao {
     const az = this.rnd() * 360, R = 230, desvio = this.rnd() * 120 - 60;
     const e = { x: R * Math.sin(rad(az)), y: R * Math.cos(rad(az)) };
     const az2 = norm360(az + 180 + desvio), s = { x: R * Math.sin(rad(az2)), y: R * Math.cos(rad(az2)) };
-    const leste = norm360(rumo(e.x, e.y, s.x, s.y)) < 180;
+    const leste = this.magnetico(rumo(e.x, e.y, s.x, s.y)) < 180;   // semicircular pelo rumo magnético
     const fl = (leste ? [330, 350, 370, 390] : [340, 360, 380])[Math.floor(this.rnd() * (leste ? 4 : 3))] * 100;
     return { fluxo: 'sobrevoo', rota: [{ ...e, altFt: fl }, { ...s, altFt: fl }], i: 1, dono: null, volume: null, manual: false };
   }
@@ -276,12 +296,7 @@ export class Simulacao {
    * "em regime" e não com todas as aeronaves do fluxo empilhadas no ponto de entrada.
    */
   private popular() {
-    const nCh = Math.round(this.cfg.n * 0.5), nPt = Math.round(this.cfg.n * 0.1), nSo = this.cfg.n - nCh - nPt;
-    const aeros = Object.keys(PISTAS_EM_USO);
-    const lotes: { gerar: () => Base; fluxo: string }[] = [];
-    for (let k = 0; k < nCh; k++) { const ic = aeros[k % aeros.length]; lotes.push({ gerar: () => this.novaChegada(ic), fluxo: ic }); }
-    for (let k = 0; k < nPt; k++) { const sp = k % 2 === 0; lotes.push({ gerar: () => this.novaPonte(sp), fluxo: sp ? 'SP-RJ' : 'RJ-SP' }); }
-    for (let k = 0; k < nSo; k++) lotes.push({ gerar: () => this.novoSobrevoo(), fluxo: 'sobrevoo' });
+    const lotes = this.cfg.demanda ? this.lotesDemanda(this.cfg.demanda) : this.lotesPadrao();
     const total = new Map<string, number>(), ordem = new Map<string, number>();
     for (const l of lotes) total.set(l.fluxo, (total.get(l.fluxo) ?? 0) + 1);
     for (const l of lotes) {
@@ -296,6 +311,44 @@ export class Simulacao {
     // após a pré-rolagem: cada aeronave começa sob controle e na frequência do setor onde está
     for (const tr of this.trafegos) tr.ho = novoRegistro(tr.dono ?? EXTERNO);
     this.varrer();
+  }
+
+  private lotesPadrao() {
+    const nCh = Math.round(this.cfg.n * 0.5), nPt = Math.round(this.cfg.n * 0.1), nSo = this.cfg.n - nCh - nPt;
+    const aeros = Object.keys(PISTAS_EM_USO);
+    const lotes: { gerar: () => Base; fluxo: string }[] = [];
+    for (let k = 0; k < nCh; k++) { const ic = aeros[k % aeros.length]; lotes.push({ gerar: () => this.novaChegada(ic), fluxo: ic }); }
+    for (let k = 0; k < nPt; k++) { const sp = k % 2 === 0; lotes.push({ gerar: () => this.novaPonte(sp), fluxo: sp ? 'SP-RJ' : 'RJ-SP' }); }
+    for (let k = 0; k < nSo; k++) lotes.push({ gerar: () => this.novoSobrevoo(), fluxo: 'sobrevoo' });
+    return lotes;
+  }
+
+  /** Tempo médio de rota de um fluxo (3 amostras), sem gastar indicativo nem código SSR. */
+  private duracaoMedia(gerar: () => Base) {
+    const seq = this.seq, ssr = this.seqSsr; let t = 0;
+    for (let k = 0; k < 3; k++) t += this.duracao(this.criar(gerar()));
+    this.seq = seq; this.seqSsr = ssr;
+    return t / 3;
+  }
+
+  /** Lotes pelo perfil de demanda: simultâneas = taxa × tempo na rota (Lei de Little, `simultaneas`). */
+  private lotesDemanda(d: PerfilDemanda) {
+    const lotes: { gerar: () => Base; fluxo: string }[] = [], resumo: string[] = [];
+    for (const [ic, h] of Object.entries(d.chegadasH)) {
+      if (!(ic in PISTAS_EM_USO)) continue;
+      const n = simultaneas(h, this.duracaoMedia(() => this.novaChegada(ic)));
+      for (let k = 0; k < n; k++) lotes.push({ gerar: () => this.novaChegada(ic), fluxo: ic });
+      resumo.push(`${ic} ${h}/h→${n}`);
+    }
+    for (const [par, h] of Object.entries(d.ponteH)) {
+      const sp = par.startsWith('SBSP'), n = simultaneas(h, this.duracaoMedia(() => this.novaPonte(sp)));
+      for (let k = 0; k < n; k++) lotes.push({ gerar: () => this.novaPonte(sp), fluxo: sp ? 'SP-RJ' : 'RJ-SP' });
+      resumo.push(`ponte ${par} ${h}/h→${n}`);
+    }
+    const nSo = Math.round(this.cfg.n * 0.4);
+    for (let k = 0; k < nSo; k++) lotes.push({ gerar: () => this.novoSobrevoo(), fluxo: 'sobrevoo' });
+    this.log.add(0, 'sistema', `Demanda importada (${d.fonte || 'arquivo'}; densidade e mistura, indicativos fictícios): ${resumo.join(', ')}; sobrevoos ${nSo} (40% de n, não derivados do arquivo)`);
+    return lotes;
   }
 
   private regerar(tr: Trafego): Base {
@@ -536,8 +589,9 @@ export class Simulacao {
         return fim(true, 'retomar navegação (rota, níveis e velocidades do plano)');
       case 'proa': {
         const v = Number(valor); if (!Number.isFinite(v)) return fim(false, 'proa inválida');
-        tr.manual = true; tr.espera = undefined; instruirProa(a, v, sentido);
-        return fim(true, `${sentido === 'D' ? 'curva à direita ' : sentido === 'E' ? 'curva à esquerda ' : ''}proa ${String(Math.round(norm360(v))).padStart(3, '0')}`);
+        // a proa falada é magnética; o motor voa em graus verdadeiros
+        tr.manual = true; tr.espera = undefined; instruirProa(a, this.verdadeiro(v), sentido);
+        return fim(true, `${sentido === 'D' ? 'curva à direita ' : sentido === 'E' ? 'curva à esquerda ' : ''}proa ${String(Math.round(norm360(v)) || 360).padStart(3, '0')} magnética`);
       }
       case 'nivel': {
         const v = Number(valor); if (!Number.isFinite(v) || v <= 0) return fim(false, 'nível inválido');
@@ -570,7 +624,7 @@ export class Simulacao {
         if (!p) return fim(false, `fixo ${nome} desconhecido`);
         tr.espera = { fixo: nome, x: p.x, y: p.y, aproximacao: norm360(rumo(a.x, a.y, p.x, p.y)), fase: 'indo', decorridoS: 0, voltas: 0 };
         tr.manual = false;
-        return fim(true, `espera em ${nome}, curvas à direita, aproximação ${String(Math.round(tr.espera.aproximacao)).padStart(3, '0')}`);
+        return fim(true, `espera em ${nome}, curvas à direita, aproximação (M) ${String(Math.round(this.magnetico(tr.espera.aproximacao)) % 360).padStart(3, '0')}`);
       }
       case 'ssr': {
         const c = String(valor ?? '');

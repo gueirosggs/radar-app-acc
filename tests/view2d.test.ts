@@ -90,7 +90,8 @@ describe('cenário F1', () => {
     s.instruir(a.id, 'proa', 90, 'D'); s.instruir(a.id, 'nivel', 30000);
     for (let i = 0; i < 400; i++) s.passo1s();
     const b = s.trafegos.find(t => t.a.id === a.id);
-    if (b) { expect(Math.round(b.a.proa)).toBe(90); expect(b.a.altFt).toBe(30000); }
+    if (b) { expect(Math.round(b.a.proa)).toBe(68); // proa 090 magnética com 22° W = 068 verdadeira
+      expect(Math.round(s.magnetico(b.a.proa))).toBe(90); expect(b.a.altFt).toBe(30000); }
     expect(s.log.lista('instrucao').length).toBe(2);
   });
 });

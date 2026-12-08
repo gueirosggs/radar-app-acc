@@ -127,14 +127,14 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
       <p class="fonte">Desempenho: ${esc(tr.perf.fonte)}${tr.perf.estimado ? ' — <b>estimado</b>' : ''} · teto FL${Math.floor(tr.perf.tetoFt / 100)}</p>
       <div class="ho" id="selHo"></div>
       <form id="instr" class="instr">
-        <label>Proa <input id="iProa" type="number" min="0" max="360" step="5" inputmode="numeric"></label>
+        <label>Proa (M) <input id="iProa" type="number" min="0" max="360" step="5" inputmode="numeric"></label>
         <select id="iSent" aria-label="Sentido"><option value="">menor ângulo</option><option value="D">à direita</option><option value="E">à esquerda</option></select>
         <button data-t="proa">Proa</button>
         <label>Nível <input id="iNiv" type="number" min="10" max="450" step="10" inputmode="numeric" placeholder="FL/100 ft"></label><button data-t="nivel">Nível</button>
         <label>Vel. <input id="iVel" type="number" min="80" max="380" step="10" inputmode="numeric" placeholder="kt IAS"></label><button data-t="velocidade">Velocidade</button>
         <button data-t="rota" class="sec">Retomar navegação</button>
       </form>`;
-    $<HTMLInputElement>('iProa').value = String(Math.round(a.proa / 5) * 5 % 360);
+    $<HTMLInputElement>('iProa').value = String(Math.round(obterSim().magnetico(a.proa) / 5) * 5 % 360);
     $<HTMLInputElement>('iNiv').value = String(Math.round(a.altAlvoFt / 100));
     $<HTMLInputElement>('iVel').value = String(Math.round((tr.velInstruida?.casKt ?? obterSim().velocidades(a.id)?.casKt ?? 250) / 10) * 10);
     // handoff: delegação de eventos (os botões são redesenhados a cada atualização do painel)
@@ -207,7 +207,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
     if (tr && raiz.querySelector('#selInfo')) {
       const p = sim.plotes.get(tr.a.id)?.at(-1);
       const l = p ? linhasEtiqueta({ indicativo: tr.a.id, altFt: p.altFt, gsKt: p.gsKt, vsFpm: p.vsFpm, cfl: tr.a.cfl, tipo: tr.a.tipo, esteira: tr.a.esteira }, true) : [];
-      $('selInfo').textContent = `${l.slice(1).join('  ')} · proa ${String(Math.round(tr.a.proa)).padStart(3, '0')} · setor ${tr.volume ?? '—'} (${tr.dono ?? 'sem dono'})${tr.manual ? ' · sob vetoração' : ''}`;
+      $('selInfo').textContent = `${l.slice(1).join('  ')} · proa ${String(Math.round(obterSim().magnetico(tr.a.proa)) % 360).padStart(3, '0')}M · setor ${tr.volume ?? '—'} (${tr.dono ?? 'sem dono'})${tr.manual ? ' · sob vetoração' : ''}`;
       const v = sim.velocidades(tr.a.id);
       desenharHo(sim, tr);
       if (v) $('selPerf').textContent = `TAS ${Math.round(v.tasKt)} · CAS ${Math.round(v.casKt)} kt · M${v.mach.toFixed(2).replace('.', ',')} · ${Math.round(tr.a.razaoVerticalFpm)} ft/min · curva ${tr.a.razaoCurvaGrausS.toFixed(1).replace('.', ',')}°/s${tr.velInstruida ? ` · instruída ${velTxt(tr)}` : ''}`;

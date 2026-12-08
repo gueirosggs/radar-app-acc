@@ -139,5 +139,5 @@ Atalhos: aeronave selecionada na lista, só o comando (`P270`). Teclas de funç�
 ## 5. Ordem sugerida
 1. Strip eletrônica e comandos de plano de voo (CFL/XFL, direto, espera, SSR) — passo 4 do estudo. **Feito 08/12/2026** (`core/comandos.ts`; a estação do pseudopiloto reusa o mesmo interpretador).
 2. Estação do pseudopiloto, modo A, com a gramática da seção 4.2. **Feito 08/12/2026** (`docs/pseudopiloto.md`; mesma máquina — outra máquina exige WebSocket).
-3. Importador SIROS/VRA e cenário por lista (decisões da seção 1.4 já tomadas).
+3. Importador SIROS/VRA e cenário por lista (decisões da seção 1.4 já tomadas). **Importador feito 08/12/2026** (`docs/demanda.md`); cenário por lista de voos fica com as partidas.
 4. Partidas (SID ilustrativa) e os FO-01 a FO-06 como cenários prontos.
