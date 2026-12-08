@@ -151,7 +151,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   tela.onSelecionar = id => { selId = id; desenharSel(); };
   function desenharSel() {
     const sim = obterSim(), tr = sim.trafegos.find(t => t.a.id === selId);
-    if (!tr) { $('sel').innerHTML = '<h2>Aeronave</h2><p class="vazio">Clique num alvo para selecionar. Arraste para mover a vista, use a roda para o zoom e Shift + arrastar para a régua de distância e rumo. Botão direito num alvo ou etiqueta abre o menu de alterações; duplo clique na etiqueta gira a etiqueta.</p>'; return; }
+    if (!tr) { $('sel').innerHTML = '<h2>Aeronave</h2><p class="vazio">Clique num alvo para selecionar. Arraste para mover a vista, use a roda para o zoom e Shift + arrastar para a régua de distância e rumo. Botão direito num alvo ou etiqueta abre o menu de alterações; clique de novo na etiqueta da aeronave selecionada para girá-la.</p>'; return; }
     const a = tr.a;
     $('sel').innerHTML = `<h2>${esc(a.id)} <small>${esc(a.tipo)}/${esc(a.esteira)} · ${esc(tr.fluxo)}${tr.destino ? ' → ' + esc(tr.destino) + ' ' + esc(tr.pista ?? '') : tr.origem ? ' ' + esc(tr.origem) + ' ' + esc(tr.pista ?? '') + ' ↑' : ''}</small></h2>
       <p class="info" id="selInfo"></p>

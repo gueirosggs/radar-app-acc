@@ -4,8 +4,8 @@
  *
  * Camadas: fundo (costa, volumes, pistas, anéis) em canvas fora da tela, redesenhado só quando a vista
  * muda; por quadro: rastros, alvos, linhas de projeção, etiquetas, anel de seleção, régua.
- * Interação: roda = zoom no cursor; arrastar = pan; clique (alvo ou etiqueta) = seleciona; Shift+arrastar = régua;
- * botão direito = menu de alterações (onMenu); duplo clique na etiqueta = gira a etiqueta (8 posições).
+ * Interação: roda = zoom no cursor; arrastar = pan; clique (alvo ou etiqueta) = seleciona; segundo clique na etiqueta da selecionada = gira a etiqueta; Shift+arrastar = régua;
+ * botão direito = menu de alterações (onMenu); segundo clique na etiqueta da aeronave selecionada = gira a etiqueta (8 posições).
  */
 import { type Simulacao, type Trafego, VOLUMES, AERODROMOS, PISTAS_EM_USO, cabeceira, naFinal } from '../core/cenario';
 import { PROJ_CRCEA_SE, paraNM } from '../core/projection';
@@ -45,10 +45,10 @@ export class Tela2D {
   onMenu: (id: string, clientX: number, clientY: number) => void = () => {};
   /**
    * Posição da etiqueta em volta do alvo, por aeronave: 0 = norte, 1 = nordeste (padrão), … 7 = noroeste
-   * (passos de 45°). Duplo clique na etiqueta gira para a próxima, para tirar sobreposição.
+   * (passos de 45°). Segundo clique na etiqueta (aeronave já selecionada) gira para a próxima, para tirar sobreposição.
    */
   readonly posEtiqueta = new Map<string, number>();
-  /** Retângulos das etiquetas do último quadro (px), para clique, duplo clique e menu. */
+  /** Retângulos das etiquetas do último quadro (px), para clique, giro e menu. */
   private caixasEtiqueta: { id: string; x: number; y: number; w: number; h: number }[] = [];
 
   constructor(cv: HTMLCanvasElement, public sim: Simulacao, public op: OpcoesTela) {
@@ -91,11 +91,6 @@ export class Tela2D {
       const { px, py } = pos(e), id = this.etiquetaEm(px, py) ?? this.maisProxima(px, py);
       if (id) { this.selecionar(id); this.onMenu(id, e.clientX, e.clientY); }
     });
-    // duplo clique na etiqueta: gira a etiqueta em volta do alvo (8 posições)
-    cv.addEventListener('dblclick', e => {
-      const { px, py } = pos(e), id = this.etiquetaEm(px, py); if (!id) return;
-      this.girarEtiqueta(id);
-    });
     cv.addEventListener('wheel', e => {
       e.preventDefault();
       const { px, py } = pos(e), x = this.mx(px, py), y = this.my(px, py);
@@ -120,7 +115,12 @@ export class Tela2D {
     cv.addEventListener('pointerup', e => {
       if (!arr) return;
       const { px, py } = pos(e);
-      if (!arr.moveu && !arr.regua) { this.selecionar(this.etiquetaEm(px, py) ?? this.maisProxima(px, py)); }
+      if (!arr.moveu && !arr.regua) {
+        // segundo clique na etiqueta da aeronave já selecionada: gira a etiqueta (8 posições); senão, seleciona
+        const et = this.etiquetaEm(px, py);
+        if (et && et === this.selecionada) this.girarEtiqueta(et);
+        else this.selecionar(et ?? this.maisProxima(px, py));
+      }
       if (arr.regua && !arr.moveu) this.regua = null;   // clique simples com Shift apaga a régua
       arr = null;
     });
@@ -145,6 +145,19 @@ export class Tela2D {
   selecionar(id: string | null) { this.selecionada = id; this.onSelecionar(id); }
 
   /** Gira a etiqueta da aeronave para a próxima posição (sentido horário, 45°). */
+  /**
+   * Áreas ocupadas pelo tráfego no último quadro, em px de janela (clientX/Y): etiquetas e alvos (±12 px).
+   * Usado para abrir janelas (menu) fora da zona de conflito.
+   */
+  ocupado(): { x: number; y: number; w: number; h: number }[] {
+    const r = this.cv.getBoundingClientRect(), o = this.caixasEtiqueta.map(b => ({ x: b.x + r.left, y: b.y + r.top, w: b.w, h: b.h }));
+    for (const tr of this.sim.trafegos) {
+      const p = this.sim.plotes.get(tr.a.id)?.at(-1); if (!p) continue;
+      o.push({ x: this.sx(p.x, p.y) + r.left - 12, y: this.sy(p.x, p.y) + r.top - 12, w: 24, h: 24 });
+    }
+    return o;
+  }
+
   girarEtiqueta(id: string) { this.posEtiqueta.set(id, ((this.posEtiqueta.get(id) ?? 1) + 1) % 8); }
 
   /** Aeronave cuja etiqueta contém o ponto (px), a de cima primeiro. */
