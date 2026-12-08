@@ -31,6 +31,7 @@ Atualizado em 08/12/2026. Fontes completas das normas: `data/normas.json`.
 | TMA-SP 2000: S3 | 13.500 ft–FL195, toda a TMA; recebe o corredor delegado ao APP-SP (`apelidos`) | idem; `ESPACOS[1].apelidos` | reconstrução ilustrativa | a validar |
 | TMA-SP 2000: VFR | solo–1.500 ft fora das finais | idem | reconstrução ilustrativa | a validar |
 | TMA-SP 2000: prioridades | finais 60 > S3 50 > S1/S2 40 > VFR 35 | idem | projeto | projeto |
+| Orientação da tela | norte magnético no alto: rotação = `cfg.declinacaoW` (22°, sentido horário); desligável (norte verdadeiro) | `view2d/tela.ts` `rotacaoGraus`, `OpcoesTela.norteMagnetico`; painel "Norte"; `?norte=V` | decisão do usuário 08/12/2026; declinação: ver linha acima (conferir carta/WMM) | decisão |
 | Criticidade na subtela de comandos | vermelho: handoff recebido, limite a ≤ 60 s sem oferta, STCA perda; âmbar: transferência de comunicação pendente, oferta feita, STCA previsto | `ui/painel.ts` `desenharHo` | projeto (mesmas cores dos alertas) | projeto |
 | Várias telas: canal | `radar-app-acc/espelho/v1` (BroadcastChannel; mesmo navegador) | `core/espelho.ts` `CANAL_ESPELHO` | projeto | projeto |
 | Várias telas: silêncio para tirar a tela da lista | 10 000 ms (sinal `vivo` a cada 3 000 ms) | `REPLICA_SILENCIO_MS`; `main.ts` `iniciarSetor` | projeto (3 sinais perdidos) | projeto |

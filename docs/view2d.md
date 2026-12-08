@@ -49,6 +49,7 @@ O motor avança em passos de **1 s** (o mesmo do teste A5). A tela recebe um **p
 | Níveis semicirculares da ponte e sobrevoos | ímpares/pares por sentido | ICA 100-12 / Anexo 2, tabela de níveis; **simplificado no rumo verdadeiro** |
 | Contraste mínimo | 4,5:1 texto (AA); 3:1 texto grande/gráfico | WCAG 2.1, 1.4.3 e 1.4.11 (referência web, não norma de console) |
 | Fundo para sala iluminada | #9B9B9B, texto preto (7,6:1); demais #404040 (3,7:1) | EUROCONTROL ITWP 2020, p. 56; EEC Report 292, §4.5.2 e §4.6.2.4 |
+| Orientação da tela | norte magnético no alto (imagem girada 22° no sentido horário); opção de norte verdadeiro | decisão do usuário (08/12/2026): alinha a tela às proas e rumos falados, que são magnéticos; declinação 22°W conferida pelas pistas (ver manual técnico §1); **conferir carta/WMM vigente** |
 | Piscar de alerta | 2 Hz (250 ms aceso / 250 ms apagado) | FAA HF-STD-010A; ver `docs/estudo_ihm_desempenho_pseudopiloto.md` |
 
 ## Tráfego fictício
@@ -110,3 +111,16 @@ Reproduzir: `npm run build && node tests/bench_fps.mjs 150 15`.
   - vermelho: handoff recebido (botão Aceitar em destaque), limite com o próximo setor a 60 s ou menos sem
     oferta, e aeronave selecionada em perda de separação (STCA);
   - âmbar: transferência de comunicação pendente, oferta feita e STCA previsto.
+
+## Norte magnético no alto (08/12/2026)
+
+Pedido: "girar a tela 22W pra alinhar com o norte da tela". A imagem inteira (costa, volumes, pistas, alvos,
+projeções) gira pela declinação (`cfg.declinacaoW`, 22°W): o norte magnético fica no alto e uma proa magnética
+360 aponta para cima. Os textos (etiquetas, rótulos) continuam na horizontal, porque a rotação é feita na
+projeção (`Tela2D.sx/sy/mx/my`), não no canvas.
+
+- Painel → **Norte**: "magnético no alto (gira 22°)" (padrão ligado). `?norte=V` na URL abre com norte verdadeiro.
+- Indicador no canto superior direito: seta **M** (magnético) e **V** (verdadeiro).
+- Régua (Shift+arrastar): mostra rumo verdadeiro e magnético (`°V` e `°M`).
+- Zoom pela roda mantém parado o ponto sob o cursor; arrastar move a imagem na direção do mouse, com ou sem rotação.
+- O motor não muda: continua em graus verdadeiros; só a tela gira.

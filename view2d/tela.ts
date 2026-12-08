@@ -21,6 +21,11 @@ export interface OpcoesTela {
   projecaoMin: number;         // comprimento da linha de projeção (min de voo)
   aneisNm: number;             // espaçamento dos anéis de distância
   centroAneis: string;         // ICAO do centro dos anéis
+  /**
+   * Norte magnético no alto da tela: gira a imagem pela declinação (cfg.declinacaoW, 22°W na área), como
+   * as proas e os rumos falados (magnéticos). Desligado: norte verdadeiro no alto (como antes).
+   */
+  norteMagnetico?: boolean;
 }
 
 const COSTA = (JSON.parse(coastRaw).features[0].geometry.coordinates as number[][]).map(([lon, lat]) => paraNM(PROJ_CRCEA_SE, lat, lon));
@@ -55,10 +60,17 @@ export class Tela2D {
   invalidarFundo() { this.fundoSujo = true; }
 
   // ---------- coordenadas ----------
-  sx = (x: number) => this.W / 2 + (x - this.cx) * this.esc;
-  sy = (y: number) => this.H / 2 - (y - this.cy) * this.esc;
-  mx = (px: number) => this.cx + (px - this.W / 2) / this.esc;
-  my = (py: number) => this.cy - (py - this.H / 2) / this.esc;
+  // mundo (NM, x leste, y norte verdadeiro) → tela: gira pela declinação (θ > 0 = imagem no sentido horário,
+  // de modo que o norte magnético — 22° a oeste do verdadeiro — fique no alto) e escala em torno do centro.
+  /** Rotação da imagem (graus, horário): declinação W com norte magnético no alto; 0 com norte verdadeiro. */
+  get rotacaoGraus() { return this.op.norteMagnetico ? this.sim.cfg.declinacaoW : 0; }
+  private get cs() { const r = this.rotacaoGraus * Math.PI / 180; return [Math.cos(r), Math.sin(r)] as const; }
+  sx = (x: number, y: number) => { const [c, s] = this.cs; return this.W / 2 + ((x - this.cx) * c + (y - this.cy) * s) * this.esc; };
+  sy = (x: number, y: number) => { const [c, s] = this.cs; return this.H / 2 - (-(x - this.cx) * s + (y - this.cy) * c) * this.esc; };
+  /** Deslocamento de tela (px) → deslocamento no mundo (NM), com a rotação desfeita. */
+  private desloc(dpx: number, dpy: number) { const [c, s] = this.cs, u = dpx / this.esc, v = -dpy / this.esc; return { dx: u * c - v * s, dy: u * s + v * c }; }
+  mx = (px: number, py: number) => this.cx + this.desloc(px - this.W / 2, py - this.H / 2).dx;
+  my = (px: number, py: number) => this.cy + this.desloc(px - this.W / 2, py - this.H / 2).dy;
 
   private redimensionar() {
     const r = this.cv.getBoundingClientRect();
@@ -86,9 +98,9 @@ export class Tela2D {
     });
     cv.addEventListener('wheel', e => {
       e.preventDefault();
-      const { px, py } = pos(e), x = this.mx(px), y = this.my(py);
+      const { px, py } = pos(e), x = this.mx(px, py), y = this.my(px, py);
       this.esc = Math.min(40, Math.max(0.6, this.esc * Math.exp(-e.deltaY * 0.0015)));
-      this.cx = x - (px - this.W / 2) / this.esc; this.cy = y + (py - this.H / 2) / this.esc;
+      const d = this.desloc(px - this.W / 2, py - this.H / 2); this.cx = x - d.dx; this.cy = y - d.dy;   // ponto sob o cursor fica parado
       this.fundoSujo = true;
     }, { passive: false });
     cv.addEventListener('pointerdown', e => {
@@ -96,14 +108,14 @@ export class Tela2D {
       if (e.button === 2) return;   // botão direito: menu (contextmenu); régua só com Shift + arrastar
       const regua = e.shiftKey;
       arr = { px, py, cx: this.cx, cy: this.cy, moveu: false, regua };
-      if (regua) this.regua = { x0: this.mx(px), y0: this.my(py), x1: this.mx(px), y1: this.my(py) };
+      if (regua) this.regua = { x0: this.mx(px, py), y0: this.my(px, py), x1: this.mx(px, py), y1: this.my(px, py) };
     });
     cv.addEventListener('pointermove', e => {
       if (!arr) return;
       const { px, py } = pos(e);
       if (Math.hypot(px - arr.px, py - arr.py) > 4) arr.moveu = true;
-      if (arr.regua && this.regua) { this.regua.x1 = this.mx(px); this.regua.y1 = this.my(py); return; }
-      if (arr.moveu) { this.cx = arr.cx - (px - arr.px) / this.esc; this.cy = arr.cy + (py - arr.py) / this.esc; this.fundoSujo = true; }
+      if (arr.regua && this.regua) { this.regua.x1 = this.mx(px, py); this.regua.y1 = this.my(px, py); return; }
+      if (arr.moveu) { const d = this.desloc(px - arr.px, py - arr.py); this.cx = arr.cx - d.dx; this.cy = arr.cy - d.dy; this.fundoSujo = true; }
     });
     cv.addEventListener('pointerup', e => {
       if (!arr) return;
@@ -148,7 +160,7 @@ export class Tela2D {
     let melhor: string | null = null, dm = 14;
     for (const tr of this.sim.trafegos) {
       const p = this.sim.plotes.get(tr.a.id)?.at(-1); if (!p) continue;
-      const d = Math.hypot(this.sx(p.x) - px, this.sy(p.y) - py);
+      const d = Math.hypot(this.sx(p.x, p.y) - px, this.sy(p.x, p.y) - py);
       if (d < dm) { dm = d; melhor = tr.a.id; }
     }
     return melhor;
@@ -167,13 +179,13 @@ export class Tela2D {
       const p = paraNM(PROJ_CRCEA_SE, ca.arp.lat, ca.arp.lon);
       c.strokeStyle = t.aneis; c.lineWidth = 1; c.fillStyle = t.mapa; c.font = '11px ui-monospace,Menlo,Consolas,monospace';
       for (let r = this.op.aneisNm; r <= 300; r += this.op.aneisNm) {
-        c.beginPath(); c.arc(this.sx(p.x), this.sy(p.y), r * this.esc, 0, Math.PI * 2); c.stroke();
-        if (r * this.esc > 30) c.fillText(String(r), this.sx(p.x) + 3, this.sy(p.y) - r * this.esc - 3);
+        c.beginPath(); c.arc(this.sx(p.x, p.y), this.sy(p.x, p.y), r * this.esc, 0, Math.PI * 2); c.stroke();
+        if (r * this.esc > 30) c.fillText(String(r), this.sx(p.x, p.y) + 3, this.sy(p.x, p.y) - r * this.esc - 3);
       }
     }
     // costa
     c.strokeStyle = t.costa; c.lineWidth = 1.2; c.beginPath();
-    COSTA.forEach((p, i) => (i ? c.lineTo(this.sx(p.x), this.sy(p.y)) : c.moveTo(this.sx(p.x), this.sy(p.y)))); c.stroke();
+    COSTA.forEach((p, i) => (i ? c.lineTo(this.sx(p.x, p.y), this.sy(p.x, p.y)) : c.moveTo(this.sx(p.x, p.y), this.sy(p.x, p.y)))); c.stroke();
     // volumes (tracejados: ilustrativos)
     c.lineWidth = 1.4;
     // cor do órgão; setores (ex.: "APP-SP S1", variante TMA-SP 2000) herdam a cor do órgão ("APP-SP")
@@ -181,12 +193,12 @@ export class Tela2D {
     const rotulos: { x: number; y: number }[] = [];
     for (const v of VOLUMES) {
       c.strokeStyle = cor(v.props.orgao); c.setLineDash(v.props.ilustrativo ? [6, 5] : []);
-      for (const anel of v.aneis) { c.beginPath(); anel.forEach((p, i) => (i ? c.lineTo(this.sx(p.x), this.sy(p.y)) : c.moveTo(this.sx(p.x), this.sy(p.y)))); c.closePath(); c.stroke(); }
-      const a = v.aneis[0], mxp = a.reduce((s, p) => s + p.x, 0) / a.length, myp = Math.max(...a.map(p => p.y));
+      for (const anel of v.aneis) { c.beginPath(); anel.forEach((p, i) => (i ? c.lineTo(this.sx(p.x, p.y), this.sy(p.x, p.y)) : c.moveTo(this.sx(p.x, p.y), this.sy(p.x, p.y)))); c.closePath(); c.stroke(); }
+      const a = v.aneis[0], ax = a.map(p => this.sx(p.x, p.y)), ay = a.map(p => this.sy(p.x, p.y));
       if (v.props.orgao.startsWith('APP') || v.props.delegavel) {
         c.fillStyle = cor(v.props.orgao); c.font = '12px system-ui,sans-serif';
         // volumes empilhados (mesmo contorno, faixas de altitude diferentes): rótulos um abaixo do outro
-        const lx = this.sx(mxp) - 40; let ly = this.sy(myp) + 16;
+        const lx = ax.reduce((s, x) => s + x, 0) / ax.length - 40; let ly = Math.min(...ay) + 16;
         while (rotulos.some(r => Math.abs(r.x - lx) < 120 && Math.abs(r.y - ly) < 14)) ly += 14;
         rotulos.push({ x: lx, y: ly });
         c.fillText(`${v.props.nome} ${Math.round(v.props.piso_ft / 100).toString().padStart(3, '0')}–${Math.round(v.props.teto_ft / 100)}`, lx, ly);
@@ -201,22 +213,35 @@ export class Tela2D {
       c.strokeStyle = t.mapa; c.lineWidth = 2;
       for (let i = 0; i + 1 < cab.length; i += 2) {
         const p = paraNM(PROJ_CRCEA_SE, cab[i].lat, cab[i].lon), q = paraNM(PROJ_CRCEA_SE, cab[i + 1].lat, cab[i + 1].lon);
-        c.beginPath(); c.moveTo(this.sx(p.x), this.sy(p.y)); c.lineTo(this.sx(q.x), this.sy(q.y)); c.stroke();
+        c.beginPath(); c.moveTo(this.sx(p.x, p.y), this.sy(p.x, p.y)); c.lineTo(this.sx(q.x, q.y), this.sy(q.x, q.y)); c.stroke();
       }
       const arp = paraNM(PROJ_CRCEA_SE, a.arp.lat, a.arp.lon);
-      c.fillStyle = t.mapa; c.fillText(a.icao, this.sx(arp.x) + 6, this.sy(arp.y) + 14);
+      c.fillStyle = t.mapa; c.fillText(a.icao, this.sx(arp.x, arp.y) + 6, this.sy(arp.x, arp.y) + 14);
       const rwy = PISTAS_EM_USO[a.icao];
       if (rwy) {
         const th = cabeceira(a.icao, rwy), f = naFinal(th, 15);
         c.lineWidth = 1; c.setLineDash([2, 4]);
-        c.beginPath(); c.moveTo(this.sx(th.x), this.sy(th.y)); c.lineTo(this.sx(f.x), this.sy(f.y)); c.stroke(); c.setLineDash([]);
-        for (const d of [5, 10, 15]) { const m = naFinal(th, d); c.fillRect(this.sx(m.x) - 1.5, this.sy(m.y) - 1.5, 3, 3); }
+        c.beginPath(); c.moveTo(this.sx(th.x, th.y), this.sy(th.x, th.y)); c.lineTo(this.sx(f.x, f.y), this.sy(f.x, f.y)); c.stroke(); c.setLineDash([]);
+        for (const d of [5, 10, 15]) { const m = naFinal(th, d); c.fillRect(this.sx(m.x, m.y) - 1.5, this.sy(m.x, m.y) - 1.5, 3, 3); }
       }
     }
+    // indicador de norte (canto superior direito): V = verdadeiro, M = magnético
+    this.desenharNorte(c);
     // aviso permanente (prompt principal: polígonos ilustrativos marcados na interface)
     c.fillStyle = t.esmaecido; c.font = '12px system-ui,sans-serif';   // legível (≥ 3:1), não cor de mapa
     c.fillText('ESPAÇO AÉREO E COSTA ILUSTRATIVOS · TRÁFEGO FICTÍCIO · NÃO USAR PARA OPERAÇÃO', 12, this.H - 12);
     this.fundoSujo = false;
+  }
+
+  private desenharNorte(c: CanvasRenderingContext2D) {
+    const ox = this.W - 44, oy = 62, L = 34, t = this.op.tema;
+    c.save(); c.strokeStyle = t.esmaecido; c.fillStyle = t.esmaecido; c.lineWidth = 1.5; c.font = '11px system-ui,sans-serif'; c.textAlign = 'center';
+    for (const [nome, grau] of [['V', this.rotacaoGraus], ['M', this.rotacaoGraus - this.sim.cfg.declinacaoW]] as const) {
+      const r = grau * Math.PI / 180, x = ox + L * Math.sin(r), y = oy - L * Math.cos(r);
+      c.beginPath(); c.moveTo(ox, oy); c.lineTo(x, y); c.stroke();
+      c.fillText(nome, ox + (L + 9) * Math.sin(r), oy - (L + 9) * Math.cos(r) + 4);
+    }
+    c.restore();
   }
 
   // ---------- quadro ----------
@@ -235,19 +260,19 @@ export class Tela2D {
     this.caixasEtiqueta = [];
     for (const tr of ordem) {
       const h = this.sim.plotes.get(tr.a.id); if (!h?.length) continue;
-      const p = h[h.length - 1], X = this.sx(p.x), Y = this.sy(p.y);
+      const p = h[h.length - 1], X = this.sx(p.x, p.y), Y = this.sy(p.x, p.y);
       if (X < -80 || Y < -60 || X > this.W + 80 || Y > this.H + 60) continue;
       const dest = this.destaque(tr);
       const cor = emPerda.has(tr.a.id) ? t.alerta : emPrevisto.has(tr.a.id) ? t.previsto : dest ? t.rotulo : t.esmaecido;
       c.fillStyle = cor; c.strokeStyle = cor;
       // rastro: 5 plotes anteriores, cada vez menores
-      for (let k = 0; k < h.length - 1; k++) { const r = 1 + k * 0.35; c.globalAlpha = 0.35 + 0.1 * k; c.fillRect(this.sx(h[k].x) - r, this.sy(h[k].y) - r, 2 * r, 2 * r); }
+      for (let k = 0; k < h.length - 1; k++) { const r = 1 + k * 0.35; c.globalAlpha = 0.35 + 0.1 * k; c.fillRect(this.sx(h[k].x, h[k].y) - r, this.sy(h[k].x, h[k].y) - r, 2 * r, 2 * r); }
       c.globalAlpha = 1;
       // alvo
       c.lineWidth = dest ? 1.6 : 1;
       c.beginPath(); c.arc(X, Y, dest ? 4 : 3, 0, Math.PI * 2); dest ? c.fill() : c.stroke();
       // linha de projeção: GS × tempo, na proa
-      const L = p.gsKt / 60 * this.op.projecaoMin * this.esc, rp = p.proa * Math.PI / 180;
+      const L = p.gsKt / 60 * this.op.projecaoMin * this.esc, rp = (p.proa + this.rotacaoGraus) * Math.PI / 180;   // proa verdadeira + rotação da imagem
       c.beginPath(); c.moveTo(X, Y); c.lineTo(X + L * Math.sin(rp), Y - L * Math.cos(rp)); c.stroke();
       // etiqueta com linha-guia
       const lin = linhasEtiqueta({ indicativo: tr.a.id, altFt: p.altFt, gsKt: p.gsKt, vsFpm: p.vsFpm, cfl: tr.a.cfl, tipo: tr.a.tipo, esteira: tr.a.esteira }, this.op.estendida);
@@ -275,13 +300,13 @@ export class Tela2D {
       });
       if (tr.a.id === this.selecionada) { c.strokeStyle = t.selecao; c.lineWidth = 2; c.beginPath(); c.arc(X, Y, 11, 0, Math.PI * 2); c.stroke(); }
     }
-    // régua de distância e rumo (verdadeiro)
+    // régua de distância e rumo (verdadeiro e magnético)
     if (this.regua) {
       const r = this.regua, d = Math.hypot(r.x1 - r.x0, r.y1 - r.y0), b = norm360(rumoNM(r.x0, r.y0, r.x1, r.y1));
       c.strokeStyle = t.regua; c.fillStyle = t.regua; c.lineWidth = 1.5; c.setLineDash([8, 4]);
-      c.beginPath(); c.moveTo(this.sx(r.x0), this.sy(r.y0)); c.lineTo(this.sx(r.x1), this.sy(r.y1)); c.stroke(); c.setLineDash([]);
+      c.beginPath(); c.moveTo(this.sx(r.x0, r.y0), this.sy(r.x0, r.y0)); c.lineTo(this.sx(r.x1, r.y1), this.sy(r.x1, r.y1)); c.stroke(); c.setLineDash([]);
       c.font = '13px ui-monospace,Menlo,Consolas,monospace';
-      c.fillText(`${d.toFixed(1).replace('.', ',')} NM  ${String(Math.round(b) % 360).padStart(3, '0')}°V`, this.sx(r.x1) + 8, this.sy(r.y1) + 6);
+      c.fillText(`${d.toFixed(1).replace('.', ',')} NM  ${String(Math.round(b) % 360).padStart(3, '0')}°V ${String(Math.round(this.sim.magnetico(b)) % 360).padStart(3, '0')}°M`, this.sx(r.x1, r.y1) + 8, this.sy(r.x1, r.y1) + 6);
     }
     c.textBaseline = 'alphabetic';
   }

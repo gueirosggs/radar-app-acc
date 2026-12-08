@@ -1,0 +1,4 @@
+08/12/2026 — norte magnético no alto (rotação na projeção da tela)
+bench:core n=150: mediana 1.953 ms, p95 3.076 ms (motor sem mudança; antes p95 2.799 ms, dentro do ruído).
+desenho por quadro, n=150, mesma build, 6 s cada (headless): norte V mediana 1.80 / p95 3.30 ms; norte M mediana 1.70 / p95 4.00 ms.
+Diferença dentro do ruído do headless; orçamento 16,7 ms (60 fps).

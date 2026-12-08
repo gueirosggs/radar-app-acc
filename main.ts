@@ -49,7 +49,7 @@ async function iniciarControlador() {
   const criar = (c: Partial<ConfigCenario>) => espelho ? espelho.iniciar(c) : new Simulacao(c);
   let sim = criar({ n: Number(q.get('n')) || 60, seed: Number(q.get('seed')) || 7, espaco: q.get('espaco') ?? 'padrao' });
   const tela = new Tela2D(document.querySelector<HTMLCanvasElement>('#radar')!, sim,
-    { tema: TEMAS.iluminada, console: null, estendida: false, projecaoMin: 1, aneisNm: 10, centroAneis: 'SBSP' });
+    { tema: TEMAS.iluminada, console: null, estendida: false, projecaoMin: 1, aneisNm: 10, centroAneis: 'SBSP', norteMagnetico: q.get('norte') !== 'V' });
 
   /** Recria o cenário mantendo as escolhas do instrutor (varredura, fase, console, curva, demanda, cenário pronto). */
   function novo(m: Partial<ConfigCenario>) {
@@ -113,6 +113,7 @@ async function iniciarControlador() {
 
 /** Tela de setor (réplica): espera o diário da tela do instrutor e monta só o que é do controlador. */
 async function iniciarSetor() {
+  const q = new URLSearchParams(location.search);
   const painelEl = document.querySelector<HTMLElement>('#painel')!;
   try { await carregarOpenAP(); }
   catch (e) { painelEl.textContent = `Falha ao carregar os dados de desempenho (openap/wrap.json): ${(e as Error).message}`; throw e; }
@@ -127,7 +128,7 @@ async function iniciarSetor() {
   let sim = sim0;
   painelEl.textContent = '';
   const tela = new Tela2D(document.querySelector<HTMLCanvasElement>('#radar')!, sim,
-    { tema: TEMAS.iluminada, console: c, estendida: false, projecaoMin: 1, aneisNm: 10, centroAneis: 'SBSP' });
+    { tema: TEMAS.iluminada, console: c, estendida: false, projecaoMin: 1, aneisNm: 10, centroAneis: 'SBSP', norteMagnetico: q.get('norte') !== 'V' });
   const ctl: Controle = { velocidade: 1, pausado: false, reiniciar: () => {}, trocarEspaco: () => {} };
   const painel = montarPainel(painelEl, () => sim, tela, ctl);
   painelEl.classList.add('replica');

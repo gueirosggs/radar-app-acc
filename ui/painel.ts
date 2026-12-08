@@ -55,6 +55,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
     <div class="lin"><label for="aneis">Anéis</label><select id="aneis"><option value="0">sem</option><option value="5">5 NM</option><option value="10" selected>10 NM</option><option value="20">20 NM</option></select>
       <select id="centro" aria-label="Centro dos anéis"><option>SBSP</option><option>SBGR</option><option>SBKP</option><option>SBRJ</option><option>SBGL</option></select></div>
     <div class="lin"><label for="curva">Curva</label><select id="curva"><option value="desempenho">desempenho (25° de inclinação)</option><option value="padrao">razão padrão (ATM002: 3°/s até 14.000 ft)</option></select></div>
+    <div class="lin"><label for="norteM">Norte</label><label class="chk" title="Gira a imagem pela declinação (22°W na área) para o norte magnético ficar no alto, como as proas e rumos falados. Desmarcado: norte verdadeiro no alto."><input type="checkbox" id="norteM"> magnético no alto (gira 22°)</label></div>
     <div class="lin"><label for="ext">Etiqueta</label><label class="chk"><input type="checkbox" id="ext"> estendida (CFL, ↑↓, tipo/esteira)</label></div>
   </section>
   <section class="grp">
@@ -129,6 +130,8 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   sel('proj').addEventListener('change', () => { tela.op.projecaoMin = Number(sel('proj').value); });
   sel('aneis').addEventListener('change', () => { tela.op.aneisNm = Number(sel('aneis').value); tela.invalidarFundo(); });
   sel('centro').addEventListener('change', () => { tela.op.centroAneis = sel('centro').value; tela.centrarEm(sel('centro').value); });
+  $<HTMLInputElement>('norteM').checked = !!tela.op.norteMagnetico;
+  $<HTMLInputElement>('norteM').addEventListener('change', e => { tela.op.norteMagnetico = (e.target as HTMLInputElement).checked; tela.invalidarFundo(); });
   $<HTMLInputElement>('ext').addEventListener('change', e => { tela.op.estendida = (e.target as HTMLInputElement).checked; });
   sel('vel').addEventListener('change', () => { ctl.velocidade = Number(sel('vel').value); });
   $('pausa').addEventListener('click', () => { ctl.pausado = !ctl.pausado; $('pausa').textContent = ctl.pausado ? 'Continuar' : 'Pausar'; });
