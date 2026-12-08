@@ -1,9 +1,11 @@
 /**
  * Painel lateral: posição de console, fase do corredor, tema e contraste, varredura, etiqueta, tráfego,
- * aeronave selecionada (com instruções), alertas ativos e linha do tempo de eventos.
+ * linha de comando (gramática de core/comandos.ts), strips do console, aeronave selecionada (com
+ * instruções e plano de voo), alertas ativos e linha do tempo de eventos.
  * Tudo que o operador faz vira evento (log) no motor — a linha do tempo é a evidência do exercício.
  */
-import { DELEGACAO, type Simulacao } from '../core/cenario';
+import { DELEGACAO, type Simulacao, type Trafego } from '../core/cenario';
+import { executar } from '../core/comandos';
 import { linhasEtiqueta } from '../core/etiqueta';
 import type { TipoEvento } from '../core/events';
 import type { AcaoHandoff } from '../core/handoff';
@@ -11,8 +13,9 @@ import { TEMAS, relatorioContraste, temaPersonalizado } from '../view2d/temas';
 import type { Tela2D } from '../view2d/tela';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+const velTxt = (tr: Trafego) => tr.velInstruida?.mach !== undefined ? `M${tr.velInstruida.mach.toFixed(2).replace('.', ',')}` : `${Math.round(tr.velInstruida!.casKt!)} kt`;
 const hhmmss = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map(v => String(v).padStart(2, '0')).join(':');
-const ROT: Record<TipoEvento, string> = { transferencia: 'Limite de setor', handoff: 'Handoff/TOC', stca: 'STCA', esteira: 'Esteira', instrucao: 'Instrução', sistema: 'Sistema' };
+const ROT: Record<TipoEvento, string> = { transferencia: 'Limite de setor', handoff: 'Handoff/TOC', coordenacao: 'Coordenação', stca: 'STCA', esteira: 'Esteira', instrucao: 'Instrução', sistema: 'Sistema' };
 
 export interface Controle { velocidade: number; pausado: boolean; reiniciar: (n: number, seed: number) => void }
 
@@ -46,12 +49,32 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
       <button id="reini" type="button">Reiniciar</button></span></div>
     <p class="met" id="met"></p>
   </section>
+  <section class="grp"><h2>Comando</h2>
+    <form id="cmd" class="cmd" autocomplete="off"><input id="cmdTxt" spellcheck="false" aria-label="Linha de comando"
+      placeholder="SIM110 P270D N150 V250 · ou P270 com a selecionada"><button>Executar</button></form>
+    <p class="fonte" id="cmdRes">P proa[D/E] · N nível · A altitude · V IAS · M Mach · D/E fixo (direto/espera) · R retoma · S SSR · X XFL · ILS pista · F freq.</p></section>
+  <section class="grp"><h2>Strips <small id="stripsOp"></small></h2><div class="strips" id="strips"></div></section>
   <section class="grp" id="sel"></section>
   <section class="grp"><h2>Alertas ativos</h2><ul class="lst" id="alertas"></ul></section>
   <section class="grp tl"><h2>Linha do tempo</h2>
-    <div class="filtros" id="filtros">${(['todos', 'handoff', 'transferencia', 'stca', 'esteira', 'instrucao', 'sistema'] as const).map(k =>
+    <div class="filtros" id="filtros">${(['todos', 'handoff', 'coordenacao', 'transferencia', 'stca', 'esteira', 'instrucao', 'sistema'] as const).map(k =>
       `<button type="button" data-f="${k}" class="${k === 'todos' ? 'on' : ''}">${k === 'todos' ? 'Todos' : ROT[k]}</button>`).join('')}</div>
     <ol class="lst" id="eventos"></ol></section>`;
+
+  // linha de comando: autor = posição do operador (ou "instrutor" sem posição)
+  $('cmd').addEventListener('submit', e => {
+    e.preventDefault();
+    const sim = obterSim(), inp = $<HTMLInputElement>('cmdTxt');
+    const r = executar(sim, inp.value, selId, sim.cfg.operador ?? 'instrutor');
+    $('cmdRes').textContent = r.textos.join(' · ');
+    $('cmdRes').classList.toggle('erro', !r.ok);
+    if (r.ok) inp.value = '';
+    atualizar(true);
+  });
+  // strips: clique seleciona a aeronave na tela
+  $('strips').addEventListener('click', e => {
+    const l = (e.target as HTMLElement).closest<HTMLElement>('[data-id]'); if (l) tela.selecionar(l.dataset.id!);
+  });
 
   const sel = (id: string) => $<HTMLSelectElement>(id);
   sel('fase').value = obterSim().cfg.fase;
@@ -97,6 +120,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
     $('sel').innerHTML = `<h2>${esc(a.id)} <small>${esc(a.tipo)}/${esc(a.esteira)} · ${esc(tr.fluxo)}${tr.destino ? ' → ' + esc(tr.destino) + ' ' + esc(tr.pista ?? '') : ''}</small></h2>
       <p class="info" id="selInfo"></p>
       <p class="info" id="selPerf"></p>
+      <p class="info" id="selPv"></p>
       <p class="fonte">Desempenho: ${esc(tr.perf.fonte)}${tr.perf.estimado ? ' — <b>estimado</b>' : ''} · teto FL${Math.floor(tr.perf.tetoFt / 100)}</p>
       <div class="ho" id="selHo"></div>
       <form id="instr" class="instr">
@@ -109,7 +133,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
       </form>`;
     $<HTMLInputElement>('iProa').value = String(Math.round(a.proa / 5) * 5 % 360);
     $<HTMLInputElement>('iNiv').value = String(Math.round(a.altAlvoFt / 100));
-    $<HTMLInputElement>('iVel').value = String(Math.round((tr.velInstruida ?? obterSim().velocidades(a.id)?.casKt ?? 250) / 10) * 10);
+    $<HTMLInputElement>('iVel').value = String(Math.round((tr.velInstruida?.casKt ?? obterSim().velocidades(a.id)?.casKt ?? 250) / 10) * 10);
     // handoff: delegação de eventos (os botões são redesenhados a cada atualização do painel)
     $('selHo').addEventListener('click', e => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-h]'); if (!b) return;
@@ -145,6 +169,33 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
     $('selHo').innerHTML = `<p class="info">Controle ${esc(r.controle)} · comunicação ${esc(r.comunicacao)}${px ? ` · próximo ${esc(px.orgao)} em ${Math.round(px.emS)} s` : ''}${op ? ` · <b>${esc(ROT_EST[st!] ?? '')}</b>` : ''}</p><div class="btns">${botoes}</div>`;
   }
 
+  /**
+   * Strips do console: aeronaves com controle ou comunicação na posição, oferecidas a ela, ou previstas
+   * para entrar dentro da antecedência do handoff. Ordem: handoff recebido, assumidas, demais.
+   */
+  let ultStrips = '';
+  function desenharStrips(sim: Simulacao) {
+    const op = sim.cfg.operador;
+    if (!op) { if (ultStrips !== '-') { ultStrips = '-'; $('stripsOp').textContent = ''; $('strips').innerHTML = '<p class="vazio">Escolha a posição para ver as strips do console.</p>'; } return; }
+    const ant = sim.cfg.handoff.antecedenciaS;
+    const ORD: Record<string, number> = { pendenteEntrada: 0, transferido: 1, pendenteSaida: 2, assumido: 3, notificado: 4, comTransferida: 5, naoConcernido: 6 };
+    const linhas = sim.trafegos
+      .filter(t => t.ho.controle === op || t.ho.comunicacao === op || t.ho.oferta?.para === op || (t.proximo?.orgao === op && t.proximo.emS <= ant))
+      .map(t => ({ t, st: sim.estadoHandoff(t.a.id, op) ?? 'naoConcernido' }))
+      .sort((x, y) => ORD[x.st] - ORD[y.st] || x.t.a.id.localeCompare(y.t.a.id));
+    const fl = (n?: number) => n === undefined ? '—' : String(Math.round(n / 100)).padStart(3, '0');
+    const EST: Record<string, string> = { pendenteEntrada: 'HO RECEBIDO', transferido: 'TOC pendente', pendenteSaida: 'oferecido', assumido: 'assumido', notificado: 'prevista', comTransferida: 'com. transferida', naoConcernido: '' };
+    const html = linhas.map(({ t, st }) => `<div class="strip ${st}${t.a.id === selId ? ' sel' : ''}" data-id="${esc(t.a.id)}">
+      <b>${esc(t.a.id)}</b><span>${esc(t.a.tipo)}/${esc(t.a.esteira)}</span><span>${esc(t.pv.ssr)}</span>
+      <span>${esc(t.destino ? `${t.destino} ${t.pista ?? ''}` : t.fluxo)}</span>
+      <span>CFL ${fl((t.a.cfl ?? 0) * 100)}</span><span>XFL ${fl(t.pv.xfl)}</span>
+      <span>${esc(sim.proximoFixo(t) ?? (t.manual ? 'vetorada' : '—'))}</span>
+      <span>${esc(t.proximo ? `${t.proximo.orgao} ${Math.round(t.proximo.emS / 5) * 5} s` : '—')}</span><em>${esc(EST[st])}</em></div>`).join('');
+    const chave = op + html;   // redesenha só quando muda (tempo em passos de 5 s), para não perder clique
+    $('stripsOp').textContent = `${op} · ${linhas.length}`;
+    if (chave !== ultStrips) { ultStrips = chave; $('strips').innerHTML = html || '<p class="vazio">Nenhuma aeronave.</p>'; }
+  }
+
   let ultimoN = -1;
   function atualizar(forcar = false) {
     const sim = obterSim();
@@ -156,12 +207,14 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
       $('selInfo').textContent = `${l.slice(1).join('  ')} · proa ${String(Math.round(tr.a.proa)).padStart(3, '0')} · setor ${tr.volume ?? '—'} (${tr.dono ?? 'sem dono'})${tr.manual ? ' · sob vetoração' : ''}`;
       const v = sim.velocidades(tr.a.id);
       desenharHo(sim, tr);
-      if (v) $('selPerf').textContent = `TAS ${Math.round(v.tasKt)} · CAS ${Math.round(v.casKt)} kt · M${v.mach.toFixed(2).replace('.', ',')} · ${Math.round(tr.a.razaoVerticalFpm)} ft/min · curva ${tr.a.razaoCurvaGrausS.toFixed(1).replace('.', ',')}°/s${tr.velInstruida ? ` · vel. instruída ${tr.velInstruida} kt` : ''}`;
+      if (v) $('selPerf').textContent = `TAS ${Math.round(v.tasKt)} · CAS ${Math.round(v.casKt)} kt · M${v.mach.toFixed(2).replace('.', ',')} · ${Math.round(tr.a.razaoVerticalFpm)} ft/min · curva ${tr.a.razaoCurvaGrausS.toFixed(1).replace('.', ',')}°/s${tr.velInstruida ? ` · instruída ${velTxt(tr)}` : ''}`;
+      $('selPv').textContent = `SSR ${tr.pv.ssr} · CFL ${String(tr.a.cfl).padStart(3, '0')}${tr.pv.xfl ? ` · XFL ${String(Math.round(tr.pv.xfl / 100)).padStart(3, '0')}${tr.pv.xflCom ? ' (' + tr.pv.xflCom + ')' : ''}` : ''} · próximo fixo ${sim.proximoFixo(tr) ?? '—'} · rota ${tr.rota.slice(tr.i).map(f => f.nome ?? '·').join(' ')}`;
     }
     const al = [
       ...sim.alertasSTCA.map(x => `<li class="${x.nivel}">STCA ${x.nivel === 'perda' ? 'perda' : 'previsto ' + Math.round(x.emS) + ' s'} · ${esc(x.a)} × ${esc(x.b)} · ${x.horizNm.toFixed(1).replace('.', ',')} NM / ${Math.round(x.vertFt)} ft</li>`),
       ...sim.alertasEsteira.map(x => `<li class="previsto">Esteira ${esc(x.grupoPista)} · ${esc(x.lider)} → ${esc(x.seguidor)} · ${x.espacamentoNm.toFixed(1).replace('.', ',')} de ${x.exigidoNm} NM</li>`),
     ];
+    desenharStrips(sim);
     $('alertas').innerHTML = al.length ? al.join('') : '<li class="vazio">Nenhum</li>';
     const ev = sim.log.lista(filtro === 'todos' ? undefined : filtro);
     if (forcar || ev.length !== ultimoN) {

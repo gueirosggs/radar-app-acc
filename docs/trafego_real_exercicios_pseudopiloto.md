@@ -38,11 +38,12 @@ indicado como "já existe". Valores marcados "de projeto" precisam de validaçã
   A AIP é pública, mas a regra da Fase 1 é polígono e rota ilustrativos. Fica para a fase com dados reais.
 - **Cenário por lista** (`cenario.json`) no lugar do gerador aleatório.
 
-### 1.4 Decisões pedidas
-1. Usar a HOTRAN/SIROS já na Fase 1 só como **densidade e mistura** (quantos voos por hora, de onde,
-   que tipos), mantendo indicativos fictícios? Ou indicativos reais?
-2. Dia e hora de referência do pico para os exercícios (ex.: segunda-feira, 10–12 UTC).
-3. Se vamos usar STAR/SID reais da AIP, a partir de qual fase.
+### 1.4 Decisões (idealizador, 08/12/2026)
+1. **Indicativos fictícios.** A HOTRAN/SIROS entra só como **densidade e mistura** (voos por hora, origem e
+   destino, tipos). Nenhum indicativo real no cenário.
+2. **Pico de referência:** segunda-feira, 10–12 UTC.
+3. **STAR/SID reais da AIP a partir da Fase 2.** Na Fase 1, rotas e fixos ilustrativos (nomes sintéticos,
+   ver `docs/plano_de_voo.md`).
 
 ## 2. Exercícios básicos (radar APP e ACC)
 
@@ -116,8 +117,10 @@ motor, mas **não é o lado piloto**: na operação, o controlador fala e o pilo
 | proa (com lado opcional) | `SIM110 P270` · `SIM110 P270D` | proa 270, pelo lado indicado |
 | nível | `SIM110 N150` | sobe ou desce para o FL150, com a razão do perfil |
 | velocidade IAS / Mach | `SIM110 V250` · `SIM110 M78` | IAS 250 kt / Mach 0,78 |
-| direto | `SIM110 D BUSAT` | direto ao fixo |
-| espera | `SIM110 E BUSAT` | espera no fixo (passo 4) |
+| direto | `SIM110 D GSP3` | direto ao fixo (nomes sintéticos da Fase 1) |
+| espera | `SIM110 E ISP17R` | espera à direita no fixo |
+| altitude | `SIM110 A050` | altitude 5.000 ft |
+| XFL (strip) | `SIM110 X160` | nível de saída coordenado (registro do controlador) |
 | retomar rota | `SIM110 R` | retoma a navegação |
 | código SSR | `SIM110 S4512` | transponder |
 | frequência | `SIM110 F 119.05` | aceita a transferência de comunicação; sai da lista do controlador |
@@ -134,7 +137,7 @@ Atalhos: aeronave selecionada na lista, só o comando (`P270`). Teclas de funç�
 - Pela decisão do idealizador, no modo IA não há o limite de 6 aeronaves por piloto.
 
 ## 5. Ordem sugerida
-1. Strip eletrônica e comandos de plano de voo (CFL/XFL, direto, espera, SSR) — passo 4 do estudo.
+1. Strip eletrônica e comandos de plano de voo (CFL/XFL, direto, espera, SSR) — passo 4 do estudo. **Feito 08/12/2026** (`core/comandos.ts`; a estação do pseudopiloto reusa o mesmo interpretador).
 2. Estação do pseudopiloto, modo A, com a gramática da seção 4.2.
-3. Importador SIROS/VRA e cenário por lista, depois das decisões da seção 1.4.
+3. Importador SIROS/VRA e cenário por lista (decisões da seção 1.4 já tomadas).
 4. Partidas (SID ilustrativa) e os FO-01 a FO-06 como cenários prontos.

@@ -1,0 +1,17 @@
+# Passo 4 (plano de voo, comandos, strips). INDICATIVO — mesma máquina, mesmo dia.
+## Antes (commit 8060976)
+n=150 aeronaves | tick do núcleo: mediana 3.020 ms, p95 3.478 ms, máx 6.181 ms | orçamento 60 fps: 16,7 ms
+n=150 | fps por segundo: mín 58, mediana 61, máx 61 (15 amostras) | quadros 600
+desenho por quadro: mediana 1.10 ms, p95 1.80 ms | passo de 1 s do motor (15): mediana 4.70 ms, p95 5.80 ms | motor+desenho no pior quadro ≈ 7.60 ms | orçamento 60 fps: 16,7 ms
+sem erros na página
+n=300 | fps por segundo: mín 59, mediana 61, máx 61 (15 amostras) | quadros 600
+desenho por quadro: mediana 2.20 ms, p95 3.20 ms | passo de 1 s do motor (15): mediana 12.00 ms, p95 17.70 ms | motor+desenho no pior quadro ≈ 20.90 ms | orçamento 60 fps: 16,7 ms
+sem erros na página
+## Depois
+n=150 aeronaves | tick do núcleo: mediana 2.025 ms, p95 2.450 ms, máx 3.283 ms | orçamento 60 fps: 16,7 ms
+n=150 | fps por segundo: mín 60, mediana 61, máx 61 (15 amostras) | quadros 600
+desenho por quadro: mediana 1.20 ms, p95 1.80 ms | passo de 1 s do motor (15): mediana 4.30 ms, p95 4.70 ms | motor+desenho no pior quadro ≈ 6.50 ms | orçamento 60 fps: 16,7 ms
+sem erros na página
+n=300 | fps por segundo: mín 60, mediana 61, máx 61 (15 amostras) | quadros 600
+desenho por quadro: mediana 2.20 ms, p95 3.40 ms | passo de 1 s do motor (15): mediana 12.60 ms, p95 17.50 ms | motor+desenho no pior quadro ≈ 20.90 ms | orçamento 60 fps: 16,7 ms
+sem erros na página

@@ -173,3 +173,52 @@ export function nivelNoTeto(nivelFt: number, tetoFt: number): number {
 
 /** Altitude de crossover CAS/Mach do perfil (ft), para exibição. */
 export const crossoverFt = (casKt: number, mach: number) => altCrossover(casKt * KT, mach) / FT;
+
+// ---------- velocidade instruída pelo controle (passo 4) ----------
+/** Velocidade que o controle mandou manter: IAS/CAS (kt) ou Mach. É ALVO, não teto. */
+export interface VelocidadeInstruida { casKt?: number; mach?: number }
+
+/**
+ * Ajusta a instrução aos limites do tipo: CAS entre a velocidade de aproximação do perfil (piso
+ * aproximado; o perfil não traz a velocidade mínima limpa) e a VMO; Mach até a MMO. Devolve o valor
+ * aplicado e, se mudou, o motivo — que vai para a linha do tempo (o piloto informaria "unable").
+ *
+ * A limitação de 250 kt abaixo do FL100 (ICA 100-12 / Anexo 11 App. 4) NÃO é aplicada aqui: a velocidade
+ * instruída é decisão do controle. Conferir na ICA 100-12 vigente em que casos o ATC pode autorizar
+ * velocidade acima de 250 kt abaixo do FL100 — a avaliação fica com o instrutor, não com o simulador.
+ */
+export function limitarInstrucao(p: PerfilTipo, v: VelocidadeInstruida): VelocidadeInstruida & { nota?: string } {
+  if (v.mach !== undefined) {
+    if (p.mmo && v.mach > p.mmo) return { mach: p.mmo, nota: `acima da MMO do tipo (M${p.mmo.toFixed(2)})` };
+    return { mach: v.mach };
+  }
+  const cas = v.casKt!, min = p.aproximacao.casKt;
+  if (p.vmoKt && cas > p.vmoKt) return { casKt: p.vmoKt, nota: `acima da VMO do tipo (${p.vmoKt} kt)` };
+  if (cas < min) return { casKt: min, nota: `abaixo da velocidade de aproximação do tipo (${min} kt)` };
+  return { casKt: cas };
+}
+
+/** TAS (kt) da velocidade instruída na altitude dada. */
+export function tasInstruidaKt(v: VelocidadeInstruida, altFt: number): number {
+  return v.mach !== undefined ? machParaTasKt(v.mach, altFt) : casParaTasKt(v.casKt!, altFt);
+}
+
+// ---------- espera (passo 4) ----------
+/**
+ * Velocidade máxima na espera por faixa de altitude e tempo da perna de afastamento.
+ * Fonte: ICAO Doc 8168 (PANS-OPS) Vol. I/II, seção de espera — 230 kt até 14.000 ft, 240 kt até
+ * FL200, 265 kt até FL340, M0,83 acima; perna de 1 min até 14.000 ft e 1,5 min acima.
+ * Conferir edição vigente e as velocidades publicadas na AIP Brasil para cada espera.
+ */
+export const ESPERA_FAIXAS = [
+  { ateFt: 14000, casKt: 230, pernaS: 60 },
+  { ateFt: 20000, casKt: 240, pernaS: 90 },
+  { ateFt: 34000, casKt: 265, pernaS: 90 },
+] as const;
+export const ESPERA_MACH_ACIMA = 0.83;
+
+/** Limite de velocidade (CAS ou Mach) e tempo da perna de afastamento na altitude dada. */
+export function parametrosEspera(altFt: number): { casKt?: number; mach?: number; pernaS: number } {
+  const f = ESPERA_FAIXAS.find(x => altFt <= x.ateFt);
+  return f ? { casKt: f.casKt, pernaS: f.pernaS } : { mach: ESPERA_MACH_ACIMA, pernaS: 90 };
+}

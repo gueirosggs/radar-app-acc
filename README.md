@@ -46,6 +46,7 @@ npm run bench:core -- 150     # tick do núcleo
 - Tema "Sala iluminada" padrão + caixas de estado com piscar a 2 Hz (`docs/view2d.md`).
 - Desempenho: ISA, CAS/TAS/Mach, vento e perfis OpenAP no cenário (`docs/desempenho.md`). Dados do OpenAP (GPL-3.0) em `public/openap/`, carregados à parte, fora do pacote.
 - Handoff e transferência de comunicações (operador × setores automáticos, atalhos A/H/T, evidência de limite sem handoff): `docs/handoff.md`.
+- Plano de voo, comandos por texto (`SIM110 P270D N150 V250`), espera, direto, SSR, XFL, troca de pista e strips do console: `docs/plano_de_voo.md`.
 - Proposta: tráfego a partir da HOTRAN/SIROS, exercícios básicos e comandos do pseudopiloto: `docs/trafego_real_exercicios_pseudopiloto.md` (decisões na seção 1.4).
 - Estudo de tela para sala iluminada, handoff, plano de voo, desempenho (BADA/OpenAP) e lado piloto: `docs/estudo_ihm_desempenho_pseudopiloto.md` (decisões pendentes na seção 5).
 - Pendente: F2 (3D), núcleo de dados do anexo, A1–A4.
