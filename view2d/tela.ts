@@ -7,7 +7,7 @@
  * Interação: roda = zoom no cursor; arrastar = pan; clique (alvo ou etiqueta) = seleciona; segundo clique na etiqueta da selecionada = gira a etiqueta; Shift+arrastar = régua;
  * botão direito = menu de alterações (onMenu); segundo clique na etiqueta da aeronave selecionada = gira a etiqueta (8 posições).
  */
-import { type Simulacao, type Trafego, VOLUMES, AERODROMOS, PISTAS_EM_USO, cabeceira, naFinal } from '../core/cenario';
+import { type Simulacao, type Trafego, VOLUMES, AERODROMOS, PISTAS_EM_USO, cabeceira, naFinal, frequencia } from '../core/cenario';
 import { PROJ_CRCEA_SE, paraNM } from '../core/projection';
 import { linhasEtiqueta } from '../core/etiqueta';
 import { rumo as rumoNM, norm360 } from '../core/geo';
@@ -29,6 +29,35 @@ export interface OpcoesTela {
 }
 
 const COSTA = (JSON.parse(coastRaw).features[0].geometry.coordinates as number[][]).map(([lon, lat]) => paraNM(PROJ_CRCEA_SE, lat, lon));
+
+/**
+ * Centro (centroide de área) da parte de um polígono de tela dentro do retângulo [x0,x1]×[y0,y1]
+ * (recorte de Sutherland–Hodgman). Nulo se nada do polígono estiver visível.
+ */
+export function centroVisivel(ax: number[], ay: number[], x0: number, y0: number, x1: number, y1: number): { x: number; y: number } | null {
+  let pts = ax.map((x, i) => [x, ay[i]] as [number, number]);
+  const lados: [(p: [number, number]) => boolean, (a: [number, number], b: [number, number]) => [number, number]][] = [
+    [p => p[0] >= x0, (a, b) => [x0, a[1] + (b[1] - a[1]) * (x0 - a[0]) / (b[0] - a[0])]],
+    [p => p[0] <= x1, (a, b) => [x1, a[1] + (b[1] - a[1]) * (x1 - a[0]) / (b[0] - a[0])]],
+    [p => p[1] >= y0, (a, b) => [a[0] + (b[0] - a[0]) * (y0 - a[1]) / (b[1] - a[1]), y0]],
+    [p => p[1] <= y1, (a, b) => [a[0] + (b[0] - a[0]) * (y1 - a[1]) / (b[1] - a[1]), y1]],
+  ];
+  for (const [dentro, corte] of lados) {
+    const ent = pts; pts = [];
+    for (let i = 0; i < ent.length; i++) {
+      const a = ent[i], b = ent[(i + 1) % ent.length];
+      if (dentro(b)) { if (!dentro(a)) pts.push(corte(a, b)); pts.push(b); } else if (dentro(a)) pts.push(corte(a, b));
+    }
+    if (!pts.length) return null;
+  }
+  let A = 0, cx = 0, cy = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const [xa, ya] = pts[i], [xb, yb] = pts[(i + 1) % pts.length], k = xa * yb - xb * ya;
+    A += k; cx += (xa + xb) * k; cy += (ya + yb) * k;
+  }
+  if (Math.abs(A) < 1e-6) return null;
+  return { x: cx / (3 * A), y: cy / (3 * A) };
+}
 
 export class Tela2D {
   readonly cv: HTMLCanvasElement;
@@ -204,6 +233,7 @@ export class Tela2D {
     // cor do órgão; setores (ex.: "APP-SP S1", variante TMA-SP 2000) herdam a cor do órgão ("APP-SP")
     const cor = (o: string) => t.volume[o] ?? t.volume[o.split(' ')[0]] ?? t.mapa;
     const rotulos: { x: number; y: number }[] = [];
+    const acc: { v: (typeof VOLUMES)[number]; ax: number[]; ay: number[] }[] = [];
     for (const v of VOLUMES) {
       c.strokeStyle = cor(v.props.orgao); c.setLineDash(v.props.ilustrativo ? [6, 5] : []);
       for (const anel of v.aneis) { c.beginPath(); anel.forEach((p, i) => (i ? c.lineTo(this.sx(p.x, p.y), this.sy(p.x, p.y)) : c.moveTo(this.sx(p.x, p.y), this.sy(p.x, p.y)))); c.closePath(); c.stroke(); }
@@ -215,8 +245,23 @@ export class Tela2D {
         while (rotulos.some(r => Math.abs(r.x - lx) < 120 && Math.abs(r.y - ly) < 14)) ly += 14;
         rotulos.push({ x: lx, y: ly });
         c.fillText(`${v.props.nome} ${Math.round(v.props.piso_ft / 100).toString().padStart(3, '0')}–${Math.round(v.props.teto_ft / 100)}`, lx, ly);
-      }
+      } else if (v.props.orgao.startsWith('ACC')) acc.push({ v, ax, ay });
     }
+    // setores de ACC: rótulo no centro da parte VISÍVEL do setor (os setores são maiores que a tela), com faixa de
+    // níveis e frequência fictícia; setores empilhados (baixo/alto, mesmo contorno) ficam um abaixo do outro
+    c.font = '12px system-ui,sans-serif'; c.textAlign = 'center';
+    for (const { v, ax, ay } of acc) {
+      const ctr = centroVisivel(ax, ay, 30, 30, this.W - 30, this.H - 40); if (!ctr) continue;
+      const fl = (ft: number) => Math.round(ft / 100).toString().padStart(3, '0');
+      const f = frequencia(v.props.orgao);
+      const linhas = [v.props.nome, `FL${fl(v.props.piso_ft)}–${fl(v.props.teto_ft)}${f ? ' · ' + f : ''}`];
+      let y = ctr.y - 7;
+      while (rotulos.some(r => Math.abs(r.x - (ctr.x - 40)) < 120 && Math.abs(r.y - y) < 28)) y += 30;
+      rotulos.push({ x: ctr.x - 40, y });
+      c.fillStyle = cor(v.props.orgao);
+      linhas.forEach((l, i) => c.fillText(l, ctr.x, y + i * 14));
+    }
+    c.textAlign = 'start';
     c.setLineDash([]);
     // pistas e eixo estendido das pistas em uso (marcas a cada 5 NM até 15 NM)
     c.font = '11px system-ui,sans-serif';

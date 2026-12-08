@@ -95,3 +95,13 @@ describe('cenário F1', () => {
     expect(s.log.lista('instrucao').length).toBe(2);
   });
 });
+
+describe('rótulo de setor de ACC: centro da parte visível', async () => {
+  const { centroVisivel } = await import('../view2d/tela');
+  it('quadrado inteiro na tela: centro do quadrado; maior que a tela: centro da tela; fora: nulo', () => {
+    expect(centroVisivel([10, 30, 30, 10], [10, 10, 30, 30], 0, 0, 100, 100)).toEqual({ x: 20, y: 20 });
+    const c = centroVisivel([-500, 500, 500, -500], [-500, -500, 500, 500], 0, 0, 200, 100)!;
+    expect(c.x).toBeCloseTo(100); expect(c.y).toBeCloseTo(50);
+    expect(centroVisivel([300, 400, 400, 300], [10, 10, 20, 20], 0, 0, 200, 100)).toBeNull();
+  });
+});

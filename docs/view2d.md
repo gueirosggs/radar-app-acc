@@ -132,3 +132,10 @@ monitor: o eixo foi refeito em 090/270°M (antes era um retângulo leste-oeste v
 horizontal com norte verdadeiro). Medido: eixo projetado 089,99°M; tempo da ponte dentro do corredor 47,3% →
 50,4% e fora dele (ACC-CW) 2,6% → 0%. O eixo real SBSP–SBRJ é 078°V/100°M: o 090°M é suposição de desenho,
 **a conferir** com a AIP ENR 3 / carta ENRC vigente.
+
+### Rótulos dos setores de ACC (08/12/2026)
+
+Cada setor de ACC mostra nome, faixa de níveis e frequência fictícia (ex.: "ACC-CW 3 (leste baixo) / FL000–245 ·
+126,325"). Como os setores são maiores que a tela, o rótulo vai no centro da parte **visível** do setor
+(recorte do polígono pela tela, `centroVisivel`) e acompanha zoom e arrasto. Setores empilhados (baixo/alto,
+mesmo contorno) ficam um abaixo do outro. Cor do órgão, a mesma do contorno.
