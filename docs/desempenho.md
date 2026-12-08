@@ -9,19 +9,27 @@ vento e um `ModeloDesempenho` com o OpenAP como provedor padrão (decisão do id
 |---|---|
 | `core/atmosfera.ts` | ISA até 20 km, CAS↔TAS (escoamento compressível), Mach↔TAS, crossover CAS/Mach, componente de vento, razão de curva |
 | `core/desempenho.ts` | interface `ModeloDesempenho`, `ProvedorOpenAP`, perfis genéricos de turboélice, programa de velocidade, razão vertical por faixa, nível no teto |
-| `data/openap/wrap.json` | subconjunto dos dados do OpenAP 2.6.2 (WRAP + limites do tipo) para os 7 jatos do cenário |
-| `data/openap/LICENSE` | texto da GPL-3.0 (licença da pasta de dados do OpenAP) |
+| `public/openap/wrap.json` | subconjunto dos dados do OpenAP 2.6.2 (WRAP + limites do tipo) para os 7 jatos do cenário |
+| `public/openap/LICENSE` | texto da GPL-3.0 (licença da pasta de dados do OpenAP) |
 | `tools/gerar_openap.py` | gera o `wrap.json` a partir da pasta `openap/data` do pacote (só biblioteca padrão) |
+| `tests/setup.ts` + `vitest.config.ts` | nos testes, lê o `wrap.json` do disco e define o OpenAP como padrão |
 | `tests/desempenho.test.ts` | 20 testes: ISA, conversões, curva, vento, perfis e cenário |
 
-## Licença dos dados — ATENÇÃO
+## Licença dos dados e carregamento à parte
 
 O **código** do OpenAP é LGPL-3.0, mas a **pasta de dados** (`openap/data/LICENSE`) é **GPL-3.0**. O
-`data/openap/wrap.json` é obra derivada desses dados e segue a GPL-3.0; o texto vai junto. O repositório
-não tem licença declarada e a página publicada inclui esses dados no pacote JavaScript. Decisão pendente
-do idealizador: (a) licenciar o projeto sob GPL-3.0 (o repositório já é público, então o código-fonte já
-está disponível); ou (b) carregar o `wrap.json` à parte, em tempo de execução, sem embuti-lo no pacote.
-O BADA não entra no repositório em nenhuma hipótese (a licença proíbe redistribuir e exibir na web).
+`public/openap/wrap.json` é obra derivada desses dados e segue a GPL-3.0; o texto vai junto em
+`public/openap/LICENSE`.
+
+Decisão do idealizador (08/12/2026, opção b): os dados **não são embutidos** no pacote JavaScript.
+- O Vite copia `public/openap/` para `dist/openap/` sem processar.
+- A página chama `carregarOpenAP()` (`core/desempenho.ts`) antes de criar a simulação. Se o arquivo não
+  carregar, o painel mostra o erro e a simulação não começa: não há desempenho inventado como reserva.
+- O núcleo não importa o JSON: `Simulacao` usa `cfg.modelo` ou o padrão de `definirDesempenhoPadrao()`.
+- O pacote caiu de 71,4 kB para 58,4 kB (o restante é código).
+
+O BADA não entra no repositório em nenhuma hipótese (a licença proíbe redistribuir e exibir na web). Um
+provedor BADA futuro lerá os arquivos da licença localmente, pela mesma interface.
 
 ## Modelo
 

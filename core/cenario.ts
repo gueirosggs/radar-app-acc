@@ -28,7 +28,7 @@ import { type Aeronave, type CategoriaEsteira, novaAeronave, passo, instruirProa
 import { STCA_ROTA, STCA_TMA, esteira, stca, type AlertaEsteira, type AlertaSTCA } from './alerts';
 import { LogEventos } from './events';
 import { componenteCauda, razaoCurva, SEM_VENTO, tasParaCasKt, tasKtParaMach, type Vento } from './atmosfera';
-import { DESEMPENHO_PADRAO, nivelNoTeto, razaoVerticalFpm, tasProgramadaKt, type FaseVoo, type ModeloDesempenho, type PerfilTipo } from './desempenho';
+import { desempenhoPadrao, nivelNoTeto, razaoVerticalFpm, tasProgramadaKt, type FaseVoo, type ModeloDesempenho, type PerfilTipo } from './desempenho';
 import { carregarVolumes, setorDono, type Delegacao, type Volume } from './airspace';
 
 // ---------- dados ----------
@@ -93,9 +93,9 @@ export interface ConfigCenario {
   periodoVarreduraS: number; // 4–5 s (prompt principal)
   fase: string;              // fase de delegação do corredor (delegacao.json)
   vento: Vento;              // vento uniforme do cenário (F1: um só vetor para toda a área e altitudes)
-  modelo: ModeloDesempenho;  // provedor de desempenho (OpenAP por padrão)
+  modelo?: ModeloDesempenho; // provedor de desempenho; sem ele, o padrão definido em tempo de execução (OpenAP)
 }
-export const CONFIG_CENARIO_PADRAO: ConfigCenario = { n: 60, seed: 7, periodoVarreduraS: 4.5, fase: DELEGACAO.fase_vigente, vento: SEM_VENTO, modelo: DESEMPENHO_PADRAO };
+export const CONFIG_CENARIO_PADRAO: ConfigCenario = { n: 60, seed: 7, periodoVarreduraS: 4.5, fase: DELEGACAO.fase_vigente, vento: SEM_VENTO };
 
 // ---------- simulação ----------
 export class Simulacao {
@@ -110,9 +110,11 @@ export class Simulacao {
   private seq = 100;
   private rnd: () => number;
   cfg: ConfigCenario;
+  readonly modelo: ModeloDesempenho;
 
   constructor(cfg: Partial<ConfigCenario> = {}) {
     this.cfg = { ...CONFIG_CENARIO_PADRAO, ...cfg };
+    this.modelo = this.cfg.modelo ?? desempenhoPadrao();
     this.rnd = prng(this.cfg.seed);
     this.log.add(0, 'sistema', `Cenário F1 (fictício, polígonos ilustrativos): ${this.cfg.n} aeronaves, seed ${this.cfg.seed}, fase ${this.cfg.fase} do corredor`);
     this.popular();
@@ -166,7 +168,7 @@ export class Simulacao {
   }
 
   private criar(base: Omit<Trafego, 'a' | 'perf'>): Trafego {
-    const t = this.tipo(), perf = this.cfg.modelo.perfil(t.tipo);
+    const t = this.tipo(), perf = this.modelo.perfil(t.tipo);
     // nível acima do teto do tipo → maior nível do mesmo sentido que cabe (ex.: turboélice em sobrevoo)
     const rota = base.rota.map(f => ({ ...f, altFt: nivelNoTeto(f.altFt, perf.tetoFt) }));
     const p0 = rota[0], p1 = rota[Math.min(1, rota.length - 1)], proa = rumo(p0.x, p0.y, p1.x, p1.y);

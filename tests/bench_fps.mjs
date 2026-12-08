@@ -13,7 +13,7 @@ import { extname, join } from 'node:path';
 
 const n = Number(process.argv[2] ?? 150), seg = Number(process.argv[3] ?? 15), png = process.argv[4];
 const raiz = new URL('../dist/', import.meta.url).pathname;
-const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 const srv = createServer(async (req, res) => {
   try { const p = join(raiz, decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
     res.writeHead(200, { 'content-type': tipos[extname(p)] ?? 'application/octet-stream' }); res.end(await readFile(p)); }

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { isa, casParaTasKt, tasParaCasKt, machParaTasKt, tasKtParaMach, altCrossover, razaoCurva, componenteCauda, KT, FT } from '../core/atmosfera';
-import { DESEMPENHO_PADRAO, nivelNoTeto, razaoVerticalFpm, tasProgramadaKt, programaVelocidade } from '../core/desempenho';
+import { desempenhoPadrao, nivelNoTeto, razaoVerticalFpm, tasProgramadaKt, programaVelocidade } from '../core/desempenho';
 import { Simulacao } from '../core/cenario';
 
 describe('atmosfera ISA (ICAO Doc 7488)', () => {
@@ -43,7 +43,7 @@ describe('razão de curva e vento', () => {
 });
 
 describe('perfis (OpenAP WRAP e genéricos)', () => {
-  const a320 = DESEMPENHO_PADRAO.perfil('A320');
+  const a320 = desempenhoPadrao().perfil('A320');
   it('A320 do WRAP: subida 151 m/s CAS (≈ 293,5 kt), Mach 0,78, teto 12.500 m (≈ 41.010 ft)', () => {
     expect(a320.subida.casKt).toBeCloseTo(293.5, 1); expect(a320.subida.mach).toBe(0.78); expect(a320.tetoFt).toBeCloseTo(41010, 0);
     expect(a320.estimado).toBe(false);
@@ -61,9 +61,9 @@ describe('perfis (OpenAP WRAP e genéricos)', () => {
     expect(r[0]).toBeGreaterThan(r[1]); expect(r[1]).toBeGreaterThan(r[2]);
   });
   it('E195 usa o WRAP do E190; AT76 e C208 são genéricos estimados (não o sinônimo AT76 → E190)', () => {
-    expect(DESEMPENHO_PADRAO.perfil('E195').fonte).toContain('E190');
-    expect(DESEMPENHO_PADRAO.perfil('AT76').estimado).toBe(true); expect(DESEMPENHO_PADRAO.perfil('AT76').subida.mach).toBeUndefined();
-    expect(DESEMPENHO_PADRAO.perfil('XXXX').fonte).toContain('sem dados');
+    expect(desempenhoPadrao().perfil('E195').fonte).toContain('E190');
+    expect(desempenhoPadrao().perfil('AT76').estimado).toBe(true); expect(desempenhoPadrao().perfil('AT76').subida.mach).toBeUndefined();
+    expect(desempenhoPadrao().perfil('XXXX').fonte).toContain('sem dados');
   });
   it('nível acima do teto vai para o maior do mesmo sentido', () => {
     expect(nivelNoTeto(37000, 25000)).toBe(25000); expect(nivelNoTeto(36000, 25000)).toBe(24000); expect(nivelNoTeto(33000, 41000)).toBe(33000);

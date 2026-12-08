@@ -10,13 +10,14 @@ Idealização, concepção operacional, requisitos e validação crítica: Gilma
 | Pasta | Conteúdo |
 |---|---|
 | `core/` | motor único do radar, sem dependência de desenho: geo, projection, sim, airspace, alerts, events, etiqueta, cenario, atmosfera, desempenho |
-| `data/` | `normas.json` (fontes, rótulo "conferir edição vigente"), espaço aéreo, aeródromos e `openap/` (desempenho, GPL-3.0) |
+| `data/` | `normas.json` (fontes, rótulo "conferir edição vigente"), espaço aéreo, aeródromos |
 | `view2d/` | tela 2D estilo STARS em Canvas 2D (`docs/view2d.md`) |
 | `ui/` | painel: posição, tema/contraste, instruções, alertas, linha do tempo |
 | `view3d/` | cena 3D (F2, pendente) |
 | `training/` | anexo: exercícios sobre o mesmo motor (`a5_rosa.ts`, catálogo de 24 tipos) |
 | `assessment/` | anexo: avaliação e painel de desempenho (`a5_avaliacao.ts`) |
 | `tests/` | testes Vitest; `tests/ref/` guarda a referência oficial e as medições |
+| `public/openap/` | dados de desempenho do OpenAP (GPL-3.0), servidos à parte do pacote |
 | `docs/` | documentação por exercício |
 
 ## Por que um só repositório
@@ -43,6 +44,6 @@ npm run bench:core -- 150     # tick do núcleo
 - F1 núcleo pronto (sim, airspace, alerts, events, projection; 44 testes): `docs/nucleo.md`.
 - F1 tela 2D pronta (etiqueta, rastro, projeção, varredura, zoom/pan, anéis, régua, seleção, filtro por console, temas com contraste, tráfego fictício, instruções, linha do tempo); 61 fps com 150 aeronaves (indicativo): `docs/view2d.md`. **F1 fechada.**
 - Tema "Sala iluminada" padrão + caixas de estado com piscar a 2 Hz (`docs/view2d.md`).
-- Desempenho: ISA, CAS/TAS/Mach, vento e perfis OpenAP no cenário (`docs/desempenho.md`). **Licença dos dados do OpenAP (GPL-3.0) pendente de decisão.**
+- Desempenho: ISA, CAS/TAS/Mach, vento e perfis OpenAP no cenário (`docs/desempenho.md`). Dados do OpenAP (GPL-3.0) em `public/openap/`, carregados à parte, fora do pacote.
 - Estudo de tela para sala iluminada, handoff, plano de voo, desempenho (BADA/OpenAP) e lado piloto: `docs/estudo_ihm_desempenho_pseudopiloto.md` (decisões pendentes na seção 5).
 - Pendente: F2 (3D), núcleo de dados do anexo, A1–A4.

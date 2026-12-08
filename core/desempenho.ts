@@ -9,14 +9,14 @@
  *
  * Fontes (conferir edição vigente):
  *  - OpenAP 2.6.2, modelo WRAP (Sun, Ellerbroek & Hoekstra, "WRAP: An open-source kinematic aircraft
- *    performance model", Transportation Research Part C, 2019), dados em data/openap/wrap.json (GPL-3.0,
- *    ver data/openap/LICENSE). Usamos o valor "opt" (mais provável) como nominal e o extremo da faixa
+ *    performance model", Transportation Research Part C, 2019), dados em public/openap/wrap.json (GPL-3.0,
+ *    ver public/openap/LICENSE). Os dados NÃO são embutidos no pacote JavaScript (decisão do idealizador,
+ *    08/12/2026): a página os carrega à parte (carregarOpenAP) e os testes, do disco. Usamos o valor "opt" (mais provável) como nominal e o extremo da faixa
  *    como máximo.
  *  - Limite de 250 kt IAS abaixo do FL100: ICA 100-12 (Regras do Ar) / ICAO Anexo 11, Apêndice 4.
  *  - AT76 e C208: o OpenAP não tem WRAP de turboélice (o sinônimo do próprio OpenAP mapeia AT76 → E190,
  *    um jato). Perfis GENÉRICOS ESTIMADOS (valor de projeto), a conferir com a ficha do fabricante.
  */
-import wrapRaw from '../data/openap/wrap.json';
 import { altCrossover, casParaTasKt, FT, KT, machParaTasKt } from './atmosfera';
 
 export type FaseVoo = 'subida' | 'cruzeiro' | 'descida' | 'aproximacao';
@@ -49,7 +49,8 @@ const MS_KT = 1 / KT;          // m/s → kt
 // ---------- provedor OpenAP ----------
 type VarWrap = Record<string, { opt: number; min: number; max: number }>;
 interface TipoWrap { wrap: string; aeronave: { aircraft: string; ceiling: number; vmo: number; mmo: number }; var: VarWrap }
-const WRAP = (wrapRaw as unknown as { tipos: Record<string, TipoWrap> }).tipos;
+/** Formato de public/openap/wrap.json (gerado por tools/gerar_openap.py). */
+export interface DadosOpenAP { fonte: string; licenca: string; tipos: Record<string, TipoWrap> }
 
 function perfilOpenAP(tipo: string, w: TipoWrap): PerfilTipo {
   const v = (k: string) => w.var[k].opt, ext = (k: string) => Math.max(Math.abs(w.var[k].min), Math.abs(w.var[k].max));
@@ -100,17 +101,36 @@ const GENERICOS: Record<string, PerfilTipo> = {
 export class ProvedorOpenAP implements ModeloDesempenho {
   readonly nome = 'OpenAP 2.6.2 (WRAP)';
   private cache = new Map<string, PerfilTipo>();
+  constructor(private dados: DadosOpenAP) {
+    if (!dados?.tipos?.A320) throw new Error('Dados do OpenAP inválidos: falta o tipo A320 (referência de fallback).');
+  }
   perfil(tipo: string): PerfilTipo {
     let p = this.cache.get(tipo);
     if (!p) {
-      const w = WRAP[tipo];
-      p = w ? perfilOpenAP(tipo, w) : GENERICOS[tipo] ?? { ...perfilOpenAP('A320', WRAP.A320), tipo, fonte: `Tipo ${tipo} sem dados: usado A320 (OpenAP)`, estimado: true };
+      const W = this.dados.tipos, w = W[tipo];
+      p = w ? perfilOpenAP(tipo, w) : GENERICOS[tipo] ?? { ...perfilOpenAP('A320', W.A320), tipo, fonte: `Tipo ${tipo} sem dados: usado A320 (OpenAP)`, estimado: true };
       this.cache.set(tipo, p);
     }
     return p;
   }
 }
-export const DESEMPENHO_PADRAO: ModeloDesempenho = new ProvedorOpenAP();
+
+// ---------- modelo padrão (definido em tempo de execução) ----------
+let padrao: ModeloDesempenho | null = null;
+/** Define o modelo usado quando o cenário não recebe um (a página chama após carregar os dados). */
+export function definirDesempenhoPadrao(m: ModeloDesempenho) { padrao = m; }
+export function desempenhoPadrao(): ModeloDesempenho {
+  if (!padrao) throw new Error('Modelo de desempenho não carregado: chame carregarOpenAP() (página) ou definirDesempenhoPadrao() (testes).');
+  return padrao;
+}
+/** Busca public/openap/wrap.json (arquivo separado do pacote, GPL-3.0) e define o OpenAP como padrão. */
+export async function carregarOpenAP(url = './openap/wrap.json'): Promise<ProvedorOpenAP> {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`Não foi possível carregar ${url} (HTTP ${r.status}).`);
+  const m = new ProvedorOpenAP(await r.json() as DadosOpenAP);
+  definirDesempenhoPadrao(m);
+  return m;
+}
 
 // ---------- perguntas do motor ao perfil ----------
 /** CAS e Mach programados para a fase, já com o limite de 250 kt abaixo do FL100 e uma restrição opcional (kt CAS). */

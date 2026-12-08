@@ -5,8 +5,8 @@ de desempenho usado pelo simulador: variáveis WRAP (opt/min/max) e limites do a
 (ceiling, vmo, mmo) dos tipos do cenário.
 
 LICENÇA DOS DADOS: a pasta openap/data é GPL-3.0 (o código do pacote é LGPL-3.0). O arquivo gerado
-(data/openap/wrap.json) é obra derivada desses dados e segue GPL-3.0; o texto da licença vai junto em
-data/openap/LICENSE. Unidades mantidas como no WRAP: m/s, km, m/s vertical.
+(public/openap/wrap.json) é obra derivada desses dados e segue GPL-3.0; o texto da licença vai junto em
+public/openap/LICENSE. Unidades mantidas como no WRAP: m/s, km, m/s vertical.
 
 Uso:  python3 tools/gerar_openap.py <pasta openap/data>   (ex.: pip download openap==2.6.2 e descompactar)
 Só biblioteca padrão; o YAML dos tipos é lido por linha (campos simples de primeiro nível).
@@ -41,12 +41,12 @@ def aeronave(p: Path):
 def main(raiz: str):
     r = Path(raiz)
     dados = {'fonte': 'OpenAP 2.6.2 (Sun, Ellerbroek, Hoekstra; https://github.com/junzis/openap), pasta data/wrap e data/aircraft',
-             'licenca': 'GPL-3.0 (dados do OpenAP); ver data/openap/LICENSE',
+             'licenca': 'GPL-3.0 (dados do OpenAP); ver public/openap/LICENSE',
              'unidades': 'WRAP: velocidade m/s, altitude/distância km, razão vertical m/s; ceiling m; vmo kt; mmo Mach',
              'tipos': {}}
     for tipo, (w, a) in TIPOS.items():
         dados['tipos'][tipo] = {'wrap': w, 'aeronave': aeronave(r / 'aircraft' / f'{a}.yml'), 'var': wrap(r / 'wrap' / f'{w}.txt')}
-    dst = Path(__file__).resolve().parent.parent / 'data' / 'openap'
+    dst = Path(__file__).resolve().parent.parent / 'public' / 'openap'
     dst.mkdir(parents=True, exist_ok=True)
     (dst / 'wrap.json').write_text(json.dumps(dados, ensure_ascii=False, indent=1) + '\n')
     shutil.copyfile(r / 'LICENSE', dst / 'LICENSE')

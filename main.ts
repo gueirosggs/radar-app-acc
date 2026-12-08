@@ -3,11 +3,20 @@
  * a tela desenha a cada quadro (requestAnimationFrame) a partir dos plotes da última varredura.
  * Métricas expostas em window.__metricas para a medição de fps (tests/bench_fps.mjs).
  * Parâmetros de URL opcionais (uso local/medição): ?n=150&seed=7
+ * Os dados de desempenho (OpenAP, GPL-3.0) vêm de ./openap/wrap.json, arquivo separado do pacote:
+ * a simulação só começa depois de carregá-los.
  */
 import { Simulacao } from './core/cenario';
 import { Tela2D } from './view2d/tela';
 import { TEMAS } from './view2d/temas';
 import { montarPainel, type Controle } from './ui/painel';
+import { carregarOpenAP } from './core/desempenho';
+
+try { await carregarOpenAP(); }
+catch (e) {
+  document.querySelector('#painel')!.textContent = `Falha ao carregar os dados de desempenho (openap/wrap.json): ${(e as Error).message}`;
+  throw e;
+}
 
 const q = new URLSearchParams(location.search);
 let sim = new Simulacao({ n: Number(q.get('n')) || 60, seed: Number(q.get('seed')) || 7 });

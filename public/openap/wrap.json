@@ -1,6 +1,6 @@
 {
  "fonte": "OpenAP 2.6.2 (Sun, Ellerbroek, Hoekstra; https://github.com/junzis/openap), pasta data/wrap e data/aircraft",
- "licenca": "GPL-3.0 (dados do OpenAP); ver data/openap/LICENSE",
+ "licenca": "GPL-3.0 (dados do OpenAP); ver public/openap/LICENSE",
  "unidades": "WRAP: velocidade m/s, altitude/distância km, razão vertical m/s; ceiling m; vmo kt; mmo Mach",
  "tipos": {
   "A320": {
