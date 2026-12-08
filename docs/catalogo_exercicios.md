@@ -33,7 +33,7 @@ Um exercício pode servir a mais de uma finalidade (ex.: FO-07 convencional tamb
 | FO-11 | Identificação, perda e reidentificação | todos | código duplicado / falha de transponder no cenário |
 | FO-12 | Vetoração em corredor com gates | APP | — |
 | FO-13 | Conflitos por geometria | ACC | gerador de conflito por geometria |
-| FO-14 | Sequenciamento com saídas cruzando as chegadas | APP | partidas (SID ilustrativa) |
+| FO-14 | Sequenciamento com saídas cruzando as chegadas | APP | — (partidas feitas 08/12/2026) |
 | FO-15 | Reorientação e limite de autorização | ACC | — |
 | FO-16 | Passagem de serviço em posição | todos | — |
 | RC-07 | Transição de carga pico ↔ vale | todos | demanda programada no tempo |

@@ -14,6 +14,8 @@ auxílios (2 ou 3 letras). Posições derivadas das cabeceiras de `data/airports
 | Nome | Onde | Exemplo |
 |---|---|---|
 | `G<aa><n>` | portão de chegada a 45 NM da cabeceira em uso, a −60°, −30°, 0°, +30°, +60° do prolongamento do eixo | `GSP3` |
+| `S<aa><n>` | portão de saída a 45 NM da cabeceira em uso, a −90°, −45°, 0°, +45°, +90° do rumo de decolagem | `SSP3` |
+| `D<aa><pista>` | fixo de saída a 8 NM no rumo de decolagem, para cada cabeceira | `DSP35L` |
 | `I<aa><pista>` | IF a 15 NM no prolongamento, para cada cabeceira | `ISP17R` |
 | `F<aa><pista>` | fixo a 8 NM | `FSP17R` |
 | `RW<pista>` | cabeceira (só na rota da aeronave) | `RW17R` |
@@ -22,6 +24,22 @@ auxílios (2 ou 3 letras). Posições derivadas das cabeceiras de `data/airports
 `aa` são as duas últimas letras do ICAO (SBSP → `SP`). As chegadas agora entram por um dos 5 portões, em
 vez de um azimute contínuo. Isso concentra o tráfego em 5 pontos por aeródromo, o que é mais próximo de uma
 STAR e permite o "direto" por nome. STAR e SID reais ficam para a Fase 2 (decisão do idealizador, 08/12/2026).
+
+### 1.1 SID ilustrativa (partidas)
+
+Rota gerada por `novaPartida` (`core/cenario.ts`). **Não é procedimento publicado.**
+
+| Ponto | Distância da cabeceira | Nível/altitude | Velocidade |
+|---|---|---|---|
+| início (já no ar) | 2 NM no rumo de decolagem | elevação + 1.500 ft | 180 kt |
+| `D<aa><pista>` | 8 NM | elevação + 5.000 ft | programa (≤ 250 kt abaixo do FL100) |
+| `S<aa><n>` | 45 NM, um dos 5 portões | FL170 se o rumo magnético do portão for < 180°, senão FL180 | programa |
+| fim | 120 NM no rumo do portão | cruzeiro: FL330/350/370 (rumo < 180°) ou FL340/360/380 | programa |
+
+- Níveis por regra semicircular sobre o rumo **magnético** (ICA 100-12; conferir edição vigente).
+- A aeronave já começa sob controle do APP: a transferência TWR→APP na decolagem não é modelada.
+- Os portões S têm mais abertura (±90°) que os de chegada (±60°) para que as saídas cruzem as chegadas
+  (exercício FO-14).
 
 ## 2. Plano de voo da aeronave
 
@@ -115,7 +133,8 @@ previsão de setor e o passo do motor entre quadros).
 
 ## 8. Limitações
 
-- Sem SID: partidas continuam fora (ordem sugerida, item 4).
+- SID ilustrativa só (seção 1.1); sem SID/STAR reais da AIP até a Fase 2.
+- Sem transferência TWR→APP na decolagem.
 - "Retomar" volta ao próximo fixo da rota, mesmo que tenha ficado para trás durante a vetoração.
 - XFL não muda o perfil da aeronave; é registro de coordenação.
 - Frequência é só registro; a transferência de comunicação continua sendo a ação TOC do controlador.

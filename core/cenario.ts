@@ -4,6 +4,8 @@
  *
  * Fluxos (prompt principal, DADOS – Fase 1):
  *  - chegadas ILS em SBSP 17R, SBGR, SBKP, SBRJ, SBGL (cabeceira em uso configurável em PISTAS_EM_USO);
+ *  - partidas por SID ILUSTRATIVA dos mesmos 5 aeródromos (subida no eixo, fixo D a 8 NM, portão de saída
+ *    a 45 NM e continuação para o nível de cruzeiro), cruzando o fluxo de chegada (FO-14);
  *  - ponte aérea SBSP↔SBRJ pelo corredor (ACC-CW, delegável conforme a fase de data/delegacao.json);
  *  - sobrevoos do ACC em FL330–FL390.
  * Indicativos fictícios. Rotas e perfis são ilustrativos (não são procedimentos publicados).
@@ -69,9 +71,14 @@ export const naFinal = (t: Ponto & { rumo: number }, d: number): Ponto =>
  *  - portões de chegada `G<aa><n>` (aa = 2 últimas letras do ICAO, n = 1..5), a 45 NM da cabeceira em uso,
  *    a −60°, −30°, 0°, +30°, +60° do prolongamento do eixo;
  *  - IF `I<aa><pista>` a 15 NM e fixo a 8 NM `F<aa><pista>`, para cada cabeceira dos 5 aeródromos;
- *  - meio da ponte aérea `PTE1` (SP→RJ) e `PTE2` (RJ→SP).
+ *  - meio da ponte aérea `PTE1` (SP→RJ) e `PTE2` (RJ→SP);
+ *  - SID ilustrativa: fixo inicial `D<aa><pista>` a 8 NM da cabeceira no rumo de decolagem e portões de saída
+ *    `S<aa><n>` a 45 NM, a −90°, −45°, 0°, +45°, +90° do rumo de decolagem da pista em uso.
  */
 export const PORTOES_AZ = [-60, -30, 0, 30, 60];
+export const SAIDAS_AZ = [-90, -45, 0, 45, 90];
+/** SID ilustrativa: distâncias (NM) da cabeceira — início da subida no radar, fixo D, portão de saída, fim. */
+export const SID_NM = { inicio: 2, fixoD: 8, portao: 45, fim: 120 };
 export const FIXOS = new Map<string, Ponto>();
 const nomeIF = (icao: string, rwy: string) => `I${icao.slice(2)}${rwy}`;
 const nomeF8 = (icao: string, rwy: string) => `F${icao.slice(2)}${rwy}`;
@@ -79,6 +86,14 @@ const nomePortao = (icao: string, k: number) => `G${icao.slice(2)}${k + 1}`;
 function portao(icao: string, k: number): Ponto {
   const t = cabeceira(icao, PISTAS_EM_USO[icao]), az = norm360(t.rumo + 180 + PORTOES_AZ[k]);
   return { x: t.x + 45 * Math.sin(rad(az)), y: t.y + 45 * Math.cos(rad(az)) };
+}
+const nomeD = (icao: string, rwy: string) => `D${icao.slice(2)}${rwy}`;
+const nomeSaida = (icao: string, k: number) => `S${icao.slice(2)}${k + 1}`;
+/** Ponto a `d` NM da cabeceira no rumo de decolagem (lado oposto ao da final). */
+const naDecolagem = (t: Ponto & { rumo: number }, d: number): Ponto => ({ x: t.x + d * Math.sin(rad(t.rumo)), y: t.y + d * Math.cos(rad(t.rumo)) });
+function saida(icao: string, k: number): Ponto {
+  const t = cabeceira(icao, PISTAS_EM_USO[icao]), az = norm360(t.rumo + SAIDAS_AZ[k]);
+  return { x: t.x + SID_NM.portao * Math.sin(rad(az)), y: t.y + SID_NM.portao * Math.cos(rad(az)) };
 }
 const meioPonte = (deSP: boolean): Ponto => {
   const [orig, dest] = deSP ? ['SBSP', 'SBRJ'] : ['SBRJ', 'SBSP'];
@@ -88,9 +103,10 @@ const meioPonte = (deSP: boolean): Ponto => {
 };
 for (const icao of Object.keys(PISTAS_EM_USO)) {
   PORTOES_AZ.forEach((_, k) => FIXOS.set(nomePortao(icao, k), portao(icao, k)));
+  SAIDAS_AZ.forEach((_, k) => FIXOS.set(nomeSaida(icao, k), saida(icao, k)));
   for (const c of AERODROMOS.find(a => a.icao === icao)!.cabeceiras) {
     const t = cabeceira(icao, c.rwy);
-    FIXOS.set(nomeIF(icao, c.rwy), naFinal(t, 15)); FIXOS.set(nomeF8(icao, c.rwy), naFinal(t, 8));
+    FIXOS.set(nomeIF(icao, c.rwy), naFinal(t, 15)); FIXOS.set(nomeF8(icao, c.rwy), naFinal(t, 8)); FIXOS.set(nomeD(icao, c.rwy), naDecolagem(t, SID_NM.fixoD));
   }
 }
 FIXOS.set('PTE1', meioPonte(true)); FIXOS.set('PTE2', meioPonte(false));
@@ -98,10 +114,12 @@ FIXOS.set('PTE1', meioPonte(true)); FIXOS.set('PTE2', meioPonte(false));
 // ---------- tipos do cenário ----------
 /** Fixo da rota: altitude a cruzar e, opcional, restrição de velocidade (kt CAS). Sem `kt`, vale o programa do tipo. */
 export interface Fixo extends Ponto { altFt: number; kt?: number; nome?: string }
-export type Fluxo = 'chegada' | 'ponte' | 'sobrevoo';
+export type Fluxo = 'chegada' | 'partida' | 'ponte' | 'sobrevoo';
 export interface Trafego {
   a: Aeronave; fluxo: Fluxo; rota: Fixo[]; i: number;
   destino?: string; pista?: string; thr?: Ponto;
+  /** Partida: aeródromo de origem (a pista é a de decolagem). */
+  origem?: string;
   dono: string | null; volume: string | null;
   /** Controle e comunicação (handoff/TOC). */
   ho: RegistroHandoff;
@@ -246,6 +264,28 @@ export class Simulacao {
     return { fluxo: 'chegada', rota, i: 0, destino: icao, pista, thr, dono: null, volume: null, manual: false };
   }
 
+  /**
+   * Partida por SID ILUSTRATIVA (não é procedimento publicado): aparece no radar a 2 NM da cabeceira, a
+   * 1.500 ft sobre o aeródromo; sobe no rumo da pista até o fixo D (8 NM, +5.000 ft), vai ao portão de saída
+   * (45 NM) no nível de saída da TMA e segue no mesmo azimute até 120 NM, subindo ao cruzeiro.
+   * Níveis pela regra semicircular do rumo MAGNÉTICO (ICA 100-12; conferir): saída FL170 (ímpar) / FL180 (par),
+   * cruzeiro FL330–370 ímpar / FL340–380 par. Velocidade: programa de subida do tipo, 250 kt abaixo do FL100.
+   */
+  private novaPartida(icao: string): Base {
+    const pista = PISTAS_EM_USO[icao], t = cabeceira(icao, pista), elev = t.elev;
+    const k = Math.min(SAIDAS_AZ.length - 1, Math.floor(this.rnd() * SAIDAS_AZ.length));
+    const s = saida(icao, k), impar = this.magnetico(rumo(t.x, t.y, s.x, s.y)) < 180;
+    const az = norm360(t.rumo + SAIDAS_AZ[k]), fim = { x: t.x + SID_NM.fim * Math.sin(rad(az)), y: t.y + SID_NM.fim * Math.cos(rad(az)) };
+    const cruz = (impar ? [33000, 35000, 37000] : [34000, 36000, 38000])[Math.floor(this.rnd() * 3)];
+    const rota: Fixo[] = [
+      { ...naDecolagem(t, SID_NM.inicio), altFt: elev + 1500, kt: 180 },
+      { ...naDecolagem(t, SID_NM.fixoD), altFt: elev + 5000, nome: nomeD(icao, pista) },
+      { ...s, altFt: impar ? 17000 : 18000, nome: nomeSaida(icao, k) },
+      { ...fim, altFt: cruz },
+    ];
+    return { fluxo: 'partida', rota, i: 0, origem: icao, pista, dono: null, volume: null, manual: false };
+  }
+
   private novaPonte(deSP: boolean): Base {
     const [orig, dest] = deSP ? ['SBSP', 'SBRJ'] : ['SBRJ', 'SBSP'];
     const o = pontoAero(orig), d = pontoAero(dest), r = rumo(o.x, o.y, d.x, d.y);
@@ -291,7 +331,7 @@ export class Simulacao {
   }
 
   /**
-   * Mistura: 50% chegadas (5 aeródromos), 10% ponte aérea, 40% sobrevoos. Cada fluxo é espalhado
+   * Mistura: 35% chegadas e 15% partidas (5 aeródromos), 10% ponte aérea, 40% sobrevoos. Cada fluxo é espalhado
    * uniformemente ao longo do seu ciclo (pré-rolagem = ordem/total × duração da rota), para a tela abrir
    * "em regime" e não com todas as aeronaves do fluxo empilhadas no ponto de entrada.
    */
@@ -314,10 +354,11 @@ export class Simulacao {
   }
 
   private lotesPadrao() {
-    const nCh = Math.round(this.cfg.n * 0.5), nPt = Math.round(this.cfg.n * 0.1), nSo = this.cfg.n - nCh - nPt;
+    const nCh = Math.round(this.cfg.n * 0.35), nPd = Math.round(this.cfg.n * 0.15), nPt = Math.round(this.cfg.n * 0.1), nSo = this.cfg.n - nCh - nPd - nPt;
     const aeros = Object.keys(PISTAS_EM_USO);
     const lotes: { gerar: () => Base; fluxo: string }[] = [];
     for (let k = 0; k < nCh; k++) { const ic = aeros[k % aeros.length]; lotes.push({ gerar: () => this.novaChegada(ic), fluxo: ic }); }
+    for (let k = 0; k < nPd; k++) { const ic = aeros[k % aeros.length]; lotes.push({ gerar: () => this.novaPartida(ic), fluxo: `dep-${ic}` }); }
     for (let k = 0; k < nPt; k++) { const sp = k % 2 === 0; lotes.push({ gerar: () => this.novaPonte(sp), fluxo: sp ? 'SP-RJ' : 'RJ-SP' }); }
     for (let k = 0; k < nSo; k++) lotes.push({ gerar: () => this.novoSobrevoo(), fluxo: 'sobrevoo' });
     return lotes;
@@ -340,6 +381,12 @@ export class Simulacao {
       for (let k = 0; k < n; k++) lotes.push({ gerar: () => this.novaChegada(ic), fluxo: ic });
       resumo.push(`${ic} ${h}/h→${n}`);
     }
+    for (const [ic, h] of Object.entries(d.partidasH)) {
+      if (!(ic in PISTAS_EM_USO)) continue;
+      const n = simultaneas(h, this.duracaoMedia(() => this.novaPartida(ic)));
+      for (let k = 0; k < n; k++) lotes.push({ gerar: () => this.novaPartida(ic), fluxo: `dep-${ic}` });
+      resumo.push(`dep ${ic} ${h}/h→${n}`);
+    }
     for (const [par, h] of Object.entries(d.ponteH)) {
       const sp = par.startsWith('SBSP'), n = simultaneas(h, this.duracaoMedia(() => this.novaPonte(sp)));
       for (let k = 0; k < n; k++) lotes.push({ gerar: () => this.novaPonte(sp), fluxo: sp ? 'SP-RJ' : 'RJ-SP' });
@@ -353,6 +400,7 @@ export class Simulacao {
 
   private regerar(tr: Trafego): Base {
     if (tr.fluxo === 'chegada') return this.novaChegada(tr.destino!);
+    if (tr.fluxo === 'partida') return this.novaPartida(tr.origem!);
     if (tr.fluxo === 'ponte') return this.novaPonte(tr.destino === 'SBRJ');
     return this.novoSobrevoo();
   }

@@ -120,7 +120,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
     const sim = obterSim(), tr = sim.trafegos.find(t => t.a.id === selId);
     if (!tr) { $('sel').innerHTML = '<h2>Aeronave</h2><p class="vazio">Clique num alvo para selecionar. Arraste para mover a vista, use a roda para o zoom e Shift + arrastar (ou botão direito) para a régua de distância e rumo.</p>'; return; }
     const a = tr.a;
-    $('sel').innerHTML = `<h2>${esc(a.id)} <small>${esc(a.tipo)}/${esc(a.esteira)} · ${esc(tr.fluxo)}${tr.destino ? ' → ' + esc(tr.destino) + ' ' + esc(tr.pista ?? '') : ''}</small></h2>
+    $('sel').innerHTML = `<h2>${esc(a.id)} <small>${esc(a.tipo)}/${esc(a.esteira)} · ${esc(tr.fluxo)}${tr.destino ? ' → ' + esc(tr.destino) + ' ' + esc(tr.pista ?? '') : tr.origem ? ' ' + esc(tr.origem) + ' ' + esc(tr.pista ?? '') + ' ↑' : ''}</small></h2>
       <p class="info" id="selInfo"></p>
       <p class="info" id="selPerf"></p>
       <p class="info" id="selPv"></p>
@@ -190,7 +190,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
     const EST: Record<string, string> = { pendenteEntrada: 'HO RECEBIDO', transferido: 'TOC pendente', pendenteSaida: 'oferecido', assumido: 'assumido', notificado: 'prevista', comTransferida: 'com. transferida', naoConcernido: '' };
     const html = linhas.map(({ t, st }) => `<div class="strip ${st}${t.a.id === selId ? ' sel' : ''}" data-id="${esc(t.a.id)}">
       <b>${esc(t.a.id)}</b><span>${esc(t.a.tipo)}/${esc(t.a.esteira)}</span><span>${esc(t.pv.ssr)}</span>
-      <span>${esc(t.destino ? `${t.destino} ${t.pista ?? ''}` : t.fluxo)}</span>
+      <span>${esc(t.destino ? `${t.destino} ${t.pista ?? ''}` : t.origem ? `${t.origem} ${t.pista ?? ''} ↑` : t.fluxo)}</span>
       <span>CFL ${fl((t.a.cfl ?? 0) * 100)}</span><span>XFL ${fl(t.pv.xfl)}</span>
       <span>${esc(sim.proximoFixo(t) ?? (t.manual ? 'vetorada' : '—'))}</span>
       <span>${esc(t.proximo ? `${t.proximo.orgao} ${Math.round(t.proximo.emS / 5) * 5} s` : '—')}</span><em>${esc(EST[st])}</em></div>`).join('');

@@ -884,7 +884,7 @@
     "ICEA_ATM015_PUD_2021",
     "EC_CCC"
    ],
-   "justificativa": "Progressão da Disciplina 2 do ATM015 (2002–2023). Depende das partidas (SID ilustrativa), ainda não implementadas.",
+   "justificativa": "Progressão da Disciplina 2 do ATM015 (2002–2023). Usa as partidas da SID ilustrativa (implementadas em 08/12/2026).",
    "estado": "planejado"
   },
   {

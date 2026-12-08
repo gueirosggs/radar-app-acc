@@ -27,9 +27,14 @@ Atualizado em 08/12/2026. Fontes completas das normas: `data/normas.json`.
 | Portões de chegada | 5 portões a 45 NM, −60° a +60° do eixo | `PORTOES_AZ` | ilustrativo | projeto |
 | Entrada | cabeceira + 11.000 ft, 250 kt | `novaChegada` | típico de STAR; ilustrativo | projeto |
 | IF / F8 | 15 NM a +4.800 ft, 180 kt / 8 NM a +2.500 ft, 160 kt | `rotaChegada` | rampa de 3° ≈ 318 ft/NM; velocidades ilustrativas | projeto |
+| Portões de saída | 5 portões a 45 NM, −90° a +90° do rumo de decolagem | `SAIDAS_AZ`, `SID_NM.portao` | ilustrativo | projeto |
+| Fixo de saída D | 8 NM, elevação + 5.000 ft | `SID_NM.fixoD`, `novaPartida` | ilustrativo | projeto |
+| Início da partida | 2 NM, elevação + 1.500 ft, 180 kt | `SID_NM.inicio`, `novaPartida` | ilustrativo | projeto |
+| Nível no portão S | FL170 (rumo magnético < 180°) / FL180 | `novaPartida` | regra semicircular (ICA 100-12; conferir edição vigente) | norma |
+| Cruzeiro da partida | 120 NM; FL330/350/370 (rumo < 180°) ou FL340/360/380 | `SID_NM.fim`, `novaPartida` | regra semicircular (ICA 100-12; conferir edição vigente) | norma |
 | Ponte aérea | FL150 (SP→RJ) / FL160 (RJ→SP) | `novaPonte` | regra semicircular pelo rumo magnético (ICA 100-12) | norma |
 | Sobrevoos | raio 230 NM; leste FL330–390 ímpar, oeste FL340–380 par | `novoSobrevoo` | regra semicircular (ICA 100-12) | norma |
-| Mistura padrão | 50% chegadas, 10% ponte, 40% sobrevoos | `lotesPadrao` | projeto | projeto |
+| Mistura padrão | 35% chegadas, 15% partidas, 10% ponte, 40% sobrevoos | `lotesPadrao` | projeto | projeto |
 | Mistura de tipos padrão | A320 30, B738 25, E195 15, A321 10, AT76 8, B763 5, B77W 4, A332 2, C208 1 % | `TIPOS` | projeto | projeto |
 | Prefixos de indicativo | SIM, TRN, EXR, CRX | `PREFIXOS` | fictícios (não conferidos no Doc 8585) | decisão |
 | Códigos SSR | octal 4101–4777; reservados 7500/7600/7700 | `ssr()`, `SSR_RESERVADOS` | faixa do simulador; reservados: Anexo 10 Vol. IV | projeto / norma |

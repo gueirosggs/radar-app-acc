@@ -33,7 +33,7 @@ indicado como "já existe". Valores marcados "de projeto" precisam de validaçã
 | 8. Cenário | gravar o JSON do exercício (lista de voos com hora de aparecimento, rota e nível) | o motor já recebe tráfego; falta a entrada por lista |
 
 ### 1.3 O que falta no motor para isso
-- **Partidas (SID):** hoje só há chegadas, ponte e sobrevoos.
+- **Partidas (SID):** SID ilustrativa feita em 08/12/2026 (`docs/plano_de_voo.md` §1.1); SID reais na Fase 2.
 - **Rotas por fixos nomeados:** para partidas e chegadas reais seria preciso STAR, SID e aerovias da AIP.
   A AIP é pública, mas a regra da Fase 1 é polígono e rota ilustrativos. Fica para a fase com dados reais.
 - **Cenário por lista** (`cenario.json`) no lugar do gerador aleatório.
@@ -140,4 +140,4 @@ Atalhos: aeronave selecionada na lista, só o comando (`P270`). Teclas de funç�
 1. Strip eletrônica e comandos de plano de voo (CFL/XFL, direto, espera, SSR) — passo 4 do estudo. **Feito 08/12/2026** (`core/comandos.ts`; a estação do pseudopiloto reusa o mesmo interpretador).
 2. Estação do pseudopiloto, modo A, com a gramática da seção 4.2. **Feito 08/12/2026** (`docs/pseudopiloto.md`; mesma máquina — outra máquina exige WebSocket).
 3. Importador SIROS/VRA e cenário por lista (decisões da seção 1.4 já tomadas). **Importador feito 08/12/2026** (`docs/demanda.md`); cenário por lista de voos fica com as partidas.
-4. Partidas (SID ilustrativa) e os FO-01 a FO-06 como cenários prontos.
+4. Partidas (SID ilustrativa) e os FO-01 a FO-06 como cenários prontos. **Partidas feitas 08/12/2026**; cenários FO prontos pendentes.

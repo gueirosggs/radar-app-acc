@@ -36,7 +36,7 @@ npm run demanda -- dados/VRA_2026_11.csv --dia 1 --ini 10 --fim 12 --fuso 0 --sa
 1. Linha cancelada (situação "cancelado"/"não realizado") não conta.
 2. Horário: o real, se existir; senão, o previsto.
 3. **Ponte** (SBSP↔SBRJ): conta pela partida. **Chegada:** destino na lista, chegada na janela. **Partida:**
-   origem na lista, partida na janela (contada, mas ainda não gerada — faltam as SID).
+   origem na lista, partida na janela; gerada pela SID ilustrativa (`docs/plano_de_voo.md` §1.1).
 4. Taxa = voos ÷ dias distintos com voo na janela ÷ horas da janela.
 5. Tipo: equipamento → designador ICAO e esteira (tabela `TIPOS_CONHECIDOS`, Doc 8643 — conferir edição
    vigente; aceita também códigos IATA comuns). Desconhecidos ficam fora da mistura e aparecem no aviso.

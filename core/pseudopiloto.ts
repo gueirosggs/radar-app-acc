@@ -28,7 +28,7 @@ export interface ItemPiloto {
   id: string; tipo: string; esteira: string; ssr: string; posicao: string;
   altFt: number; cfl: number | null; vsFpm: number; proa: number; proaAlvo: number;
   casKt: number; mach: number; gsKt: number;
-  modo: 'rota' | 'vetorada' | 'espera'; proximoFixo: string | null; destino: string | null; pista: string | null;
+  modo: 'rota' | 'vetorada' | 'espera'; proximoFixo: string | null; destino: string | null; origem: string | null; pista: string | null;
   instruida: string | null;
 }
 export interface Estado { tS: number; operador: string | null; posicoes: string[]; itens: ItemPiloto[] }
@@ -74,7 +74,7 @@ export function montarEstado(sim: Simulacao, dist: Distribuidor): Estado {
       altFt: Math.round(a.altFt), cfl: a.cfl ?? null, vsFpm: a.altAlvoFt === a.altFt ? 0 : Math.sign(a.altAlvoFt - a.altFt) * Math.round(a.razaoVerticalFpm),
       proa: Math.round(sim.magnetico(a.proa)), proaAlvo: Math.round(sim.magnetico(a.proaAlvo)), casKt: Math.round(v.casKt), mach: Math.round(v.mach * 100) / 100, gsKt: Math.round(a.gsKt),
       modo: t.espera ? 'espera' : t.manual ? 'vetorada' : 'rota', proximoFixo: sim.proximoFixo(t),
-      destino: t.destino ?? null, pista: t.pista ?? null,
+      destino: t.destino ?? null, origem: t.origem ?? null, pista: t.pista ?? null,
       instruida: vi ? (vi.mach !== undefined ? `M${vi.mach.toFixed(2)}` : `${Math.round(vi.casKt!)} kt`) : null,
     };
   });

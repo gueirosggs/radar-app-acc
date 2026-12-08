@@ -130,7 +130,7 @@ export interface PerfilDemanda {
   dias: number;
   /** Chegadas por hora (média) em cada aeródromo da lista, fora a ponte. */
   chegadasH: Record<string, number>;
-  /** Partidas por hora (média). Ainda não geradas no simulador (faltam as SID). */
+  /** Partidas por hora (média), geradas pela SID ilustrativa. */
   partidasH: Record<string, number>;
   /** Ponte aérea por hora (média), por sentido "ORIG-DEST". */
   ponteH: Record<string, number>;
@@ -204,7 +204,6 @@ export function perfilDemanda(texto: string, op: Partial<OpcoesDemanda> = {}): P
   const tipos = [...tp.entries()].sort((a, b) => b[1].n - a[1].n).map(([tipo, v]) => ({ tipo, est: v.est, p: +(100 * v.n / totTipos).toFixed(1) }));
   if (desconhecidos.size) avisos.push(`Equipamentos sem correspondência ICAO (fora da mistura): ${[...desconhecidos].slice(0, 12).join(', ')}${desconhecidos.size > 12 ? '…' : ''}.`);
   if (!cont.aproveitados) avisos.push('Nenhum voo na janela: confira o dia da semana, a faixa horária e o fuso do arquivo.');
-  if (Object.keys(pt).length) avisos.push('Partidas contadas, mas ainda não geradas no simulador (faltam as SID ilustrativas).');
   return {
     versao: 1, fonte: o.fonte, janela: { diaSemana: o.diaSemana, horaIni: o.horaIni, horaFim: o.horaFim, fusoArquivoH: o.fusoH },
     dias: dias.size, chegadasH: taxa(ch), partidasH: taxa(pt), ponteH: taxa(po), tipos, contagem: cont, avisos,
