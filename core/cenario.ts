@@ -28,6 +28,7 @@ import tmaRj from '../data/airspace/tma_rj.geojson?raw';
 import corredor from '../data/airspace/corredor_ponte_aerea.geojson?raw';
 import accCw from '../data/airspace/acc_cw.geojson?raw';
 import accBs from '../data/airspace/acc_bs.geojson?raw';
+import tmaSp2000 from '../data/variantes/tma_sp_2000.geojson?raw';
 import { distancia, norm360, rad, rumo, paraMagnetico, paraVerdadeiro, DECLINACAO_W_PADRAO } from './geo';
 import { PROJ_CRCEA_SE, paraNM } from './projection';
 import { type PerfilDemanda, simultaneas } from './demanda';
@@ -45,10 +46,36 @@ interface Cabeceira { rwy: string; lat: number; lon: number; rumo_verdadeiro_deg
 interface Aerodromo { icao: string; nome: string; arp: { lat: number; lon: number }; elev_ft: number; cabeceiras: Cabeceira[]; paralelas: { pistas: string[]; esteira_pista_unica: boolean }[] }
 export const AERODROMOS = (airportsJson as unknown as { aerodromos: Aerodromo[] }).aerodromos;
 export const DELEGACAO = delegacaoJson as unknown as { fases: Delegacao[]; fase_vigente: string; titular: string };
-export const VOLUMES: Volume[] = carregarVolumes(
-  [tmaSp, tmaRj, corredor, accCw, accBs].flatMap(t => JSON.parse(t).features), PROJ_CRCEA_SE);
+const vols = (...arqs: string[]) => carregarVolumes(arqs.flatMap(t => JSON.parse(t).features), PROJ_CRCEA_SE);
+
+/**
+ * Espaços aéreos selecionáveis. `padrao`: polígonos ilustrativos da Fase 1. `tma-sp-2000`: variante histórica
+ * pedida pelo idealizador (08/12/2026) — TMA-SP dos anos 2000 dividida em S1–S5 e VFR, RECONSTRUÇÃO ILUSTRATIVA
+ * sem carta da época (tools/gerar_tma_sp_2000.py; docs/variante_tma_sp_2000.md). `apelidos`: troca o órgão da
+ * delegação do corredor (delegacao.json fala em "APP-SP"; na variante, quem recebe é o S3).
+ */
+export interface EspacoAereo { id: string; nome: string; volumes: Volume[]; consoles: string[]; apelidos: Record<string, string> }
+export const ESPACOS: EspacoAereo[] = [
+  { id: 'padrao', nome: 'Padrão (ilustrativo, Fase 1)', volumes: vols(tmaSp, tmaRj, corredor, accCw, accBs),
+    consoles: ['APP-SP', 'APP-RJ', 'ACC-CW', 'ACC-BS'], apelidos: {} },
+  { id: 'tma-sp-2000', nome: 'TMA-SP anos 2000 (reconstrução ilustrativa)', volumes: vols(tmaSp2000, tmaRj, corredor, accCw, accBs),
+    consoles: ['APP-SP S1', 'APP-SP S2', 'APP-SP S3', 'APP-SP S4', 'APP-SP S5', 'APP-SP VFR', 'APP-RJ', 'ACC-CW', 'ACC-BS'], apelidos: { 'APP-SP': 'APP-SP S3' } },
+];
+/** Volumes do espaço em uso. O array é o mesmo objeto sempre (a tela o lê); `usarEspaco` troca o conteúdo. */
+export const VOLUMES: Volume[] = [...ESPACOS[0].volumes];
+export let ESPACO_ATIVO: EspacoAereo = ESPACOS[0];
+export function usarEspaco(id: string): EspacoAereo {
+  const e = ESPACOS.find(x => x.id === id) ?? ESPACOS[0];
+  if (e !== ESPACO_ATIVO) { VOLUMES.splice(0, VOLUMES.length, ...e.volumes); ESPACO_ATIVO = e; }
+  return e;
+}
+/** Setor dono no espaço em uso, com os apelidos da delegação aplicados. */
+function dono(x: number, y: number, altFt: number, fase: Delegacao) {
+  const s = setorDono(VOLUMES, x, y, altFt, fase, CENTROS_APP);
+  return s && { ...s, orgao: ESPACO_ATIVO.apelidos[s.orgao] ?? s.orgao };
+}
 /** Centros para a regra "APP mais próximo" na fase com dois APPs (premissa a confirmar com a OPG). */
-const centroDe = (nome: string) => { const a = VOLUMES.find(v => v.props.nome === nome)!.aneis[0];
+const centroDe = (nome: string) => { const a = ESPACOS[0].volumes.find(v => v.props.nome === nome)!.aneis[0];
   return { x: a.reduce((s, p) => s + p.x, 0) / a.length, y: a.reduce((s, p) => s + p.y, 0) / a.length }; };
 export const CENTROS_APP: Record<string, { x: number; y: number }> = { 'APP-SP': centroDe('TMA-SP'), 'APP-RJ': centroDe('TMA-RJ') };
 
@@ -194,6 +221,8 @@ export interface ConfigCenario {
    * termina sai (não reentra). Com ele, `n` e `demanda` são ignorados. null = mistura de sempre.
    */
   roteiro: Roteiro | null;
+  /** Espaço aéreo (`ESPACOS`): 'padrao' ou 'tma-sp-2000'. Vale para a página toda (a tela desenha o mesmo). */
+  espaco: string;
 }
 /**
  * Tempos do handoff automático dos setores vizinhos. VALORES DE PROJETO, a validar com as cartas de acordo
@@ -206,7 +235,7 @@ export interface ConfigHandoff {
   twrNm: number;             // chegada: APP transfere à TWR a N NM da cabeceira (ilustrativo)
 }
 export const CONFIG_HANDOFF_PADRAO: ConfigHandoff = { antecedenciaS: 120, aceiteAutoS: 8, tocAutoS: 5, twrNm: 6 };
-export const CONFIG_CENARIO_PADRAO: ConfigCenario = { n: 60, seed: 7, periodoVarreduraS: 4.5, fase: DELEGACAO.fase_vigente, vento: SEM_VENTO, operador: null, handoff: CONFIG_HANDOFF_PADRAO, curva: 'desempenho', demanda: null, declinacaoW: DECLINACAO_W_PADRAO, roteiro: null };
+export const CONFIG_CENARIO_PADRAO: ConfigCenario = { n: 60, seed: 7, periodoVarreduraS: 4.5, fase: DELEGACAO.fase_vigente, vento: SEM_VENTO, operador: null, handoff: CONFIG_HANDOFF_PADRAO, curva: 'desempenho', demanda: null, declinacaoW: DECLINACAO_W_PADRAO, roteiro: null, espaco: 'padrao' };
 
 /**
  * Acompanhamento de um cenário pronto (só com `roteiro`): dados brutos para `assessment/metricas_roteiro.ts`.
@@ -277,6 +306,8 @@ export class Simulacao {
 
   constructor(cfg: Partial<ConfigCenario> = {}) {
     this.cfg = { ...CONFIG_CENARIO_PADRAO, ...cfg };
+    const esp = usarEspaco(this.cfg.espaco);
+    if (esp.id !== 'padrao') this.log.add(0, 'sistema', `Espaço aéreo: ${esp.nome} — polígonos de reconstrução, não são limites oficiais`, { espaco: esp.id });
     this.modelo = this.cfg.modelo ?? desempenhoPadrao();
     this.rnd = prng(this.cfg.seed);
     this.acomp = this.cfg.roteiro ? { aeronaves: new Map(), menorSep: null, pousos: [], pedidos: [] } : null;
@@ -295,6 +326,7 @@ export class Simulacao {
   }
 
   get fase(): Delegacao { return DELEGACAO.fases.find(f => f.fase === this.cfg.fase)!; }
+  private dono(x: number, y: number, altFt: number) { return dono(x, y, altFt, this.fase); }
   setFase(f: string) { this.cfg.fase = f; this.log.add(this.tS, 'sistema', `Fase de delegação do corredor: ${this.fase.descricao}`); }
 
   // --- geração ---
@@ -384,7 +416,7 @@ export class Simulacao {
       id: this.indicativo(), x: p0.x, y: p0.y, altFt: p0.altFt, gsKt: gs, proa,
       tipo: t.tipo, esteira: t.est, destino: base.destino, pista: base.pista,
     });
-    const dono = setorDono(VOLUMES, a.x, a.y, a.altFt, this.fase, CENTROS_APP)?.orgao ?? EXTERNO;
+    const dono = this.dono(a.x, a.y, a.altFt)?.orgao ?? EXTERNO;
     return { ...base, rota, a, perf, ho: novoRegistro(dono), proximo: null, pv: { ssr: this.ssr() } };
   }
 
@@ -666,7 +698,7 @@ export class Simulacao {
   // --- donos, alertas, varredura ---
   private atualizarDonos(registrar = true) {
     for (const tr of this.trafegos) {
-      const s = setorDono(VOLUMES, tr.a.x, tr.a.y, tr.a.altFt, this.fase, CENTROS_APP);
+      const s = this.dono(tr.a.x, tr.a.y, tr.a.altFt);
       const novo = s?.orgao ?? null;
       if (registrar && novo !== tr.dono && tr.dono && novo)
         this.log.add(this.tS, 'transferencia', `${tr.a.id}: ${tr.dono} → ${novo} (${s!.volume}, ${Math.round(tr.a.altFt / 100).toString().padStart(3, '0')})`,
@@ -764,7 +796,7 @@ export class Simulacao {
     }
     const lim = this.cfg.handoff.antecedenciaS + 60;
     for (let t = 15; t <= lim; t += 15) {
-      const p = this.prever(tr, t), o = setorDono(VOLUMES, p.x, p.y, p.alt, this.fase, CENTROS_APP)?.orgao ?? EXTERNO;
+      const p = this.prever(tr, t), o = this.dono(p.x, p.y, p.alt)?.orgao ?? EXTERNO;
       if (o !== atual) return { orgao: o, emS: t };
     }
     return null;

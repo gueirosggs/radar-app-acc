@@ -143,13 +143,20 @@ export class Tela2D {
     COSTA.forEach((p, i) => (i ? c.lineTo(this.sx(p.x), this.sy(p.y)) : c.moveTo(this.sx(p.x), this.sy(p.y)))); c.stroke();
     // volumes (tracejados: ilustrativos)
     c.lineWidth = 1.4;
+    // cor do órgão; setores (ex.: "APP-SP S1", variante TMA-SP 2000) herdam a cor do órgão ("APP-SP")
+    const cor = (o: string) => t.volume[o] ?? t.volume[o.split(' ')[0]] ?? t.mapa;
+    const rotulos: { x: number; y: number }[] = [];
     for (const v of VOLUMES) {
-      c.strokeStyle = t.volume[v.props.orgao] ?? t.mapa; c.setLineDash(v.props.ilustrativo ? [6, 5] : []);
+      c.strokeStyle = cor(v.props.orgao); c.setLineDash(v.props.ilustrativo ? [6, 5] : []);
       for (const anel of v.aneis) { c.beginPath(); anel.forEach((p, i) => (i ? c.lineTo(this.sx(p.x), this.sy(p.y)) : c.moveTo(this.sx(p.x), this.sy(p.y)))); c.closePath(); c.stroke(); }
       const a = v.aneis[0], mxp = a.reduce((s, p) => s + p.x, 0) / a.length, myp = Math.max(...a.map(p => p.y));
       if (v.props.orgao.startsWith('APP') || v.props.delegavel) {
-        c.fillStyle = t.volume[v.props.orgao] ?? t.mapa; c.font = '12px system-ui,sans-serif';
-        c.fillText(`${v.props.nome} ${Math.round(v.props.piso_ft / 100).toString().padStart(3, '0')}–${Math.round(v.props.teto_ft / 100)}`, this.sx(mxp) - 40, this.sy(myp) + 16);
+        c.fillStyle = cor(v.props.orgao); c.font = '12px system-ui,sans-serif';
+        // volumes empilhados (mesmo contorno, faixas de altitude diferentes): rótulos um abaixo do outro
+        const lx = this.sx(mxp) - 40; let ly = this.sy(myp) + 16;
+        while (rotulos.some(r => Math.abs(r.x - lx) < 120 && Math.abs(r.y - ly) < 14)) ly += 14;
+        rotulos.push({ x: lx, y: ly });
+        c.fillText(`${v.props.nome} ${Math.round(v.props.piso_ft / 100).toString().padStart(3, '0')}–${Math.round(v.props.teto_ft / 100)}`, lx, ly);
       }
     }
     c.setLineDash([]);

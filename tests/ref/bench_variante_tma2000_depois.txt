@@ -1,0 +1,3 @@
+08/12/2026 — variante TMA-SP 2000 (espaço selecionável) e subtela de comandos
+bench:core n=150 depois: mediana 2.224 ms, p95 3.226 ms (antes, mesma sessão: p95 3.0–3.6 ms). Sem mudança mensurável:
+setorDono ganhou só um lookup de apelido por chamada.

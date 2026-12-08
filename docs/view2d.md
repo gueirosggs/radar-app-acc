@@ -97,3 +97,14 @@ Reproduzir: `npm run build && node tests/bench_fps.mjs 150 15`.
 - Régua e rumos em graus **verdadeiros**; declinação magnética não aplicada.
 - Rotas automáticas não evitam conflito: o operador vetora (é o exercício).
 - Costa generalizada (28 pontos); TMAs e corredor são formas simples.
+
+## Subtela de comandos (08/12/2026)
+
+- **Enter executa.** No bloco da aeronave selecionada, mude Proa, Nível ou Vel. e tecle Enter: executa a
+  instrução daquele campo. Antes o Enter não fazia nada, só o botão. O resultado aparece logo abaixo, em verde
+  (aceito) ou vermelho (recusado).
+- **Dica ao passar o mouse** em cada campo, botão e comando da linha (P, N, A, V, M, D, E, R, S, X, ILS, F, CF).
+- **Cor por criticidade** (mesmas cores dos alertas):
+  - vermelho: handoff recebido (botão Aceitar em destaque), limite com o próximo setor a 60 s ou menos sem
+    oferta, e aeronave selecionada em perda de separação (STCA);
+  - âmbar: transferência de comunicação pendente, oferta feita e STCA previsto.

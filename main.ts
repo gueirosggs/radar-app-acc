@@ -36,25 +36,30 @@ async function iniciarControlador() {
   }
 
   const q = new URLSearchParams(location.search);
-  let sim = new Simulacao({ n: Number(q.get('n')) || 60, seed: Number(q.get('seed')) || 7 });
+  let sim = new Simulacao({ n: Number(q.get('n')) || 60, seed: Number(q.get('seed')) || 7, espaco: q.get('espaco') ?? 'padrao' });
   const tela = new Tela2D(document.querySelector<HTMLCanvasElement>('#radar')!, sim,
     { tema: TEMAS.iluminada, console: null, estendida: false, projecaoMin: 1, aneisNm: 10, centroAneis: 'SBSP' });
 
   /** Recria o cenário mantendo as escolhas do instrutor (varredura, fase, console, curva, demanda, cenário pronto). */
   function novo(m: Partial<ConfigCenario>) {
     const c = sim.cfg;
-    sim = new Simulacao({ n: c.n, seed: c.seed, periodoVarreduraS: c.periodoVarreduraS, fase: c.fase, operador: c.operador, curva: c.curva, demanda: c.demanda, roteiro: c.roteiro, ...m });
-    tela.sim = sim; tela.selecionar(null); painel.atualizar(true);
+    sim = new Simulacao({ n: c.n, seed: c.seed, periodoVarreduraS: c.periodoVarreduraS, fase: c.fase, operador: c.operador, curva: c.curva, demanda: c.demanda, roteiro: c.roteiro, espaco: c.espaco, ...m });
+    tela.sim = sim; tela.invalidarFundo(); tela.selecionar(null); painel.atualizar(true);
   }
   const ctl: Controle = {
     velocidade: 1, pausado: false,
     reiniciar: (n, seed) => novo({ n, seed }),
+    // espaço aéreo novo: o console antigo pode não existir nele (o painel refaz a lista e reaplica)
+    trocarEspaco: id => novo({ espaco: id, operador: null }),
   };
   const painel = montarPainel(document.querySelector('#painel')!, () => sim, tela, ctl);
   const mestre = new MestrePiloto(() => sim);
   montarSecaoPiloto(document.querySelector('#painel')!, mestre);
   montarSecaoDemanda(document.querySelector('#painel')!, d => novo({ demanda: d, roteiro: null }));
   montarSecaoRoteiro(document.querySelector('#painel')!, r => {
+    // cenários prontos foram desenhados no espaço padrão: volta a ele antes (mesmo caminho da escolha manual)
+    const es = document.querySelector<HTMLSelectElement>('#espaco');
+    if (r && es && es.value !== 'padrao') { es.value = 'padrao'; es.dispatchEvent(new Event('change')); }
     novo({ roteiro: r, ...(r ? { operador: r.console } : {}) });
     // console sugerido do roteiro: mesmo caminho da escolha manual (tela + motor)
     const cs = document.querySelector<HTMLSelectElement>('#console');

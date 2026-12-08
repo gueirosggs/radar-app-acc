@@ -40,7 +40,8 @@ export const fixoFalado = (nome: string) => /\d/.test(nome) ? indicativoFalado(n
  * Graus ditos algarismo por algarismo ("dois zero graus"), como os demais números.
  */
 export function pedidoFala(orgao: string | null, id: string, p: ConteudoPedido, motivo: string): Fala {
-  const chamada = (orgao && CHAMADA[orgao]) || orgao || 'Controle';
+  // setor de um órgão ("APP-SP S1", variante TMA-SP 2000) usa a chamada do órgão
+  const chamada = (orgao && (CHAMADA[orgao] ?? CHAMADA[orgao.split(' ')[0]])) || orgao || 'Controle';
   let msg: string, dito: string;
   switch (p.tipo) {
     case 'nivel': { const fl = String(Math.round(p.nivelFt / 100)).padStart(3, '0'); msg = `nível ${fl}`; dito = `nível ${digitos(fl)}`; break; }

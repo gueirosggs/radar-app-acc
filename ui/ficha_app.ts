@@ -13,7 +13,7 @@ import {
 
 const CHAVE = 'radar-app-acc/fichas/v1';
 const CAT = catalogo as unknown as Catalogo;
-const CONSOLES = ['APP-SP', 'APP-RJ', 'ACC-CW', 'ACC-BS', 'outro'];
+const CONSOLES = ['APP-SP', 'APP-RJ', 'ACC-CW', 'ACC-BS', 'APP-SP S1', 'APP-SP S2', 'APP-SP S3', 'APP-SP S4', 'APP-SP S5', 'APP-SP VFR', 'outro'];
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const mmss = (s: number) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return `${h ? h + ':' : ''}${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 const modeloDe = (r: RegistroFicha) => MODELOS.find(m => m.id === r.modelo) ?? MODELOS[0];

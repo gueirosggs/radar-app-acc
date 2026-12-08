@@ -20,6 +20,14 @@ Atualizado em 08/12/2026. Fontes completas das normas: `data/normas.json`.
 | Pistas em uso | SBSP 17R, SBGR 10L, SBKP 15, SBRJ 20L, SBGL 10 | `core/cenario.ts` `PISTAS_EM_USO` | ilustrativo (Fase 1) | projeto |
 | Paralelas como pista única | afastamento < 760 m | `data/airports.json` `_regra_paralelas` | ICAO Doc 4444 | norma |
 | Polígonos TMA/ACC, corredor, costa | ilustrativos | `data/airspace`, `data/coast.geojson`, `data/delegacao.json` | regra da Fase 1 | projeto |
+| Espaço aéreo selecionável | `padrao` · `tma-sp-2000` | `cfg.espaco`, `ESPACOS` (`core/cenario.ts`); URL `?espaco=` | pedido do idealizador (08/12/2026) | projeto |
+| TMA-SP 2000: contorno | corpo de 40 NM (meio SBSP–SBGR) + cabeça de 25 NM em 22°57'S 46°51'W; solo–FL195 | `tools/gerar_tma_sp_2000.py` | reconstrução ilustrativa ("boneco de neve"); trocar pela carta da época | a validar |
+| TMA-SP 2000: finais S4/S5 | 12 NM no aeródromo, solo–6.000 ft, cortadas pela mediatriz SBSP–SBGR | idem | reconstrução ilustrativa | a validar |
+| TMA-SP 2000: S1/S2 | 1.500–13.500 ft, divididos na latitude de SBGR | idem | reconstrução ilustrativa | a validar |
+| TMA-SP 2000: S3 | 13.500 ft–FL195, toda a TMA; recebe o corredor delegado ao APP-SP (`apelidos`) | idem; `ESPACOS[1].apelidos` | reconstrução ilustrativa | a validar |
+| TMA-SP 2000: VFR | solo–1.500 ft fora das finais | idem | reconstrução ilustrativa | a validar |
+| TMA-SP 2000: prioridades | finais 60 > S3 50 > S1/S2 40 > VFR 35 | idem | projeto | projeto |
+| Criticidade na subtela de comandos | vermelho: handoff recebido, limite a ≤ 60 s sem oferta, STCA perda; âmbar: transferência de comunicação pendente, oferta feita, STCA previsto | `ui/painel.ts` `desenharHo` | projeto (mesmas cores dos alertas) | projeto |
 
 ## 2. Rotas, fixos e plano de voo
 | Parâmetro | Valor | Código | Fonte | Situação |

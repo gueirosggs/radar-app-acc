@@ -4,7 +4,7 @@
  * instruções e plano de voo), alertas ativos e linha do tempo de eventos.
  * Tudo que o operador faz vira evento (log) no motor — a linha do tempo é a evidência do exercício.
  */
-import { DELEGACAO, type Simulacao, type Trafego } from '../core/cenario';
+import { DELEGACAO, ESPACOS, ESPACO_ATIVO, type Simulacao, type Trafego } from '../core/cenario';
 import { executar } from '../core/comandos';
 import { linhasEtiqueta } from '../core/etiqueta';
 import type { TipoEvento } from '../core/events';
@@ -17,15 +17,32 @@ const velTxt = (tr: Trafego) => tr.velInstruida?.mach !== undefined ? `M${tr.vel
 const hhmmss = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map(v => String(v).padStart(2, '0')).join(':');
 const ROT: Record<TipoEvento, string> = { transferencia: 'Limite de setor', handoff: 'Handoff/TOC', coordenacao: 'Coordenação', stca: 'STCA', esteira: 'Esteira', instrucao: 'Instrução', sistema: 'Sistema' };
 
-export interface Controle { velocidade: number; pausado: boolean; reiniciar: (n: number, seed: number) => void }
+/** Resumo dos comandos da linha (dica ao passar o mouse). Gramática em core/comandos.ts. */
+const AJUDA_CMD: [string, string][] = [
+  ['P proa[D/E]', 'Proa magnética (vetoração): P270 · P270D (curva à direita) · P090E. Tira a aeronave da rota.'],
+  ['N nível', 'Nível de voo: N150 = FL150. Não tira da rota.'],
+  ['A altitude', 'Altitude em centenas de pés: A050 = 5.000 ft.'],
+  ['V IAS', 'Velocidade indicada alvo: V250 = 250 kt. Limitada ao envelope do tipo.'],
+  ['M Mach', 'Mach alvo: M78 = Mach 0,78.'],
+  ['D fixo', 'Direto ao fixo: D GSP3. Fixo da rota pula para ele; outro fixo entra antes do próximo.'],
+  ['E fixo', 'Espera à direita no fixo: E ISP17R.'],
+  ['R', 'Retoma a navegação do plano (rota, níveis e velocidades).'],
+  ['S SSR', 'Código SSR (octal): S4512.'],
+  ['X XFL', 'XFL coordenado com o próximo setor (strip): X150.'],
+  ['ILS pista', 'Troca de pista e aproximação: ILS 35L (só chegadas).'],
+  ['F freq.', 'Frequência (só registro): F 119.05.'],
+  ['CF', 'Anuncia conflito entre duas aeronaves: SIM101 CF SIM102 (FO-01).'],
+];
+
+export interface Controle { velocidade: number; pausado: boolean; reiniciar: (n: number, seed: number) => void; trocarEspaco: (id: string) => void }
 
 export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela: Tela2D, ctl: Controle) {
   const $ = <T extends HTMLElement>(id: string) => raiz.querySelector<T>('#' + id)!;
   const fases = DELEGACAO.fases.map(f => `<option value="${f.fase}">${esc(f.fase)} — ${esc(f.descricao)}</option>`).join('');
   raiz.innerHTML = `
   <section class="grp">
-    <div class="lin"><label for="console">Posição</label>
-      <select id="console"><option value="">Todas</option><option>APP-SP</option><option>APP-RJ</option><option>ACC-CW</option><option>ACC-BS</option></select></div>
+    <div class="lin"><label for="espaco">Espaço aéreo</label><select id="espaco">${ESPACOS.map(e => `<option value="${e.id}">${esc(e.nome)}</option>`).join('')}</select></div>
+    <div class="lin"><label for="console">Posição</label><select id="console"></select></div>
     <div class="lin"><label for="fase">Corredor SP-RJ</label><select id="fase">${fases}</select></div>
     <div class="lin"><label for="tema">Tema</label><select id="tema"><option value="iluminada" selected>Sala iluminada (padrão)</option><option value="stars">STARS (inspirado)</option><option value="sagitario">SAGITARIO cinza (inspirado)</option><option value="pers">Personalizado</option></select></div>
     <div class="lin" id="persCores" hidden><label>Cores</label><span class="cores">
@@ -52,8 +69,10 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   </section>
   <section class="grp"><h2>Comando</h2>
     <form id="cmd" class="cmd" autocomplete="off"><input id="cmdTxt" spellcheck="false" aria-label="Linha de comando"
-      placeholder="SIM110 P270D N150 V250 · ou P270 com a selecionada"><button>Executar</button></form>
-    <p class="fonte" id="cmdRes">P proa[D/E] · N nível · A altitude · V IAS · M Mach · D/E fixo (direto/espera) · R retoma · S SSR · X XFL · ILS pista · F freq.</p></section>
+      title="Digite e tecle Enter. Indicativo opcional (sem ele, vale a aeronave selecionada). Vários comandos numa linha: SIM110 P270D N150 V250. Se um for inválido, nada é executado."
+      placeholder="SIM110 P270D N150 V250 · ou P270 com a selecionada"><button title="Executa a linha (o mesmo que Enter)">Executar</button></form>
+    <p class="fonte cmdAjuda" id="cmdAjuda">${AJUDA_CMD.map(([k, d]) => `<abbr title="${esc(d)}">${esc(k)}</abbr>`).join(' · ')}</p>
+    <p class="fonte" id="cmdRes" role="status">Passe o mouse sobre cada comando para ver o resumo.</p></section>
   <section class="grp"><h2>Strips <small id="stripsOp"></small></h2><div class="strips" id="strips"></div></section>
   <section class="grp" id="sel"></section>
   <section class="grp"><h2>Alertas ativos</h2><ul class="lst" id="alertas"></ul></section>
@@ -91,6 +110,17 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   };
   for (const id of ['tema', 'cFundo', 'cRot', 'cEsm']) $(id).addEventListener('input', aplicarTema);
   aplicarTema();
+  /** Posições do espaço aéreo em uso (a variante TMA-SP 2000 divide o APP-SP em S1–S5 e VFR). */
+  const preencherConsoles = () => {
+    const atual = obterSim().cfg.operador ?? '';
+    sel('console').innerHTML = `<option value="">Todas</option>${ESPACO_ATIVO.consoles.map(o => `<option>${esc(o)}</option>`).join('')}`;
+    sel('console').value = ESPACO_ATIVO.consoles.includes(atual) ? atual : '';
+  };
+  preencherConsoles();
+  sel('espaco').value = ESPACO_ATIVO.id;
+  sel('espaco').addEventListener('change', () => {
+    ctl.trocarEspaco(sel('espaco').value); preencherConsoles(); sel('console').dispatchEvent(new Event('change'));
+  });
   sel('console').addEventListener('change', () => { tela.op.console = sel('console').value || null; obterSim().cfg.operador = tela.op.console; desenharSel(); });
   sel('fase').addEventListener('change', () => obterSim().setFase(sel('fase').value));
   sel('curva').value = obterSim().cfg.curva;
@@ -127,13 +157,14 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
       <p class="fonte">Desempenho: ${esc(tr.perf.fonte)}${tr.perf.estimado ? ' — <b>estimado</b>' : ''} · teto FL${Math.floor(tr.perf.tetoFt / 100)}</p>
       <div class="ho" id="selHo"></div>
       <form id="instr" class="instr">
-        <label>Proa (M) <input id="iProa" type="number" min="0" max="360" step="5" inputmode="numeric"></label>
-        <select id="iSent" aria-label="Sentido"><option value="">menor ângulo</option><option value="D">à direita</option><option value="E">à esquerda</option></select>
-        <button data-t="proa">Proa</button>
-        <label>Nível <input id="iNiv" type="number" min="10" max="450" step="10" inputmode="numeric" placeholder="FL/100 ft"></label><button data-t="nivel">Nível</button>
-        <label>Vel. <input id="iVel" type="number" min="80" max="380" step="10" inputmode="numeric" placeholder="kt IAS"></label><button data-t="velocidade">Velocidade</button>
-        <button data-t="rota" class="sec">Retomar navegação</button>
-      </form>`;
+        <label title="Proa magnética. Mude o valor e tecle Enter (ou clique em Proa). Tira a aeronave da rota.">Proa (M) <input id="iProa" data-t="proa" type="number" min="0" max="360" step="5" inputmode="numeric"></label>
+        <select id="iSent" aria-label="Sentido" title="Sentido da curva: menor ângulo, ou força direita/esquerda"><option value="">menor ângulo</option><option value="D">à direita</option><option value="E">à esquerda</option></select>
+        <button data-t="proa" title="Instrui a proa (Enter no campo faz o mesmo)">Proa</button>
+        <label title="Nível de voo (FL) ou altitude em centenas de pés. Mude e tecle Enter. Não tira da rota.">Nível <input id="iNiv" data-t="nivel" type="number" min="10" max="450" step="10" inputmode="numeric" placeholder="FL/100 ft"></label><button data-t="nivel" title="Instrui o nível (Enter no campo faz o mesmo)">Nível</button>
+        <label title="Velocidade indicada alvo (kt). Mude e tecle Enter. Limitada ao envelope do tipo.">Vel. <input id="iVel" data-t="velocidade" type="number" min="80" max="380" step="10" inputmode="numeric" placeholder="kt IAS"></label><button data-t="velocidade" title="Instrui a velocidade (Enter no campo faz o mesmo)">Velocidade</button>
+        <button data-t="rota" class="sec" title="Volta ao plano: rota, níveis e velocidades programados">Retomar navegação</button>
+      </form>
+      <p class="fonte" id="instrRes" role="status">Mude o valor e tecle Enter, ou clique no botão ao lado.</p>`;
     $<HTMLInputElement>('iProa').value = String(Math.round(obterSim().magnetico(a.proa) / 5) * 5 % 360);
     $<HTMLInputElement>('iNiv').value = String(Math.round(a.altAlvoFt / 100));
     $<HTMLInputElement>('iVel').value = String(Math.round((tr.velInstruida?.casKt ?? obterSim().velocidades(a.id)?.casKt ?? 250) / 10) * 10);
@@ -145,14 +176,21 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
       sim.handoff(a.id, b.dataset.h as AcaoHandoff, op, para);
       ultHo = ''; atualizar(true);
     });
-    $('instr').addEventListener('submit', e => e.preventDefault());
-    $('instr').querySelectorAll<HTMLButtonElement>('button').forEach(b => b.addEventListener('click', () => {
-      const t = b.dataset.t as 'proa' | 'nivel' | 'velocidade' | 'rota';
+    // Enter num campo executa a instrução desse campo (antes, o Enter não fazia nada); clique no botão também
+    const instruir = (t: 'proa' | 'nivel' | 'velocidade' | 'rota') => {
       const v = t === 'proa' ? Number($<HTMLInputElement>('iProa').value) : t === 'nivel' ? Number($<HTMLInputElement>('iNiv').value) * 100 : t === 'velocidade' ? Number($<HTMLInputElement>('iVel').value) : undefined;
       if (v !== undefined && !Number.isFinite(v)) return;
-      obterSim().instruir(a.id, t, v, ($<HTMLSelectElement>('iSent').value || undefined) as 'D' | 'E' | undefined);
+      const r = obterSim().instruir(a.id, t, v, ($<HTMLSelectElement>('iSent').value || undefined) as 'D' | 'E' | undefined, obterSim().cfg.operador ?? 'instrutor');
+      $('instrRes').textContent = r.texto; $('instrRes').classList.toggle('erro', !r.ok); $('instrRes').classList.toggle('ok', r.ok);
       atualizar(true);
-    }));
+    };
+    $('instr').addEventListener('submit', e => {
+      e.preventDefault();
+      const alvo = (e as SubmitEvent).submitter as HTMLElement | null, foco = document.activeElement as HTMLElement | null;
+      // Enter num campo: o navegador manda o 1º botão como submitter; vale o campo em foco
+      const t = ((foco?.tagName === 'INPUT' ? foco.dataset.t : undefined) ?? alvo?.dataset.t) as 'proa' | 'nivel' | 'velocidade' | 'rota' | undefined;
+      if (t) instruir(t);
+    });
     atualizar(true);
   }
   desenharSel();
@@ -160,16 +198,19 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   /** Bloco de handoff da selecionada: quem tem controle/comunicação, próximo setor e ações do console. */
   function desenharHo(sim: Simulacao, tr: Simulacao['trafegos'][number]) {
     const op = sim.cfg.operador, st = op ? sim.estadoHandoff(tr.a.id, op) : null, r = tr.ho, px = tr.proximo;
-    const opcoes = [...new Set([px?.orgao, 'APP-SP', 'APP-RJ', 'ACC-CW', 'ACC-BS', tr.destino ? `TWR-${tr.destino}` : undefined, 'EXT'].filter((o): o is string => !!o && o !== op))];
+    const opcoes = [...new Set([px?.orgao, ...ESPACO_ATIVO.consoles, tr.destino ? `TWR-${tr.destino}` : undefined, 'EXT'].filter((o): o is string => !!o && o !== op))];
     const chave = JSON.stringify([op, st, r, px?.orgao, px && Math.round(px.emS / 5)]);
     if (chave === ultHo) return; ultHo = chave;
     const ROT_EST: Record<string, string> = { naoConcernido: 'não concernido', notificado: 'notificado', pendenteEntrada: 'HANDOFF RECEBIDO', assumido: 'assumido', pendenteSaida: 'handoff oferecido', transferido: 'transferido — comunicação ainda aqui', comTransferida: 'comunicação transferida' };
     const botoes = !op ? '<p class="fonte">Escolha a posição (acima) para operar o handoff. Sem posição, todos os setores são automáticos.</p>'
-      : st === 'pendenteEntrada' ? '<button type="button" data-h="aceitar">Aceitar (A)</button><button type="button" data-h="recusar" class="sec">Recusar</button>'
-      : st === 'assumido' ? `<select id="hoPara" aria-label="Órgão de destino">${opcoes.map(o => `<option>${esc(o)}</option>`).join('')}</select><button type="button" data-h="oferecer">Oferecer handoff (H)</button>`
-      : st === 'pendenteSaida' ? '<button type="button" data-h="retomar" class="sec">Retomar oferta</button>'
-      : st === 'transferido' ? '<button type="button" data-h="transferirCom">Transferir comunicação (T)</button>' : '';
-    $('selHo').innerHTML = `<p class="info">Controle ${esc(r.controle)} · comunicação ${esc(r.comunicacao)}${px ? ` · próximo ${esc(px.orgao)} em ${Math.round(px.emS)} s` : ''}${op ? ` · <b>${esc(ROT_EST[st!] ?? '')}</b>` : ''}</p><div class="btns">${botoes}</div>`;
+      : st === 'pendenteEntrada' ? '<button type="button" data-h="aceitar" class="crit" title="Assume o controle da aeronave oferecida pelo setor anterior">Aceitar (A)</button><button type="button" data-h="recusar" class="sec" title="Recusa a oferta: o setor anterior continua com o controle">Recusar</button>'
+      : st === 'assumido' ? `<select id="hoPara" aria-label="Órgão de destino" title="Setor que vai receber a aeronave">${opcoes.map(o => `<option>${esc(o)}</option>`).join('')}</select><button type="button" data-h="oferecer"${px && px.emS <= 60 ? ' class="aviso"' : ''} title="Oferece a aeronave ao setor escolhido, antes do limite">Oferecer handoff (H)</button>`
+      : st === 'pendenteSaida' ? '<button type="button" data-h="retomar" class="sec" title="Cancela a oferta feita">Retomar oferta</button>'
+      : st === 'transferido' ? '<button type="button" data-h="transferirCom" class="aviso" title="O outro setor aceitou: mande a aeronave para a frequência dele">Transferir comunicação (T)</button>' : '';
+    // criticidade: vermelho = ação sua agora (handoff recebido; limite a menos de 60 s sem oferta); âmbar = pendente
+    const nivel = st === 'pendenteEntrada' || (st === 'assumido' && px && px.orgao !== op && px.emS <= 60) ? 'crit' : st === 'transferido' || st === 'pendenteSaida' ? 'aviso' : '';
+    $('selHo').className = `ho ${nivel}`;
+    $('selHo').innerHTML = `${st === 'assumido' && px && px.orgao !== op && px.emS <= 60 ? `<p class="info"><b>Limite com ${esc(px.orgao)} em ${Math.round(px.emS)} s — ofereça o handoff</b></p>` : ''}<p class="info">Controle ${esc(r.controle)} · comunicação ${esc(r.comunicacao)}${px ? ` · próximo ${esc(px.orgao)} em ${Math.round(px.emS)} s` : ''}${op ? ` · <b>${esc(ROT_EST[st!] ?? '')}</b>` : ''}</p><div class="btns">${botoes}</div>`;
   }
 
   /**
@@ -210,6 +251,8 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
       $('selInfo').textContent = `${l.slice(1).join('  ')} · proa ${String(Math.round(obterSim().magnetico(tr.a.proa)) % 360).padStart(3, '0')}M · setor ${tr.volume ?? '—'} (${tr.dono ?? 'sem dono'})${tr.manual ? ' · sob vetoração' : ''}`;
       const v = sim.velocidades(tr.a.id);
       desenharHo(sim, tr);
+      const st = sim.alertasSTCA.find(x => x.a === tr.a.id || x.b === tr.a.id);
+      $('sel').classList.toggle('crit', st?.nivel === 'perda'); $('sel').classList.toggle('aviso', st?.nivel === 'previsto');
       // tela do controlador: velocidade no SOLO (é o que o radar mede); IAS/Mach ficam na estação do pseudopiloto
       if (v) $('selPerf').textContent = `GS ${Math.round(tr.a.gsKt)} kt · ${Math.round(tr.a.razaoVerticalFpm)} ft/min · curva ${tr.a.razaoCurvaGrausS.toFixed(1).replace('.', ',')}°/s${tr.velInstruida ? ` · instruída ${velTxt(tr)}` : ''}`;
       $('selPv').textContent = `SSR ${tr.pv.ssr} · CFL ${String(tr.a.cfl).padStart(3, '0')}${tr.pv.xfl ? ` · XFL ${String(Math.round(tr.pv.xfl / 100)).padStart(3, '0')}${tr.pv.xflCom ? ' (' + tr.pv.xflCom + ')' : ''}` : ''} · próximo fixo ${sim.proximoFixo(tr) ?? '—'} · rota ${tr.rota.slice(tr.i).map(f => f.nome ?? '·').join(' ')}`;

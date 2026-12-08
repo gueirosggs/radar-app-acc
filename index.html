@@ -65,6 +65,10 @@ a.botao{display:inline-block;padding:5px 10px;border:1px solid var(--ln);border-
 .instr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .instr label{display:flex;gap:6px;align-items:center;color:var(--mut);font-size:12.5px}
 .instr .sec{background:transparent}
+/* criticidade na subtela de comandos: vermelho = ação agora; âmbar = pendente (mesmas cores dos alertas) */
+.grp.crit,.ho.crit{box-shadow:inset 4px 0 0 var(--er)}.grp.aviso,.ho.aviso{box-shadow:inset 4px 0 0 var(--wa)}
+.ho{padding-left:8px}button.crit{background:var(--er);color:#fff;border-color:var(--er);font-weight:600}button.aviso{background:var(--wa);color:#111;border-color:var(--wa)}
+.cmdAjuda abbr{text-decoration:underline dotted;cursor:help}.fonte.ok{color:var(--ok)}
 .lst{list-style:none;margin:0;padding:0;font-size:12.5px}
 .lst li{padding:4px 0;border-top:1px solid #1f2428}
 .lst li.perda{color:var(--er)}.lst li.previsto{color:var(--wa)}
