@@ -8,6 +8,10 @@
  *  - sobrevoos do ACC em FL330–FL390.
  * Indicativos fictícios. Rotas e perfis são ilustrativos (não são procedimentos publicados).
  *
+ * Desempenho (passo 2 do estudo): velocidades por CAS/Mach e razões verticais do perfil do tipo
+ * (core/desempenho.ts, OpenAP por padrão), convertidas para TAS na atmosfera ISA e para GS com o vento
+ * do cenário (core/atmosfera.ts). Razão de curva pela TAS (inclinação 25°, máx. 3°/s).
+ *
  * Varredura radar: o estado avança em passos de 1 s (mesmo passo do teste A5); a tela só recebe um
  * "plote" a cada período de varredura (padrão 4,5 s, configurável 4–5 s conforme o prompt principal).
  */
@@ -20,9 +24,11 @@ import accCw from '../data/airspace/acc_cw.geojson?raw';
 import accBs from '../data/airspace/acc_bs.geojson?raw';
 import { distancia, norm360, rad, rumo } from './geo';
 import { PROJ_CRCEA_SE, paraNM } from './projection';
-import { type Aeronave, type CategoriaEsteira, novaAeronave, passo, instruirProa, instruirNivel, instruirVelocidade } from './sim';
+import { type Aeronave, type CategoriaEsteira, novaAeronave, passo, instruirProa, instruirNivel } from './sim';
 import { STCA_ROTA, STCA_TMA, esteira, stca, type AlertaEsteira, type AlertaSTCA } from './alerts';
 import { LogEventos } from './events';
+import { componenteCauda, razaoCurva, SEM_VENTO, tasParaCasKt, tasKtParaMach, type Vento } from './atmosfera';
+import { DESEMPENHO_PADRAO, nivelNoTeto, razaoVerticalFpm, tasProgramadaKt, type FaseVoo, type ModeloDesempenho, type PerfilTipo } from './desempenho';
 import { carregarVolumes, setorDono, type Delegacao, type Volume } from './airspace';
 
 // ---------- dados ----------
@@ -51,12 +57,17 @@ export const naFinal = (t: Ponto & { rumo: number }, d: number): Ponto =>
   ({ x: t.x - d * Math.sin(rad(t.rumo)), y: t.y - d * Math.cos(rad(t.rumo)) });
 
 // ---------- tipos do cenário ----------
-export interface Fixo extends Ponto { altFt: number; kt: number }
+/** Fixo da rota: altitude a cruzar e, opcional, restrição de velocidade (kt CAS). Sem `kt`, vale o programa do tipo. */
+export interface Fixo extends Ponto { altFt: number; kt?: number }
 export type Fluxo = 'chegada' | 'ponte' | 'sobrevoo';
 export interface Trafego {
   a: Aeronave; fluxo: Fluxo; rota: Fixo[]; i: number;
   destino?: string; pista?: string; thr?: Ponto;
   dono: string | null; volume: string | null;
+  /** Perfil de desempenho do tipo (provedor configurado). */
+  perf: PerfilTipo;
+  /** Velocidade instruída pelo controle (kt CAS); sem ela, vale o programa do tipo. */
+  velInstruida?: number;
   /** Aeronave sob instrução do operador: deixa de seguir a rota automática. */
   manual: boolean;
 }
@@ -81,8 +92,10 @@ export interface ConfigCenario {
   seed: number;
   periodoVarreduraS: number; // 4–5 s (prompt principal)
   fase: string;              // fase de delegação do corredor (delegacao.json)
+  vento: Vento;              // vento uniforme do cenário (F1: um só vetor para toda a área e altitudes)
+  modelo: ModeloDesempenho;  // provedor de desempenho (OpenAP por padrão)
 }
-export const CONFIG_CENARIO_PADRAO: ConfigCenario = { n: 60, seed: 7, periodoVarreduraS: 4.5, fase: DELEGACAO.fase_vigente };
+export const CONFIG_CENARIO_PADRAO: ConfigCenario = { n: 60, seed: 7, periodoVarreduraS: 4.5, fase: DELEGACAO.fase_vigente, vento: SEM_VENTO, modelo: DESEMPENHO_PADRAO };
 
 // ---------- simulação ----------
 export class Simulacao {
@@ -117,53 +130,61 @@ export class Simulacao {
     const IF = naFinal(t, 15), F8 = naFinal(t, 8);
     // rampa de 3° ≈ 318 ft/NM: 15 NM ≈ 4.800 ft, 8 NM ≈ 2.500 ft acima da cabeceira
     return { pista, thr: t, rota: [...entrada,
-      { ...IF, altFt: t.elev + 4800, kt: 180 }, { ...F8, altFt: t.elev + 2500, kt: 160 }, { ...t, altFt: t.elev + 50, kt: 140 }] };
+      // restrições de velocidade ilustrativas: 180 kt no IF, 160 kt a 8 NM; na cabeceira, a de aproximação do tipo
+      { ...IF, altFt: t.elev + 4800, kt: 180 }, { ...F8, altFt: t.elev + 2500, kt: 160 }, { ...t, altFt: t.elev + 50 }] };
   }
 
-  private novaChegada(icao: string): Omit<Trafego, 'a'> {
+  private novaChegada(icao: string): Omit<Trafego, 'a' | 'perf'> {
     const t = cabeceira(icao, PISTAS_EM_USO[icao]);
     // entrada a 45 NM, defasada até ±70° do prolongamento do eixo (entrada pela "lateral")
     const az = norm360(t.rumo + 180 + (this.rnd() * 140 - 70));
-    const e = { x: t.x + 45 * Math.sin(rad(az)), y: t.y + 45 * Math.cos(rad(az)), altFt: t.elev + 11000, kt: 250 };
+    const e = { x: t.x + 45 * Math.sin(rad(az)), y: t.y + 45 * Math.cos(rad(az)), altFt: t.elev + 11000, kt: 250 };   // restrição de 250 kt na entrada (ilustrativa, típica de STAR)
     const { rota, thr, pista } = this.rotaChegada(icao, [e]);
     return { fluxo: 'chegada', rota, i: 0, destino: icao, pista, thr, dono: null, volume: null, manual: false };
   }
 
-  private novaPonte(deSP: boolean): Omit<Trafego, 'a'> {
+  private novaPonte(deSP: boolean): Omit<Trafego, 'a' | 'perf'> {
     const [orig, dest] = deSP ? ['SBSP', 'SBRJ'] : ['SBRJ', 'SBSP'];
     const o = pontoAero(orig), d = pontoAero(dest), r = rumo(o.x, o.y, d.x, d.y);
-    const sai = { x: o.x + 8 * Math.sin(rad(r)), y: o.y + 8 * Math.cos(rad(r)), altFt: 6000, kt: 250 };
+    const sai = { x: o.x + 8 * Math.sin(rad(r)), y: o.y + 8 * Math.cos(rad(r)), altFt: 6000 };
     // semicircular (ICA 100-12 / Anexo 2: rumo magnético 000–179 níveis ímpares) — simplificado no rumo verdadeiro, conferir edição vigente
     const cruz = deSP ? 15000 : 16000;
     // trilhas paralelas por sentido, 5 NM à direita do eixo SP–RJ (ilustrativo; dentro do corredor de 30 NM)
     const lat = 5, px = Math.sin(rad(r + 90)) * lat, py = Math.cos(rad(r + 90)) * lat;
-    const meio = { x: (o.x + d.x) / 2 + px, y: (o.y + d.y) / 2 + py, altFt: cruz, kt: 300 };
+    const meio = { x: (o.x + d.x) / 2 + px, y: (o.y + d.y) / 2 + py, altFt: cruz };
     const { rota, thr, pista } = this.rotaChegada(dest, [sai, meio]);
     return { fluxo: 'ponte', rota, i: 0, destino: dest, pista, thr, dono: null, volume: null, manual: false };
   }
 
-  private novoSobrevoo(): Omit<Trafego, 'a'> {
+  private novoSobrevoo(): Omit<Trafego, 'a' | 'perf'> {
     const az = this.rnd() * 360, R = 230, desvio = this.rnd() * 120 - 60;
     const e = { x: R * Math.sin(rad(az)), y: R * Math.cos(rad(az)) };
     const az2 = norm360(az + 180 + desvio), s = { x: R * Math.sin(rad(az2)), y: R * Math.cos(rad(az2)) };
     const leste = norm360(rumo(e.x, e.y, s.x, s.y)) < 180;
     const fl = (leste ? [330, 350, 370, 390] : [340, 360, 380])[Math.floor(this.rnd() * (leste ? 4 : 3))] * 100;
-    return { fluxo: 'sobrevoo', rota: [{ ...e, altFt: fl, kt: 450 }, { ...s, altFt: fl, kt: 450 }], i: 1, dono: null, volume: null, manual: false };
+    return { fluxo: 'sobrevoo', rota: [{ ...e, altFt: fl }, { ...s, altFt: fl }], i: 1, dono: null, volume: null, manual: false };
   }
 
-  private criar(base: Omit<Trafego, 'a'>): Trafego {
-    const p0 = base.rota[0], p1 = base.rota[Math.min(1, base.rota.length - 1)], t = this.tipo();
+  private criar(base: Omit<Trafego, 'a' | 'perf'>): Trafego {
+    const t = this.tipo(), perf = this.cfg.modelo.perfil(t.tipo);
+    // nível acima do teto do tipo → maior nível do mesmo sentido que cabe (ex.: turboélice em sobrevoo)
+    const rota = base.rota.map(f => ({ ...f, altFt: nivelNoTeto(f.altFt, perf.tetoFt) }));
+    const p0 = rota[0], p1 = rota[Math.min(1, rota.length - 1)], proa = rumo(p0.x, p0.y, p1.x, p1.y);
+    const gs = tasProgramadaKt(perf, 'cruzeiro', p0.altFt, p0.kt) + componenteCauda(this.cfg.vento, proa);
     const a = novaAeronave({
-      id: this.indicativo(), x: p0.x, y: p0.y, altFt: p0.altFt, gsKt: p0.kt, proa: rumo(p0.x, p0.y, p1.x, p1.y),
+      id: this.indicativo(), x: p0.x, y: p0.y, altFt: p0.altFt, gsKt: gs, proa,
       tipo: t.tipo, esteira: t.est, destino: base.destino, pista: base.pista,
     });
-    return { ...base, a };
+    return { ...base, rota, a, perf };
   }
 
-  /** Duração estimada da rota (s), pela média de velocidade de cada perna. */
+  /** Duração estimada da rota (s): TAS programada no nível de cada fixo, média por perna. */
   private duracao(tr: Trafego) {
     let t = 0, p: Ponto = tr.a, kt = tr.a.gsKt;
-    for (let k = tr.i; k < tr.rota.length; k++) { const f = tr.rota[k]; t += distancia(p.x, p.y, f.x, f.y) / ((kt + f.kt) / 2) * 3600; p = f; kt = f.kt; }
+    for (let k = tr.i; k < tr.rota.length; k++) {
+      const f = tr.rota[k], v = tasProgramadaKt(tr.perf, 'cruzeiro', f.altFt, f.kt);
+      t += distancia(p.x, p.y, f.x, f.y) / ((kt + v) / 2) * 3600; p = f; kt = v;
+    }
     return t;
   }
 
@@ -175,7 +196,7 @@ export class Simulacao {
   private popular() {
     const nCh = Math.round(this.cfg.n * 0.5), nPt = Math.round(this.cfg.n * 0.1), nSo = this.cfg.n - nCh - nPt;
     const aeros = Object.keys(PISTAS_EM_USO);
-    const lotes: { gerar: () => Omit<Trafego, 'a'>; fluxo: string }[] = [];
+    const lotes: { gerar: () => Omit<Trafego, 'a' | 'perf'>; fluxo: string }[] = [];
     for (let k = 0; k < nCh; k++) { const ic = aeros[k % aeros.length]; lotes.push({ gerar: () => this.novaChegada(ic), fluxo: ic }); }
     for (let k = 0; k < nPt; k++) { const sp = k % 2 === 0; lotes.push({ gerar: () => this.novaPonte(sp), fluxo: sp ? 'SP-RJ' : 'RJ-SP' }); }
     for (let k = 0; k < nSo; k++) lotes.push({ gerar: () => this.novoSobrevoo(), fluxo: 'sobrevoo' });
@@ -193,7 +214,7 @@ export class Simulacao {
     this.varrer();
   }
 
-  private regerar(tr: Trafego): Omit<Trafego, 'a'> {
+  private regerar(tr: Trafego): Omit<Trafego, 'a' | 'perf'> {
     if (tr.fluxo === 'chegada') return this.novaChegada(tr.destino!);
     if (tr.fluxo === 'ponte') return this.novaPonte(tr.destino === 'SBRJ');
     return this.novoSobrevoo();
@@ -201,20 +222,42 @@ export class Simulacao {
 
   private terminou(tr: Trafego) { return tr.i >= tr.rota.length; }
 
-  /** Guia pela rota (direto ao próximo fixo, nível e velocidade do fixo) e avança 1 passo. */
-  private guiar(tr: Trafego, dt: number) {
+  /** Fase de voo pelo alvo vertical e pela perna (última perna de chegada = aproximação). */
+  private faseVoo(tr: Trafego): FaseVoo {
     const a = tr.a;
+    if (!tr.manual && tr.thr && tr.i === tr.rota.length - 1) return 'aproximacao';
+    return a.altAlvoFt > a.altFt + 50 ? 'subida' : a.altAlvoFt < a.altFt - 50 ? 'descida' : 'cruzeiro';
+  }
+
+  /**
+   * Guia pela rota (direto ao próximo fixo; nível do fixo; velocidade do programa do tipo, limitada pela
+   * restrição do fixo ou pela instrução) e avança 1 passo. Vale também para aeronave sob instrução
+   * (manual), exceto a proa e o nível, que ficam como o controle mandou.
+   */
+  private guiar(tr: Trafego, dt: number) {
+    const a = tr.a, perf = tr.perf;
+    let limite = tr.velInstruida;
     if (!tr.manual && tr.i < tr.rota.length) {
       const f = tr.rota[tr.i], d = distancia(a.x, a.y, f.x, f.y);
       if (d < Math.max(1, (a.gsKt / 3600) * dt * 1.5)) { tr.i++; if (tr.i >= tr.rota.length) return; }
       const g = tr.rota[tr.i], dg = distancia(a.x, a.y, g.x, g.y);
       a.proaAlvo = norm360(rumo(a.x, a.y, g.x, g.y)); a.sentidoCurva = undefined;
-      a.altAlvoFt = g.altFt; a.gsAlvoKt = g.kt;
-      // razão vertical para chegar no nível do fixo junto com ele (300–3.000 ft/min)
-      const tMin = dg / Math.max(a.gsKt, 60) * 60;
-      a.razaoVerticalFpm = Math.min(3000, Math.max(300, Math.abs(g.altFt - a.altFt) / Math.max(tMin, 0.1)));
+      a.altAlvoFt = g.altFt;
+      if (g.kt !== undefined) limite = Math.min(limite ?? Infinity, g.kt);
+      // razão para chegar no nível do fixo junto com ele: mín. 300 ft/min, máx. o extremo do perfil na faixa
+      if (Math.abs(g.altFt - a.altFt) > 1) {
+        const sentido = g.altFt > a.altFt ? 'subida' : 'descida';
+        const tMin = dg / Math.max(a.gsKt, 60) * 60;
+        a.razaoVerticalFpm = Math.min(razaoVerticalFpm(perf, sentido, a.altFt, 'max'), Math.max(300, Math.abs(g.altFt - a.altFt) / Math.max(tMin, 0.1)));
+      }
       a.cfl = Math.round(g.altFt / 100);
+    } else if (Math.abs(a.altAlvoFt - a.altFt) > 1) {
+      a.razaoVerticalFpm = razaoVerticalFpm(perf, a.altAlvoFt > a.altFt ? 'subida' : 'descida', a.altFt, 'nominal');
     }
+    // velocidade: TAS do programa (CAS/Mach) na altitude atual → GS com o vento ao longo da proa
+    const tas = tasProgramadaKt(perf, this.faseVoo(tr), a.altFt, limite);
+    a.gsAlvoKt = Math.max(60, tas + componenteCauda(this.cfg.vento, a.proa));
+    a.razaoCurvaGrausS = razaoCurva(tas);
     passo(a, dt);
     // manual: sai da área (> 260 NM do centro) → termina
     if (tr.manual && Math.hypot(a.x, a.y) > 260) tr.i = tr.rota.length;
@@ -270,14 +313,27 @@ export class Simulacao {
     if (this.tS >= this.proxVarredura) this.varrer();
   }
 
+  /** Velocidades da aeronave para o painel: TAS (sem vento), CAS e Mach. */
+  velocidades(id: string): { tasKt: number; casKt: number; mach: number } | null {
+    const tr = this.trafegos.find(t => t.a.id === id); if (!tr) return null;
+    const tas = tr.a.gsKt - componenteCauda(this.cfg.vento, tr.a.proa);
+    return { tasKt: tas, casKt: tasParaCasKt(tas, tr.a.altFt), mach: tasKtParaMach(tas, tr.a.altFt) };
+  }
+
   // --- instruções do operador (vão para a linha do tempo) ---
   instruir(id: string, tipo: 'proa' | 'nivel' | 'velocidade' | 'rota', valor?: number, sentido?: 'D' | 'E') {
     const tr = this.trafegos.find(t => t.a.id === id); if (!tr) return;
     const a = tr.a;
-    if (tipo === 'rota') { tr.manual = false; this.log.add(this.tS, 'instrucao', `${id}: retomar navegação`); return; }
+    if (tipo === 'rota') { tr.manual = false; tr.velInstruida = undefined; this.log.add(this.tS, 'instrucao', `${id}: retomar navegação`); return; }
     tr.manual = true;
     if (tipo === 'proa') { instruirProa(a, valor!, sentido); this.log.add(this.tS, 'instrucao', `${id}: ${sentido === 'D' ? 'curva à direita ' : sentido === 'E' ? 'curva à esquerda ' : ''}proa ${String(Math.round(valor!)).padStart(3, '0')}`); }
-    if (tipo === 'nivel') { a.razaoVerticalFpm = 1500; instruirNivel(a, valor!); this.log.add(this.tS, 'instrucao', `${id}: nível/altitude ${String(Math.round(valor! / 100)).padStart(3, '0')}`); }
-    if (tipo === 'velocidade') { instruirVelocidade(a, valor!); this.log.add(this.tS, 'instrucao', `${id}: velocidade ${Math.round(valor!)} kt`); }
+    if (tipo === 'nivel') {
+      const fl = (n: number) => String(Math.round(n / 100)).padStart(3, '0');
+      const alvo = Math.min(valor!, tr.perf.tetoFt);
+      instruirNivel(a, alvo);
+      a.razaoVerticalFpm = razaoVerticalFpm(tr.perf, alvo > a.altFt ? 'subida' : 'descida', a.altFt, 'nominal');
+      this.log.add(this.tS, 'instrucao', `${id}: nível/altitude ${fl(valor!)}${alvo < valor! ? ` — acima do teto do ${a.tipo} (${fl(tr.perf.tetoFt)}); mantém ${fl(alvo)}` : ''}`);
+    }
+    if (tipo === 'velocidade') { tr.velInstruida = valor!; this.log.add(this.tS, 'instrucao', `${id}: velocidade ${Math.round(valor!)} kt (IAS)`); }
   }
 }

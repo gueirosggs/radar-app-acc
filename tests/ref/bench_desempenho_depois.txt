@@ -1,0 +1,15 @@
+# Depois do passo 2: ISA, CAS/TAS/Mach, vento e perfis OpenAP no cenário (08/12/2026). INDICATIVO: Chromium headless, sem GPU.
+## núcleo (bench_core)
+n=150 aeronaves | tick do núcleo: mediana 1.911 ms, p95 2.893 ms, máx 3.509 ms | orçamento 60 fps: 16,7 ms
+## n=60
+n=60 | fps por segundo: mín 60, mediana 61, máx 61 (15 amostras) | quadros 600
+desenho por quadro: mediana 0.50 ms, p95 0.90 ms | passo de 1 s do motor (16): mediana 0.80 ms, p95 1.30 ms | motor+desenho no pior quadro ≈ 2.20 ms | orçamento 60 fps: 16,7 ms
+sem erros na página
+## n=150
+n=150 | fps por segundo: mín 60, mediana 61, máx 61 (15 amostras) | quadros 600
+desenho por quadro: mediana 1.10 ms, p95 1.80 ms | passo de 1 s do motor (15): mediana 3.60 ms, p95 4.10 ms | motor+desenho no pior quadro ≈ 5.90 ms | orçamento 60 fps: 16,7 ms
+sem erros na página
+## n=300
+n=300 | fps por segundo: mín 60, mediana 61, máx 61 (14 amostras) | quadros 600
+desenho por quadro: mediana 1.90 ms, p95 3.10 ms | passo de 1 s do motor (15): mediana 10.60 ms, p95 15.30 ms | motor+desenho no pior quadro ≈ 18.40 ms | orçamento 60 fps: 16,7 ms
+sem erros na página

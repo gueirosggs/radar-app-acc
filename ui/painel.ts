@@ -94,12 +94,14 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
     const a = tr.a;
     $('sel').innerHTML = `<h2>${esc(a.id)} <small>${esc(a.tipo)}/${esc(a.esteira)} · ${esc(tr.fluxo)}${tr.destino ? ' → ' + esc(tr.destino) + ' ' + esc(tr.pista ?? '') : ''}</small></h2>
       <p class="info" id="selInfo"></p>
+      <p class="info" id="selPerf"></p>
+      <p class="fonte">Desempenho: ${esc(tr.perf.fonte)}${tr.perf.estimado ? ' — <b>estimado</b>' : ''} · teto FL${Math.floor(tr.perf.tetoFt / 100)}</p>
       <form id="instr" class="instr">
         <label>Proa <input id="iProa" type="number" min="0" max="360" step="5" inputmode="numeric"></label>
         <select id="iSent" aria-label="Sentido"><option value="">menor ângulo</option><option value="D">à direita</option><option value="E">à esquerda</option></select>
         <button data-t="proa">Proa</button>
         <label>Nível <input id="iNiv" type="number" min="10" max="450" step="10" inputmode="numeric" placeholder="FL/100 ft"></label><button data-t="nivel">Nível</button>
-        <label>Vel. <input id="iVel" type="number" min="120" max="500" step="10" inputmode="numeric" placeholder="kt"></label><button data-t="velocidade">Velocidade</button>
+        <label>Vel. <input id="iVel" type="number" min="80" max="380" step="10" inputmode="numeric" placeholder="kt IAS"></label><button data-t="velocidade">Velocidade</button>
         <button data-t="rota" class="sec">Retomar navegação</button>
       </form>`;
     $<HTMLInputElement>('iProa').value = String(Math.round(a.proa / 5) * 5 % 360);
@@ -126,6 +128,8 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
       const p = sim.plotes.get(tr.a.id)?.at(-1);
       const l = p ? linhasEtiqueta({ indicativo: tr.a.id, altFt: p.altFt, gsKt: p.gsKt, vsFpm: p.vsFpm, cfl: tr.a.cfl, tipo: tr.a.tipo, esteira: tr.a.esteira }, true) : [];
       $('selInfo').textContent = `${l.slice(1).join('  ')} · proa ${String(Math.round(tr.a.proa)).padStart(3, '0')} · setor ${tr.volume ?? '—'} (${tr.dono ?? 'sem dono'})${tr.manual ? ' · sob vetoração' : ''}`;
+      const v = sim.velocidades(tr.a.id);
+      if (v) $('selPerf').textContent = `TAS ${Math.round(v.tasKt)} · CAS ${Math.round(v.casKt)} kt · M${v.mach.toFixed(2).replace('.', ',')} · ${Math.round(tr.a.razaoVerticalFpm)} ft/min · curva ${tr.a.razaoCurvaGrausS.toFixed(1).replace('.', ',')}°/s${tr.velInstruida ? ` · vel. instruída ${tr.velInstruida} kt` : ''}`;
     }
     const al = [
       ...sim.alertasSTCA.map(x => `<li class="${x.nivel}">STCA ${x.nivel === 'perda' ? 'perda' : 'previsto ' + Math.round(x.emS) + ' s'} · ${esc(x.a)} × ${esc(x.b)} · ${x.horizNm.toFixed(1).replace('.', ',')} NM / ${Math.round(x.vertFt)} ft</li>`),
