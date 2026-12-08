@@ -63,16 +63,27 @@ e, no FO-01, que só eles alertam.
 | FO-05-3 | APP-SP | 8 SBSP + 8 SBGR em 4 min | excesso em dois aeródromos vizinhos | — |
 | FO-06-2 | ACC-CW | 3 partidas (2 SBSP, 1 SBRJ), 2 chegadas, 3 sobrevoos | três setores adjacentes: APP-SP, APP-RJ, ACC-BS | — |
 | FO-06-3 | ACC-CW | como o passo 2 | mais 3 **pedidos de nível do piloto** (FL390 e FL320), fora do previsto | — |
+| FO-06-4 | ACC-CW | como o passo 3 | 5 pedidos: 2 de nível, **desvio por tempo** (20° à direita), **direto a fixo** (chegada pede o fixo seguinte ao próximo) e **descida antecipada** (sobrevoo em FL380). Extensão do projeto: o catálogo prevê só pedido de nível | — |
 
 **Cruzamentos na TMA (FO-02 passos 2 e 3):** abaixo do FL140 os itens `reta` são tráfego vetorado, com
 altitude atribuída pelo controle. A regra semicircular não se aplica a eles (decisão de projeto, para criar
 cruzamentos e frontais no mesmo nível). O teste de paridade só vale para itens no FL140 ou acima.
 
-**Pedidos do piloto (FO-06 passo 3):** na hora marcada, o pedido fica **pronto** e aparece na estação do
+**Pedidos do piloto (FO-06 passos 3 e 4):** na hora marcada, o pedido fica **pronto** e aparece na estação do
 pseudopiloto dono da aeronave (cartão "FALAR", `docs/pseudopiloto.md` §Pedidos do piloto). O controlador só
 "ouve" quando o pseudopiloto fala e confirma: aí o log registra "SIMxxx (piloto, PP-P1): Centro Curitiba,
 SIMxxx, solicita nível 390, motivo". Antes disso há só uma nota de sistema, para o instrutor. O pedido conta como
-atendido na primeira instrução de nível aceita para o nível pedido **depois da fala**; o tempo de resposta conta
+atendido na primeira instrução aceita **compatível** com ele, **depois da fala** (regra de projeto, por tipo):
+
+| Tipo | Frase (modelo; conferir MCA 100-16) | Atende |
+|---|---|---|
+| nível | "…, solicita nível 390, turbulência" | nível/altitude igual ao pedido |
+| desvio | "…, solicita desvio 20 graus à direita, formação meteorológica à frente" | proa do lado pedido, a pelo menos metade dos graus pedidos da proa na hora da fala |
+| direto | "…, solicita direto FSP17R, para encurtar a aproximação" | direto ao fixo pedido |
+| descida | "…, solicita descida, início de descida antes do previsto" | nível/altitude abaixo da altitude na hora da fala |
+
+Sem fixo no roteiro, o direto pede o fixo nomeado depois do próximo na rota (sem contar a pista); sem fixo
+adiante, o pedido não acontece (nota de sistema). O tempo de resposta conta
 da fala. O atraso entre o pedido pronto e a fala é evidência do pseudopiloto (dimensionamento), não do aluno.
 A aeronave precisa estar na frequência do console do aluno para o pedido aparecer na estação.
 
@@ -93,7 +104,8 @@ paridade de todos os itens.
 | Antecedência da marcação | 1º alerta STCA do par − hora do `CF` (positivo = antes do sistema) | FO-01 |
 | Conflitos não marcados / marcações sem alerta | pares com STCA sem `CF`; `CF` em par que não alertou | FO-01 |
 | Limite cruzado sem handoff | aeronave entrou em outro setor sem o handoff aceito | FO-06 (e todos) |
-| Pedidos atendidos (resposta média) | pedidos com instrução para o nível pedido; média do tempo até ela | FO-06 passo 3 |
+| Pedidos atendidos (resposta média) | pedidos com instrução compatível depois da fala; média do tempo até ela | FO-06 passos 3 e 4 |
+| Pedidos atendidos por tipo | atendidos/falados por tipo (nível, desvio, direto, descida) | FO-06 passo 4 |
 
 **Marcação de conflito (FO-01):** na linha de comando, `SIM101 CF SIM102` (ou `CF SIM102` com a aeronave
 selecionada). É registro do aluno, não instrução à aeronave; o pseudopiloto não usa.

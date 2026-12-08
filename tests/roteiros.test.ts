@@ -27,9 +27,9 @@ describe('cenários prontos FO-01 a FO-06', () => {
       for (const n of [it.nivelFt, it.nivelFinalFt ?? it.nivelEmPFt ?? it.nivelFt]) expect((n / 1000) % 2 === 1, `${r.id} ${it.rumoM} ${n}`).toBe(it.rumoM < 180);
   });
 
-  it('progressão: FO-01 a FO-06 têm os passos 1, 2 e 3', () => {
+  it('progressão: FO-01 a FO-06 têm os passos 1, 2 e 3 (FO-06 tem também o passo 4, extensão do projeto)', () => {
     for (const fo of ['FO-01', 'FO-02', 'FO-03', 'FO-04', 'FO-05', 'FO-06'])
-      expect(ROTEIROS.filter(r => r.fo === fo).map(r => r.passo), fo).toEqual([1, 2, 3]);
+      expect(ROTEIROS.filter(r => r.fo === fo).map(r => r.passo), fo).toEqual(fo === 'FO-06' ? [1, 2, 3, 4] : [1, 2, 3]);
   });
 
   it('todo conflito do gabarito perde separação sem ação do aluno', () => {
@@ -85,9 +85,9 @@ describe('cenários prontos FO-01 a FO-06', () => {
 
   it('FO-06 passo 3: pedido falado e atendido conta o tempo de resposta a partir da fala', () => {
     const s = rodar('FO-06-3', 900, x => {
-      for (const p of x.pedidosAFalar()) if (x.tS === p.pedidoS + 10) x.pedidoFalado(p.id, p.nivelFt, 'PP-P1', `solicita nível ${p.nivelFt / 100}`);
+      for (const p of x.pedidosAFalar()) if (x.tS === p.pedidoS + 10) x.pedidoFalado(p.n, 'PP-P1', `pedido ${p.n}`);
       const p = x.acomp!.pedidos.find(q => q.faladoS !== null && q.atendidoS === null && x.tS === q.faladoS + 30);
-      if (p) executar(x, `${p.id} N${p.nivelFt / 100}`, null, 'ACC-CW');
+      if (p?.tipo === 'nivel') executar(x, `${p.id} N${p.nivelFt / 100}`, null, 'ACC-CW');
     });
     const m = metricasRoteiro(s)!;
     expect(m.pedidos).toBe(3);
@@ -103,6 +103,36 @@ describe('cenários prontos FO-01 a FO-06', () => {
     expect(m.pedidos).toBe(3);
     expect(m.pedidosFalados).toBe(0);
     expect(s.log.lista('coordenacao').some(e => e.dados?.evidencia === 'pedido_piloto')).toBe(false);
+  });
+
+  it('FO-06 passo 4: desvio, direto e descida atendidos só por instrução compatível', () => {
+    let errado = false;
+    const s = rodar('FO-06-4', 900, x => {
+      for (const p of x.pedidosAFalar()) if (x.tS === p.pedidoS + 5) x.pedidoFalado(p.n, 'PP-P1', `pedido ${p.n}`);
+      for (const p of x.acomp!.pedidos) {
+        if (p.faladoS === null || p.atendidoS !== null) continue;
+        const ref = p.refFala ?? 0, mag = (v: number) => String(Math.round(((v % 360) + 360) % 360) || 360).padStart(3, '0');
+        if (x.tS === p.faladoS + 10) {   // primeiro uma instrução incompatível: não atende
+          if (p.tipo === 'desvio') executar(x, `${p.id} P${mag(ref - 30)}E`, null, 'ACC-CW');
+          if (p.tipo === 'descida') executar(x, `${p.id} N${Math.round(ref / 100) + 10}`, null, 'ACC-CW');
+          if (p.tipo === 'direto') executar(x, `${p.id} D GSP3`, null, 'ACC-CW');
+          if (p.tipo !== 'nivel') errado = true;
+        }
+        if (x.tS === p.faladoS + 40) {
+          if (p.tipo === 'desvio') executar(x, `${p.id} P${mag(ref + p.graus)}D`, null, 'ACC-CW');
+          if (p.tipo === 'descida') executar(x, `${p.id} N${Math.round(ref / 100) - 40}`, null, 'ACC-CW');
+          if (p.tipo === 'direto') executar(x, `${p.id} D ${p.fixo}`, null, 'ACC-CW');
+        }
+      }
+    });
+    expect(errado).toBe(true);
+    const m = metricasRoteiro(s)!;
+    expect(m.pedidos).toBe(5);
+    expect(Object.keys(m.pedidosPorTipo).sort()).toEqual(['descida', 'desvio', 'direto', 'nivel']);
+    for (const t of ['descida', 'desvio', 'direto']) expect(m.pedidosPorTipo[t]).toEqual({ falados: 1, atendidos: 1 });
+    for (const p of s.acomp!.pedidos.filter(q => q.tipo !== 'nivel')) expect(p.atendidoS! - p.faladoS!).toBe(40);
+    const ev = s.log.lista('coordenacao').filter(e => e.dados?.evidencia === 'pedido_piloto');
+    expect(ev).toHaveLength(5);
   });
 
   it('FO-04: 6 pousos, intervalos comparados com a esteira (pesado à frente exige mais)', () => {

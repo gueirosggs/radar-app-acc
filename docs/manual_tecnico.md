@@ -72,7 +72,8 @@ Atualizado em 08/12/2026. Fontes completas das normas: `data/normas.json`.
 | Posições | 1 a 5 | `#nPP` | projeto | projeto |
 | Estado publicado | 1 Hz; "sem conexão" após 3 s | `main.ts`, `ui/estacao_piloto.ts` | projeto | projeto |
 | Canal | BroadcastChannel `radar-app-acc/pseudopiloto` | `CANAL` | mesma máquina; outra máquina exige WebSocket | projeto |
-| Frase do pedido de nível | "<órgão>, <indicativo>, solicita nível <FL>, <motivo>" | `pedidoNivel` (`core/fala.ts`) | modelo de projeto; MCA 100-16 (conferir edição vigente) | a validar |
+| Frase do pedido do piloto | "<órgão>, <indicativo>, solicita nível <FL> / desvio <graus> graus à direita|esquerda / direto <fixo> / descida, <motivo>" | `pedidoFala` (`core/fala.ts`) | modelo de projeto; MCA 100-16 (conferir edição vigente) | a validar |
+| Fixo falado | com algarismo: letra a letra (alfabeto fonético); sem: como palavra | `fixoFalado` (`core/fala.ts`) | Anexo 10 Vol. II (alfabeto); escolha de projeto | a validar |
 | Números falados | algarismo por algarismo, "meia" para o 6 | `digitos` | uso corrente na fonia brasileira; MCA 100-16 (conferir) | a validar |
 | Letras do indicativo | alfabeto fonético OACI | `indicativoFalado` | OACI Anexo 10, Vol. II | norma |
 | Nome de chamada | APP-SP "Controle São Paulo", APP-RJ "Controle Rio", ACC-CW "Centro Curitiba", ACC-BS "Centro Brasília" | `CHAMADA` | ilustrativo; conferir na AIP | a validar |
@@ -113,6 +114,8 @@ métricas são evidência, não critério de reprovação.
 | Pontos de cruzamento | ACC-BS (0, 120), (−100, 170), (110, 90); ACC-CW (0, −60), (40, −120), (−40, −150), (100, −160); TMA-SP (−80, −50), (−115, −5), (−100, −40) NM | `P_ACC_BS`, `P_BS2`, `P_BS3`, `P_ACC_CW1`, `P_ACC_CW2`, `P_CW3`, `P_CW4`, `P_TSP1`–`P_TSP3` | ilustrativo | projeto |
 | Semicircular nos itens `reta` | só no FL140 ou acima; abaixo, tráfego vetorado na TMA | `core/roteiro.ts` | ICA 100-12 (conferir edição vigente) + decisão de projeto | projeto |
 | Pedidos do piloto (FO-06-3) | FL390 aos 300 s (2 voos); FL320 aos 360 s | `pedido` | projeto | projeto |
+| Pedidos do piloto (FO-06-4) | FL390 aos 300 s; FL320 aos 360 s; desvio 20° D aos 300 s; direto aos 20 s; descida aos 200 s | `pedido` | projeto | projeto |
+| Direto sem fixo no roteiro | fixo nomeado depois do próximo na rota (sem pista) | `pedidosPiloto` (`core/cenario.ts`) | projeto | projeto |
 | Hora do conflito | FO-01: 360 s; FO-03: 300 s e 420 s depois da entrada | `emS` | projeto (tempo para detectar antes do STCA de 120 s) | projeto |
 | Início do item `reta` | para trás do ponto com a TAS programada média (sem vento) | `novaReta` | aproximação de projeto | projeto |
 | Fim do item `reta` | 80 NM depois do ponto | `depoisNm` | projeto | projeto |
@@ -122,7 +125,9 @@ métricas são evidência, não critério de reprovação.
 | Milhas extras | voada − planejada na entrada; só de quem saiu | `metricasRoteiro` | definição de projeto | projeto |
 | Espaçamento na cabeceira | intervalo entre pousos × GS do seguidor; exigido = `ESTEIRA_NM` ou 3 NM | `metricasRoteiro` | Doc 4444 8.7.3.4 (conferir edição vigente) | norma |
 | Antecedência da marcação | 1º alerta STCA do par − hora do `CF` | `metricasRoteiro` | definição de projeto | projeto |
-| Resposta a pedido do piloto | 1ª instrução de nível aceita para o nível pedido, depois da fala − hora da fala | `metricasRoteiro` | definição de projeto | projeto |
+| Resposta a pedido do piloto | 1ª instrução aceita compatível, depois da fala − hora da fala | `metricasRoteiro` | definição de projeto | projeto |
+| Atende desvio | proa do lado pedido, |Δ| ≥ graus/2 em relação à proa magnética na fala | `atenderPedidos` (`core/cenario.ts`) | definição de projeto | projeto |
+| Atende descida | nível instruído < altitude na fala − 50 ft | `atenderPedidos` | definição de projeto | projeto |
 | Atraso da fala | hora da fala − hora do pedido pronto (evidência do pseudopiloto) | `metricasRoteiro` | definição de projeto | projeto |
 | Atualização das métricas no painel | 2 s | `montarSecaoRoteiro` | projeto | projeto |
 

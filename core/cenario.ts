@@ -219,10 +219,38 @@ export interface AcompanhamentoRoteiro {
   /** Chegadas que cruzaram a cabeceira pela rota (ordem de pouso). */
   pousos: { id: string; tS: number; esteira: CategoriaEsteira; grupo: string; gsKt: number }[];
   /**
-   * Pedidos de nível do piloto (FO-06 passo 3): hora em que o pedido ficou pronto (`pedidoS`), em que o
-   * pseudopiloto o falou (`faladoS`) e da primeira instrução para esse nível depois da fala (`atendidoS`).
+   * Pedidos do piloto (FO-06 passos 3 e 4): hora em que o pedido ficou pronto (`pedidoS`), em que o
+   * pseudopiloto o falou (`faladoS`) e da primeira instrução compatível depois da fala (`atendidoS`).
    */
-  pedidos: { id: string; nivelFt: number; motivo: string; pedidoS: number; faladoS: number | null; falouPor: string | null; atendidoS: number | null }[];
+  pedidos: PedidoPiloto[];
+}
+
+/**
+ * Conteúdo de um pedido do piloto (o que ele solicita). Regra de "atendido" (escolha de projeto; evidência,
+ * não critério): primeira instrução ACEITA depois da fala que
+ *  - nivel: nível/altitude igual ao pedido;
+ *  - desvio: proa do lado pedido, afastada da proa no momento da fala por pelo menos metade dos graus pedidos;
+ *  - direto: direto ao fixo pedido;
+ *  - descida: nível/altitude abaixo da altitude no momento da fala (descida antecipada).
+ */
+export type ConteudoPedido =
+  | { tipo: 'nivel'; nivelFt: number }
+  | { tipo: 'desvio'; lado: 'D' | 'E'; graus: number }
+  | { tipo: 'direto'; fixo: string }
+  | { tipo: 'descida' };
+/** `n`: número do pedido no exercício (identifica a fala); `refFala`: proa magnética (desvio) ou altitude (descida) na hora da fala. */
+export type PedidoPiloto = ConteudoPedido & {
+  n: number; id: string; motivo: string; pedidoS: number; faladoS: number | null; falouPor: string | null; atendidoS: number | null; refFala: number | null;
+};
+
+/** Resumo curto do pedido para o log e a ficha ("FL390", "desvio 20° à direita", "direto GSP3", "descida"). */
+export function descreverPedido(p: ConteudoPedido): string {
+  switch (p.tipo) {
+    case 'nivel': return `FL${String(Math.round(p.nivelFt / 100)).padStart(3, '0')}`;
+    case 'desvio': return `desvio ${p.graus}° à ${p.lado === 'D' ? 'direita' : 'esquerda'}`;
+    case 'direto': return `direto ${p.fixo}`;
+    case 'descida': return 'descida antecipada';
+  }
 }
 
 // ---------- simulação ----------
@@ -241,7 +269,7 @@ export class Simulacao {
   /** Itens do roteiro ainda por entrar, em ordem de `entraS`. */
   private agenda: { it: ItemRoteiro; k: number }[] = [];
   /** Pedidos de nível ainda por fazer: hora (s), aeronave, nível e motivo. */
-  private pedidosAgendados: { tS: number; id: string; nivelFt: number; motivo: string }[] = [];
+  private pedidosAgendados: { tS: number; id: string; p: NonNullable<ItemRoteiro['pedido']> }[] = [];
   /** Só com roteiro. */
   readonly acomp: AcompanhamentoRoteiro | null;
   cfg: ConfigCenario;
@@ -387,42 +415,72 @@ export class Simulacao {
       this.trafegos.push(tr);
       let plan = 0, p: Ponto = tr.a;
       for (let k = tr.i; k < tr.rota.length; k++) { plan += distancia(p.x, p.y, tr.rota[k].x, tr.rota[k].y); p = tr.rota[k]; }
-      if (it.pedido) this.pedidosAgendados.push({ tS: this.tS + it.pedido.aposS, id: tr.a.id, nivelFt: it.pedido.nivelFt, motivo: it.pedido.motivo });
+      if (it.pedido) this.pedidosAgendados.push({ tS: this.tS + it.pedido.aposS, id: tr.a.id, p: it.pedido });
       this.acomp!.aeronaves.set(tr.a.id, { item, fluxo: tr.fluxo, esteira: tr.a.esteira, entrouS: this.tS, planejadaNm: plan, voadaNm: 0, esperaS: 0 });
       if (this.tS > 0) this.log.add(this.tS, 'sistema', `${tr.a.id} entrou no cenário (${tr.fluxo})`, { id: tr.a.id });
     }
   }
 
   /**
-   * Pedidos de nível do piloto (roteiro): na hora marcada, o pedido fica PRONTO e aparece na estação do
-   * pseudopiloto, que o fala na frequência e confirma (`pedidoFalado`). Só então o controlador "ouviu": a linha
-   * do tempo registra a fala e o tempo de resposta conta a partir dela. Antes, o log só tem uma nota de sistema
-   * (para o instrutor). Atendido = primeira instrução de nível aceita para esse nível depois da fala.
-   * Evidência de coordenação (FO-06), não critério.
+   * Pedidos do piloto (roteiro): na hora marcada, o pedido fica PRONTO e aparece na estação do pseudopiloto,
+   * que o fala na frequência e confirma (`pedidoFalado`). Só então o controlador "ouviu": a linha do tempo
+   * registra a fala e o tempo de resposta conta a partir dela. Antes, o log só tem uma nota de sistema (para o
+   * instrutor). Atendido: ver `ConteudoPedido`. Evidência (FO-06), não critério.
+   * Direto sem fixo no roteiro: o fixo nomeado depois do próximo na rota da aeronave (pula um); sem ele, o pedido
+   * não acontece (nota de sistema).
    */
   private pedidosPiloto() {
     const ac = this.acomp!;
     for (let k = this.pedidosAgendados.length - 1; k >= 0; k--) {
-      const p = this.pedidosAgendados[k];
-      if (p.tS > this.tS) continue;
+      const ag = this.pedidosAgendados[k];
+      if (ag.tS > this.tS) continue;
       this.pedidosAgendados.splice(k, 1);
-      if (!this.trafegos.some(t => t.a.id === p.id)) continue;
-      ac.pedidos.push({ id: p.id, nivelFt: p.nivelFt, motivo: p.motivo, pedidoS: this.tS, faladoS: null, falouPor: null, atendidoS: null });
-      this.log.add(this.tS, 'sistema', `Pedido de ${p.id} pronto para o pseudopiloto falar: FL${String(p.nivelFt / 100).padStart(3, '0')} — ${p.motivo}`,
-        { evidencia: 'pedido_pronto', id: p.id, nivelFt: p.nivelFt });
+      const tr = this.trafegos.find(t => t.a.id === ag.id); if (!tr) continue;
+      const q = ag.p;
+      let c: ConteudoPedido;
+      if (q.tipo === 'desvio') c = { tipo: 'desvio', lado: q.lado, graus: q.graus };
+      else if (q.tipo === 'descida') c = { tipo: 'descida' };
+      else if (q.tipo === 'direto') {
+        const fixo = q.fixo ?? tr.rota.slice(tr.i + 1).find(f => f.nome && !f.nome.startsWith('RW'))?.nome;
+        if (!fixo) { this.log.add(this.tS, 'sistema', `Pedido de direto de ${ag.id} cancelado: sem fixo adiante na rota`, { id: ag.id }); continue; }
+        c = { tipo: 'direto', fixo };
+      } else c = { tipo: 'nivel', nivelFt: q.nivelFt };
+      const p: PedidoPiloto = { ...c, n: ac.pedidos.length + 1, id: ag.id, motivo: q.motivo, pedidoS: this.tS, faladoS: null, falouPor: null, atendidoS: null, refFala: null };
+      ac.pedidos.push(p);
+      this.log.add(this.tS, 'sistema', `Pedido ${p.n} de ${ag.id} pronto para o pseudopiloto falar: ${descreverPedido(p)} — ${p.motivo}`,
+        { evidencia: 'pedido_pronto', id: ag.id, pedido: p.n, tipo: p.tipo });
     }
   }
 
   /** Pedidos prontos que o pseudopiloto ainda não falou (aparecem na estação). */
   pedidosAFalar() { return this.acomp?.pedidos.filter(p => p.faladoS === null && this.trafegos.some(t => t.a.id === p.id)) ?? []; }
 
-  /** O pseudopiloto falou o pedido na frequência: registra a fala (é o que o controlador ouve). */
-  pedidoFalado(id: string, nivelFt: number, por: string, texto: string): { ok: boolean; texto: string } {
-    const p = this.acomp?.pedidos.find(q => q.id === id && q.nivelFt === nivelFt && q.faladoS === null);
-    if (!p) return { ok: false, texto: `${id}: não há pedido de FL${Math.round(nivelFt / 100)} a falar` };
+  /** O pseudopiloto falou o pedido `n` na frequência: registra a fala (é o que o controlador ouve). */
+  pedidoFalado(n: number, por: string, texto: string): { ok: boolean; texto: string } {
+    const p = this.acomp?.pedidos.find(q => q.n === n && q.faladoS === null);
+    const tr = p && this.trafegos.find(t => t.a.id === p.id);
+    if (!p || !tr) return { ok: false, texto: `pedido ${n}: não há pedido a falar` };
     p.faladoS = this.tS; p.falouPor = por;
-    this.log.add(this.tS, 'coordenacao', `${id} (piloto, ${por}): ${texto}`, { evidencia: 'pedido_piloto', id, nivelFt, por });
-    return { ok: true, texto: `${id}: pedido falado` };
+    p.refFala = p.tipo === 'desvio' ? this.magnetico(tr.a.proa) : p.tipo === 'descida' ? tr.a.altFt : null;
+    this.log.add(this.tS, 'coordenacao', `${p.id} (piloto, ${por}): ${texto}`,
+      { evidencia: 'pedido_piloto', id: p.id, pedido: n, tipo: p.tipo, ...(p.tipo === 'nivel' ? { nivelFt: p.nivelFt } : {}), por });
+    return { ok: true, texto: `${p.id}: pedido falado` };
+  }
+
+  /** Marca como atendidos os pedidos falados que esta instrução aceita atende (regra em `ConteudoPedido`). */
+  private atenderPedidos(id: string, tipo: TipoInstrucao, valor: number | string | undefined, sentido?: 'D' | 'E') {
+    for (const p of this.acomp?.pedidos ?? []) {
+      if (p.id !== id || p.faladoS === null || p.atendidoS !== null) continue;
+      let ok = false;
+      if (p.tipo === 'nivel') ok = tipo === 'nivel' && valor === p.nivelFt;
+      else if (p.tipo === 'descida') ok = tipo === 'nivel' && Number(valor) < (p.refFala ?? 0) - 50;
+      else if (p.tipo === 'direto') ok = tipo === 'direto' && String(valor).toUpperCase() === p.fixo;
+      else if (tipo === 'proa' && p.refFala !== null) {
+        const d = ((Number(valor) - p.refFala + 540) % 360) - 180, lado = sentido ?? (d >= 0 ? 'D' : 'E');
+        ok = lado === p.lado && Math.abs(d) >= p.graus / 2;
+      }
+      if (ok) p.atendidoS = this.tS;
+    }
   }
 
   /** Acumula o acompanhamento do roteiro (1 s): distância voada, espera e menor separação. */
@@ -769,7 +827,7 @@ export class Simulacao {
     const a = tr.a, fl = (n: number) => String(Math.round(n / 100)).padStart(3, '0');
     const fim = (ok: boolean, txt: string, cat: 'instrucao' | 'coordenacao' = 'instrucao') => {
       const texto = `${id}: ${ok ? txt : `recusado — ${txt}`}`;
-      if (ok && tipo === 'nivel' && this.acomp) for (const p of this.acomp.pedidos) if (p.id === id && p.faladoS !== null && p.atendidoS === null && p.nivelFt === valor) p.atendidoS = this.tS;
+      if (ok) this.atenderPedidos(id, tipo, valor, sentido);
       this.log.add(this.tS, cat, texto, { id, tipo, valor: valor ?? null, por, ok });
       return { ok, texto };
     };

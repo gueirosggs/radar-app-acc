@@ -40,7 +40,7 @@ Código: `core/pseudopiloto.ts` (distribuição, estado, validação), `ui/estac
 
 ## Pedidos do piloto (fala)
 
-Nos roteiros com `pedido` (hoje o FO-06-3, `docs/cenarios_prontos.md`), a aeronave "quer" algo numa hora marcada.
+Nos roteiros com `pedido` (FO-06-3 e FO-06-4, `docs/cenarios_prontos.md`; tipos: nível, desvio por tempo, direto a fixo, descida antecipada), a aeronave "quer" algo numa hora marcada.
 O pedido aparece no cartão da aeronave, na estação da posição dona, como **FALAR**, com a frase escrita.
 
 | Botão | O que faz |

@@ -24,14 +24,33 @@ export const digitos = (s: string) => [...s].map(c => DIGITO[Number(c)] ?? c).jo
 /** Indicativo falado ("SIM104" → "Sierra India Mike um zero quatro"). */
 export const indicativoFalado = (id: string) => [...id].map(c => FONETICO[c] ?? DIGITO[Number(c)] ?? c).join(' ');
 
+import type { ConteudoPedido } from './cenario';
+
 export interface Fala { texto: string; falado: string }
 
-/** Pedido de nível do piloto: "Centro Curitiba, SIM104, solicita nível 390, turbulência". */
-export function pedidoNivel(orgao: string | null, id: string, nivelFt: number, motivo: string): Fala {
+/** Nome de fixo falado: com algarismo, letra a letra pelo alfabeto fonético ("GSP3"); sem, como palavra. */
+export const fixoFalado = (nome: string) => /\d/.test(nome) ? indicativoFalado(nome) : nome;
+
+/**
+ * Pedido do piloto (modelo de projeto; conferir MCA 100-16):
+ *  - nível:   "Centro Curitiba, SIM104, solicita nível 390, turbulência"
+ *  - desvio:  "Centro Curitiba, SIM104, solicita desvio 20 graus à direita, formação meteorológica"
+ *  - direto:  "Centro Curitiba, SIM104, solicita direto GSP3, economia de combustível"
+ *  - descida: "Centro Curitiba, SIM104, solicita descida, descida antecipada"
+ * Graus ditos algarismo por algarismo ("dois zero graus"), como os demais números.
+ */
+export function pedidoFala(orgao: string | null, id: string, p: ConteudoPedido, motivo: string): Fala {
   const chamada = (orgao && CHAMADA[orgao]) || orgao || 'Controle';
-  const fl = String(Math.round(nivelFt / 100)).padStart(3, '0');
-  return {
-    texto: `${chamada}, ${id}, solicita nível ${fl}, ${motivo}`,
-    falado: `${chamada}, ${indicativoFalado(id)}, solicita nível ${digitos(fl)}, ${motivo}`,
-  };
+  let msg: string, dito: string;
+  switch (p.tipo) {
+    case 'nivel': { const fl = String(Math.round(p.nivelFt / 100)).padStart(3, '0'); msg = `nível ${fl}`; dito = `nível ${digitos(fl)}`; break; }
+    case 'desvio': { const lado = p.lado === 'D' ? 'à direita' : 'à esquerda'; msg = `desvio ${p.graus} graus ${lado}`; dito = `desvio ${digitos(String(p.graus))} graus ${lado}`; break; }
+    case 'direto': msg = `direto ${p.fixo}`; dito = `direto ${fixoFalado(p.fixo)}`; break;
+    case 'descida': msg = dito = 'descida'; break;
+  }
+  return { texto: `${chamada}, ${id}, solicita ${msg}, ${motivo}`, falado: `${chamada}, ${indicativoFalado(id)}, solicita ${dito}, ${motivo}` };
 }
+
+/** Pedido de nível (atalho). */
+export const pedidoNivel = (orgao: string | null, id: string, nivelFt: number, motivo: string): Fala =>
+  pedidoFala(orgao, id, { tipo: 'nivel', nivelFt }, motivo);

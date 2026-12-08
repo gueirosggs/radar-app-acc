@@ -1,0 +1,5 @@
+08/12/2026 — outros tipos de pedido do piloto (desvio, direto, descida) e FO-06-4
+bench:core n=150 (mesma máquina, sequência)
+antes (stash):  mediana 2.303 ms, p95 3.114 ms
+depois:         mediana 2.747/2.558/2.030 ms, p95 3.613/3.327/3.037 ms
+Leitura: dentro do ruído já registrado (p95 2.4–3.6 ms). A mudança só roda 1×/s e só com roteiro.

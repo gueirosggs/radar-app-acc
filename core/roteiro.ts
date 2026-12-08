@@ -15,12 +15,18 @@
  *  - `chegada`: chegada ao aeródromo pelo portão `portao` (0–4 = −60°…+60°), rota de sempre (portão → IF → 8 NM).
  *  - `partida`: partida pela SID ilustrativa, portão de saída `saida` (0–4 = −90°…+90°).
  * `entraS` é a hora de entrada (s desde o início); `tipo` fixa o tipo da aeronave (ICAO).
- * `pedido`: o piloto solicita um nível `aposS` segundos depois de entrar (registro no log; FO-06 passo 3).
+ * `pedido`: o piloto faz um pedido `aposS` segundos depois de entrar (FO-06 passos 3 e 4); a estação do
+ *   pseudopiloto o fala. `tipo`: 'nivel' (padrão; `nivelFt`), 'desvio' (`lado` D/E e `graus`, desvio por tempo),
+ *   'direto' (`fixo`; sem ele, o fixo nomeado depois do próximo na rota) ou 'descida' (descida antecipada).
  *
  * Abaixo do FL140, dentro da TMA, os itens `reta` não seguem a regra semicircular: é tráfego vetorado com
  * altitude atribuída pelo controle (decisão de projeto para criar cruzamentos e frontais no mesmo nível).
  */
-type Pedido = { pedido?: { aposS: number; nivelFt: number; motivo: string } };
+type Pedido = { pedido?: { aposS: number; motivo: string } & (
+  | { tipo?: 'nivel'; nivelFt: number }
+  | { tipo: 'desvio'; lado: 'D' | 'E'; graus: number }
+  | { tipo: 'direto'; fixo?: string }
+  | { tipo: 'descida' }) };
 import type { Ponto } from './cenario';
 
 export type ItemRoteiro = Pedido & (
@@ -300,6 +306,22 @@ ROTEIROS.push(
       { k: 'reta', por: { x: 20, y: 38 }, rumoM: 20, emS: 400, nivelFt: 35000, tipo: 'B77W', pedido: { aposS: 300, nivelFt: 39000, motivo: 'turbulência; perto do limite com o ACC-BS' } },
       { k: 'reta', por: { x: -20, y: 38 }, rumoM: 200, emS: 500, nivelFt: 36000, tipo: 'A332', pedido: { aposS: 360, nivelFt: 32000, motivo: 'turbulência' } },
       { k: 'reta', por: { x: 160, y: 38 }, rumoM: 330, emS: 450, nivelFt: 38000, tipo: 'B763' },
+    ],
+  },
+  {
+    id: 'FO-06-4', fo: 'FO-06', nome: 'Coordenação: pedidos dos pilotos (nível, desvio, direto, descida)', passo: 4, console: 'ACC-CW',
+    objetivo: 'Como o passo 3, com outros pedidos: desvio por tempo, direto a fixo e descida antecipada. Extensão do projeto além da progressão do catálogo.',
+    observar: ['pedidos atendidos e tempo de resposta, por tipo', 'coordenação quando o pedido afeta o setor seguinte', 'limite cruzado sem handoff', 'separação durante o desvio'],
+    duracaoS: 1500,
+    itens: [
+      { k: 'partida', aero: 'SBSP', saida: 3, entraS: 0, tipo: 'A320', pedido: { aposS: 300, nivelFt: 39000, motivo: 'nível ótimo, acima do previsto na saída' } },
+      { k: 'partida', aero: 'SBSP', saida: 4, entraS: 150, tipo: 'B738' },
+      { k: 'partida', aero: 'SBRJ', saida: 2, entraS: 60, tipo: 'E195' },
+      { k: 'chegada', aero: 'SBSP', portao: 1, entraS: 0, tipo: 'E195' },
+      { k: 'chegada', aero: 'SBSP', portao: 0, entraS: 200, tipo: 'A321', pedido: { aposS: 20, tipo: 'direto', motivo: 'para encurtar a aproximação' } },
+      { k: 'reta', por: { x: 20, y: 38 }, rumoM: 20, emS: 400, nivelFt: 35000, tipo: 'B77W', pedido: { aposS: 300, tipo: 'desvio', lado: 'D', graus: 20, motivo: 'formação meteorológica à frente' } },
+      { k: 'reta', por: { x: -20, y: 38 }, rumoM: 200, emS: 500, nivelFt: 36000, tipo: 'A332', pedido: { aposS: 360, nivelFt: 32000, motivo: 'turbulência' } },
+      { k: 'reta', por: { x: 160, y: 38 }, rumoM: 330, emS: 450, nivelFt: 38000, tipo: 'B763', pedido: { aposS: 200, tipo: 'descida', motivo: 'início de descida antes do previsto' } },
     ],
   },
 );

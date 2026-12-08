@@ -13,8 +13,8 @@
  *    com o mínimo radar da TMA (3 NM, `STCA_TMA`);
  *  - antecedência da marcação (FO-01): hora do primeiro alerta STCA do par − hora da marcação `CF`
  *    (positiva = o aluno anunciou antes do sistema);
- *  - pedidos do piloto (FO-06 passo 3): só contam depois que o pseudopiloto os fala na frequência. Atendido =
- *    primeira instrução de nível aceita para o nível pedido depois da fala; tempo de resposta = hora dessa
+ *  - pedidos do piloto (FO-06 passos 3 e 4): só contam depois que o pseudopiloto os fala na frequência. Atendido =
+ *    primeira instrução aceita compatível com o pedido depois da fala (regra por tipo em `ConteudoPedido`, core/cenario.ts); tempo de resposta = hora dessa
  *    instrução − hora da fala. O atraso da fala (fala − pedido pronto) é evidência do pseudopiloto, não do aluno.
  */
 import type { Simulacao } from '../core/cenario';
@@ -34,6 +34,8 @@ export interface MetricasRoteiro {
   conflitos: ConflitoRoteiro[]; conflitosNaoMarcados: number; marcacoesSemAlerta: number;
   limiteSemHandoff: number;
   pedidos: number; pedidosFalados: number; pedidosAtendidos: number; respostaMediaS: number | null; atrasoFalaMedioS: number | null;
+  /** Por tipo de pedido (nivel, desvio, direto, descida): falados e atendidos. */
+  pedidosPorTipo: Record<string, { falados: number; atendidos: number }>;
 }
 
 const arred = (n: number, c = 1) => Math.round(n * 10 ** c) / 10 ** c;
@@ -98,6 +100,8 @@ export function metricasRoteiro(sim: Simulacao): MetricasRoteiro | null {
     pedidos: ac.pedidos.length, pedidosFalados: fal.length, pedidosAtendidos: at.length,
     respostaMediaS: at.length ? Math.round(at.reduce((s, p) => s + (p.atendidoS! - p.faladoS!), 0) / at.length) : null,
     atrasoFalaMedioS: fal.length ? Math.round(fal.reduce((s, p) => s + (p.faladoS! - p.pedidoS), 0) / fal.length) : null,
+    pedidosPorTipo: fal.reduce<Record<string, { falados: number; atendidos: number }>>((o, p) => {
+      const x = (o[p.tipo] ??= { falados: 0, atendidos: 0 }); x.falados++; if (p.atendidoS !== null) x.atendidos++; return o; }, {}),
   };
 }
 
@@ -123,5 +127,7 @@ export function resumoMetricas(m: MetricasRoteiro): [string, string][] {
     ['Pedidos do piloto atendidos (resposta média após a fala)', `${m.pedidosAtendidos} de ${m.pedidosFalados} falados${m.respostaMediaS !== null ? ` (${m.respostaMediaS} s)` : ''}`],
     ['Pedidos falados pelo pseudopiloto (atraso médio)', `${m.pedidosFalados} de ${m.pedidos}${m.atrasoFalaMedioS !== null ? ` (${m.atrasoFalaMedioS} s)` : ''}`],
   );
+  const tipos = Object.entries(m.pedidosPorTipo ?? {});
+  if (tipos.length > 1) l.push(['Pedidos atendidos por tipo', tipos.map(([t, x]) => `${t} ${x.atendidos}/${x.falados}`).join('; ')]);
   return l;
 }

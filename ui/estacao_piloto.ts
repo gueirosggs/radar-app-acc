@@ -100,17 +100,17 @@ export function montarEstacao(raiz: HTMLElement, tr: Transporte, compacta = fals
   let estado: Estado | null = null, ultimoT = 0, sel: string | null = null, n = 0;
   let posicao = new URLSearchParams(location.hash.split('?')[1] ?? '').get('pos') ?? 'P1';
   const hist: { t: number; texto: string; ok?: boolean; resp?: string; n: number }[] = [];
-  /** Pedidos já falados pela voz automática (id:nível), para não repetir enquanto o estado não atualiza. */
-  const jaFalados = new Set<string>();
-  const confirmarFala = (id: string, nivelFt: number) => {
-    const m: ParaMestre = { tipo: 'falado', posicao, id, nivelFt, n: ++n };
-    hist.push({ t: estado?.tS ?? 0, texto: `${id} FALOU FL${Math.round(nivelFt / 100)}`, n: m.n }); tr.enviar(m);
+  /** Pedidos já falados pela voz automática (número do pedido), para não repetir enquanto o estado não atualiza. */
+  const jaFalados = new Set<number>();
+  const confirmarFala = (id: string, p: { n: number; resumo: string }) => {
+    const m: ParaMestre = { tipo: 'falado', posicao, id, pedido: p.n, n: ++n };
+    hist.push({ t: estado?.tS ?? 0, texto: `${id} FALOU ${p.resumo}`, n: m.n }); tr.enviar(m);
   };
   function vozAutomatica() {
     if (!$<HTMLInputElement>('ppVoz').checked) return;
-    for (const i of minhas()) if (i.pedido && !jaFalados.has(`${i.id}:${i.pedido.nivelFt}`)) {
-      const p = i.pedido, chave = `${i.id}:${p.nivelFt}`; jaFalados.add(chave);
-      falar(p.falado, () => confirmarFala(i.id, p.nivelFt));
+    for (const i of minhas()) if (i.pedido && !jaFalados.has(i.pedido.n)) {
+      const p = i.pedido; jaFalados.add(p.n);
+      falar(p.falado, () => confirmarFala(i.id, p));
     }
   }
 
@@ -151,7 +151,7 @@ export function montarEstacao(raiz: HTMLElement, tr: Transporte, compacta = fals
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ouvir],[data-falado]');
     if (b) {
       const id = b.dataset.ouvir ?? b.dataset.falado!, p = minhas().find(i => i.id === id)?.pedido; if (!p) return;
-      if (b.dataset.ouvir) falar(p.falado); else { jaFalados.add(`${id}:${p.nivelFt}`); confirmarFala(id, p.nivelFt); }
+      if (b.dataset.ouvir) falar(p.falado); else { jaFalados.add(p.n); confirmarFala(id, p); }
       return;
     }
     const d = (e.target as HTMLElement).closest<HTMLElement>('[data-id]'); if (d) { sel = d.dataset.id!; desenhar(); $('ppTxt').focus(); } });
