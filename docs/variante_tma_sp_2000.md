@@ -29,7 +29,7 @@ Prioridade quando os volumes se sobrepõem: finais (60) > S3 (50) > S1/S2 (40) >
 
 ## Uso
 
-- Painel → **Espaço aéreo** → "TMA-SP anos 2000". A lista **Posição** passa a mostrar S1–S5 e VFR. Também pela
+- Painel → **Setorização** → "TMA-SP anos 2000". A lista **Setores** passa a mostrar S1–S5 e VFR. Também pela
   URL: `?espaco=tma-sp-2000`.
 - O aluno opera uma posição. As outras são automáticas, como no espaço padrão.
 - Os cenários prontos (FO-01…) voltam ao espaço padrão, porque foram desenhados nele.

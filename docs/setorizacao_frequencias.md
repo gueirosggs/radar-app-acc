@@ -41,7 +41,7 @@ frequência.
 
 ## Uso e limites
 
-- Painel → **Espaço aéreo** → "Setorizado". O aluno opera um setor e os demais setores são automáticos.
+- Painel → **Setorização** → "Setorizado". O aluno opera um setor e os demais setores são automáticos.
 - Os cenários prontos (FO-01…) usam o espaço padrão, com um console por órgão, porque foram desenhados nele.
 - Para trocar pela setorização real, é preciso dado público ou liberação formal do órgão. Também se pode manter um
   desenho ilustrativo que reproduza a lógica real: quais setores existem, faixas e fluxos.

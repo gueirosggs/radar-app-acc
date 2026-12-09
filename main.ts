@@ -48,7 +48,7 @@ async function iniciarControlador() {
   // a simulação passa por um espelho: as telas de setor (outras janelas) recebem o diário dela
   const canal = canalNavegador(), espelho = canal ? new MestreEspelho(canal) : null;
   const criar = (c: Partial<ConfigCenario>) => espelho ? espelho.iniciar(c) : new Simulacao(c);
-  let sim = criar({ n: Number(q.get('n')) || 60, seed: Number(q.get('seed')) || 7, espaco: q.get('espaco') ?? 'padrao' });
+  let sim = criar({ n: Number(q.get('n')) || 60, seed: Number(q.get('seed')) || 7, espaco: q.get('espaco') ?? 'aip-vigente' });  // padrão da interface: setores da AIP vigente
   const tela = new Tela2D(document.querySelector<HTMLCanvasElement>('#radar')!, sim,
     { tema: TEMAS.iluminada, console: null, estendida: false, projecaoMin: 1, aneisNm: 10, centroAneis: 'SBSP', norteMagnetico: q.get('norte') !== 'V' });
 

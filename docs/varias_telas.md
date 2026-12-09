@@ -4,7 +4,7 @@ Pedido (08/12/2026): "permitir que eu selecione ou abra em mais telas os ACCs (s
 
 ## Como usar
 
-1. Na tela do instrutor, escolha o **Espaço aéreo** (ex.: "Setorizado" ou "TMA-SP anos 2000").
+1. Na tela do instrutor, escolha o **Setorização** (ex.: "Setorizado" ou "TMA-SP anos 2000").
 2. Na seção **Telas de setor**, escolha o setor (lista com a frequência fictícia) e clique em **Abrir em nova tela**.
 3. Arraste a nova janela para outro monitor. Repita para cada setor.
 4. Cada tela aberta torna o setor **humano**: ele deixa de ser automático (não aceita/transfere sozinho).
