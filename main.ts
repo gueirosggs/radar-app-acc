@@ -65,6 +65,8 @@ async function iniciarControlador() {
     trocarEspaco: id => novo({ espaco: id, operador: null }),
   };
   const painel = montarPainel(document.querySelector('#painel')!, () => sim, tela, ctl);
+  // abre na visão geral: os 4 grandes centros (APP-SP, APP-RJ, ACC-BS, ACC-CW) inteiros na tela
+  requestAnimationFrame(() => tela.enquadrar());
   const mestre = new MestrePiloto(() => sim);
   montarSecaoPiloto(document.querySelector('#painel')!, mestre);
   montarSecaoDemanda(document.querySelector('#painel')!, d => novo({ demanda: d, roteiro: null }));
