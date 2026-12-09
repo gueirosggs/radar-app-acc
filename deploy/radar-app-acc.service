@@ -24,7 +24,7 @@ ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectControlGroups=true
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
-ReadWritePaths=/opt/radar-app-acc/node_modules/.vite /opt/radar-app-acc/node_modules/.vite-node
+ReadWritePaths=/opt/radar-app-acc/node_modules/.vite /opt/radar-app-acc/node_modules/.vite-node /opt/radar-app-acc/node_modules/.vite-temp
 CapabilityBoundingSet=
 
 [Install]

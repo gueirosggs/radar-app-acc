@@ -37,8 +37,8 @@ cd "$DIR"
 npm ci --no-audit --no-fund
 npm run build
 npx vitest run --reporter=dot
-mkdir -p node_modules/.vite node_modules/.vite-node
-chown -R radar:radar node_modules/.vite node_modules/.vite-node
+mkdir -p node_modules/.vite node_modules/.vite-node node_modules/.vite-temp
+chown -R radar:radar node_modules/.vite node_modules/.vite-node node_modules/.vite-temp
 
 echo "== chave"
 mkdir -p /etc/radar-app-acc

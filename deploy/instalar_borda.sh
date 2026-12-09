@@ -49,8 +49,12 @@ chmod 600 "$HASH"
 
 echo "== container do radar (build + testes de tipo no build)"
 REDE_BORDA="$REDE" docker compose -f deploy/docker-compose.yml up -d --build
-sleep 3
-docker exec "$BORDA" wget -qO- http://radar-app-acc:8080/rede.json && echo || { echo "proxy não alcança o radar"; docker logs --tail 30 radar-app-acc; exit 1; }
+OK=0
+for i in $(seq 1 15); do  # até ~30 s para o servidor subir
+  if docker exec "$BORDA" wget -qO- http://radar-app-acc:8080/rede.json 2>/dev/null; then echo; OK=1; break; fi
+  sleep 2
+done
+[ "$OK" = 1 ] || { echo "proxy não alcança o radar (Caddyfile da borda NÃO foi alterado)"; docker ps -a --filter name=radar-app-acc --format '{{.Status}}'; docker logs --tail 30 radar-app-acc; exit 1; }
 
 echo "== bloco no Caddyfile da borda"
 BAK="$CF.bak-radar-$(date +%Y%m%d%H%M%S)"; cp -a "$CF" "$BAK"
