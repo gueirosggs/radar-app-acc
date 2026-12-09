@@ -51,18 +51,69 @@ export const ESCALA_AE: Escala = {
     { id: 'D', rotulo: 'D', valor: 1 }, { id: 'E', rotulo: 'E', valor: 0 }, { id: 'NO', rotulo: 'NO', valor: null, dica: 'não observado' },
   ],
 };
-export const ESCALAS: Record<string, Escala> = { N: ESCALA_N, AE: ESCALA_AE };
+/**
+ * Conceitos da Ficha de Avaliação Prática de ATCO (PAELS): O ótimo, B bom, R regular, NS não satisfatório,
+ * NA não avaliado. `valor` = peso na fórmula do rendimento (O 4, B 2, R 1, NS 0); sem percentual.
+ * Dicas: resumo do padrão das "Instruções de Preenchimento" do anexo (o texto por área está na norma).
+ */
+export const ESCALA_OBR: Escala = {
+  id: 'OBR', nome: 'CIRCEA 100-51 O/B/R/NS', maximo: null,
+  fonte: 'CIRCEA 100-51/2019, Anexo C (Ficha de Avaliação Prática de ATCO) — conferir edição vigente',
+  niveis: [
+    { id: 'O', rotulo: 'O', valor: 4, dica: 'ótimo: executa com eficiência, sem intervenção' },
+    { id: 'B', rotulo: 'B', valor: 2, dica: 'bom: poucos erros, corrigidos após orientação; segurança e fluidez não comprometidas' },
+    { id: 'R', rotulo: 'R', valor: 1, dica: 'regular: precisa de orientação frequente; segurança não comprometida' },
+    { id: 'NS', rotulo: 'NS', valor: 0, dica: 'não satisfatório: compromete a segurança ou a fluidez, mesmo com orientação' },
+    { id: 'NA', rotulo: 'NA', valor: null, dica: 'não avaliado (fora da conta do rendimento)' },
+  ],
+};
+export const ESCALAS: Record<string, Escala> = { N: ESCALA_N, AE: ESCALA_AE, OBR: ESCALA_OBR };
 
 // ---------- modelos ----------
-export interface ItemFicha { id: string; texto: string; competencia: Competencia; peso: number; criterio?: string }
+export interface ItemFicha { id: string; texto: string; competencia: Competencia; peso: number; criterio?: string; /** Área da ficha (ex.: 'H — Controle do tráfego'). */ area?: string }
 export interface ModeloFicha {
   id: string; nome: string; uso: 'formativa' | 'somativa'; escala: string; itens: ItemFicha[];
   fonte: string; aviso: string;
 }
 
+/**
+ * Áreas e itens do Anexo C da CIRCEA 100-51/2019 (ficha usada pelo PAELS, ICA 100-42, nos relatórios de APP).
+ * `competencia`: aproximação do projeto para o Doc 9868 (só para cruzar com as intervenções; a validar com a DO-ATM).
+ */
+const AREAS_ANEXO_C: [string, Competencia, [string, string, Competencia?][]][] = [
+  ['A — Legislação de tráfego aéreo', 'solucao_problemas_decisao', [['A1', 'Normas de tráfego aéreo (conhecimento e aplicação)'], ['A2', 'Procedimentos de navegação aérea (conhecimento e aplicação)'], ['A3', 'Manual, modelo e acordos operacionais (conhecimento e aplicação)']]],
+  ['B — Domínio espacial e uso dos meios', 'consciencia_situacional', [['B1', 'Conhecimento da área de atuação'], ['B2', 'Conhecimento do console'], ['B3', 'Conhecimento e uso do VHF/HF'], ['B4', 'Conhecimento e uso dos telefones']]],
+  ['C — Organização', 'gestao_carga_trabalho', [['C1', 'Organização das strips'], ['C2', 'Preenchimento das strips'], ['C3', 'Organização e limpeza do console'], ['C4', 'Término de plano de voo']]],
+  ['D — Coordenação', 'coordenacao', [['D1', 'Coordenação de tráfego'], ['D2', 'Interação controlador/assistente/coordenador/supervisor', 'trabalho_equipe'], ['D3', 'Transferência de controle'], ['D4', 'Transferência de comunicação']]],
+  ['E — Comunicação oral', 'comunicacao', [['E1', 'Califasia e entonação'], ['E2', 'Disciplina ao telefone'], ['E3', 'Fluência verbal'], ['E4', 'Fraseologia em português'], ['E5', 'Fraseologia em inglês']]],
+  ['F — Informações ATS', 'comunicacao', [['F1', 'Informação de voo'], ['F2', 'Informação de tráfego'], ['F3', 'Informação meteorológica'], ['F4', 'Informação de tráfego essencial', 'separacao_conflitos']]],
+  ['G — Planejamento', 'gestao_trafego_capacidade', [['G1', 'Recebimento do serviço', 'consciencia_situacional'], ['G2', 'Autorização de FPL'], ['G3', 'Aplicação de prioridade'], ['G4', 'Controle de fluxo'], ['G5', 'Reautorizações'], ['G6', 'Sequenciamento do tráfego'], ['G7', 'Passagem do serviço', 'consciencia_situacional']]],
+  ['H — Controle do tráfego', 'separacao_conflitos', [['H1', 'Aplicação de separações'], ['H2', 'Detecção de conflitos'], ['H3', 'Solução de conflitos'], ['H4', 'Manutenção do controle do tráfego', 'gestao_trafego_capacidade']]],
+  ['I — Emergência e degradação', 'situacoes_fora_rotina', [['I1', 'Emergência, interferência ilícita e falha de comunicações'], ['I2', 'Fases de emergência (incerteza, alerta, perigo)'], ['I3', 'Plano de degradação e contingência'], ['I4', 'Aeronave interceptada']]],
+  ['J — Vigilância ATS', 'consciencia_situacional', [['J1', 'Identificação'], ['J2', 'Monitoração'], ['J3', 'Vetoração', 'separacao_conflitos'], ['J4', 'Encerramento do serviço']]],
+  ['K — Avaliação comportamental', 'autogestao', [['K1', 'Interesse'], ['K2', 'Atenção (difusa e aos detalhes)', 'consciencia_situacional'], ['K3', 'Raciocínio (discriminar, prever, intervir)', 'solucao_problemas_decisao'], ['K4', 'Controle emocional'], ['K5', 'Trabalho em equipe', 'trabalho_equipe']]],
+];
+export const ITENS_ANEXO_C: ItemFicha[] = AREAS_ANEXO_C.flatMap(([area, comp, itens]) =>
+  itens.map(([id, texto, c]) => ({ id, texto, competencia: c ?? comp, peso: 1, area })));
+
+/**
+ * Rendimento da ficha do Anexo C: R = (4·No + 2·Nb + Nr) ÷ N + 6, N = itens avaliados (total − NA).
+ * Tudo O → 10; tudo B → 8; tudo R → 7; tudo NS → 6. N = 0 → null.
+ * Fonte: CIRCEA 100-51/2019, Anexo C (fórmula conferida na página do PDF) — conferir edição vigente.
+ */
+export function rendimentoAnexoC(no: number, nb: number, nr: number, n: number): number | null {
+  return n > 0 ? Math.round(100 * ((4 * no + 2 * nb + nr) / n + 6)) / 100 : null;
+}
+
 const itensCbta = (peso = 1): ItemFicha[] => COMPETENCIAS.map(c => ({ id: c, texto: NOMES_COMPETENCIA[c], competencia: c, peso }));
 
 export const MODELOS: ModeloFicha[] = [
+  {
+    id: 'paels-anexo-c', nome: 'Avaliação prática de ATCO (PAELS — CIRCEA 100-51 Anexo C)', uso: 'somativa', escala: 'OBR',
+    itens: ITENS_ANEXO_C,
+    fonte: 'CIRCEA 100-51/2019, Anexo C "Ficha de Avaliação Prática de ATCO" (usada nas avaliações do PAELS, ICA 100-42) — conferir edição vigente',
+    aviso: 'Rendimento = (4·O + 2·B + R) ÷ itens avaliados + 6, calculado dos conceitos que o avaliador marcou. Em estágio, qualquer NS: rendimento "NC – Não Calculado" (item 3.3.5). Evidência para o avaliador; não decide sozinho.',
+  },
   {
     id: 'acompanhamento', nome: 'Acompanhamento por competência (CBTA)', uso: 'formativa', escala: 'N',
     itens: itensCbta(),
@@ -110,6 +161,8 @@ export interface RegistroFicha {
   intervencoes: Intervencao[];
   evidencias: Evidencias | null;
   parecer: string; cienciaAluno: boolean;
+  /** Cabeçalho e rodapé do Anexo C (opcionais; fichas antigas não têm). Sem nomes: só códigos e texto operacional. */
+  finalidade?: string; local?: string; tempoControleMin?: number | null; tempoAssistenteMin?: number | null;
 }
 
 /**
@@ -131,7 +184,8 @@ export function novoRegistro(modelo: ModeloFicha, base: Partial<RegistroFicha> =
     id: `F${agora.getTime().toString(36).toUpperCase()}${Math.floor(Math.random() * 1296).toString(36).toUpperCase().padStart(2, '0')}`,
     versao: 1, modelo: modelo.id, exercicio: '', console: '', codigoAluno: '', codigoInstrutor: '',
     criadoEm: agora.toISOString(), inicioMs: null, acumuladoS: 0, encerradoEm: null,
-    respostas, intervencoes: [], evidencias: null, parecer: '', cienciaAluno: false, ...base,
+    respostas, intervencoes: [], evidencias: null, parecer: '', cienciaAluno: false,
+    finalidade: '', local: '', tempoControleMin: null, tempoAssistenteMin: null, ...base,
   };
 }
 
@@ -156,22 +210,26 @@ export interface Resultado {
   /** Escala N: número de N3 (penalizações) e a regra dos 4 N3. */
   n3: number; objetivoNaoAtingido: boolean;
   intervencoesPorHora: number | null;
+  /** Escala O/B/R/NS (Anexo C): contagem por conceito, itens avaliados (sem NA), rendimento e o caso NC. */
+  obr: { O: number; B: number; R: number; NS: number; NA: number; avaliados: number; rendimento: number | null; nc: boolean } | null;
   porCompetencia: Record<string, { intervencoes: number; nivel: string | null }>;
 }
 
 export function avaliar(modelo: ModeloFicha, r: RegistroFicha, agoraMs = Date.now()): Resultado {
   const esc = ESCALAS[modelo.escala];
   let soma = 0, max = 0, pre = 0, no = 0, n3 = 0;
+  const cont: Record<string, number> = { O: 0, B: 0, R: 0, NS: 0, NA: 0 };
   const porCompetencia: Resultado['porCompetencia'] = {};
   for (const c of COMPETENCIAS) porCompetencia[c] = { intervencoes: 0, nivel: null };
   for (const it of modelo.itens) {
     const resp = r.respostas[it.id]; if (!resp?.nivel) continue;
     pre++;
-    if (resp.nivel === 'NO') { no++; continue; }
+    if (resp.nivel in cont) cont[resp.nivel]++;
+    if (resp.nivel === 'NO' || resp.nivel === 'NA') { no++; continue; }
     if (resp.nivel === 'N3') n3++;
     const nv = esc.niveis.find(n => n.id === resp.nivel);
     if (esc.maximo !== null && nv?.valor !== null && nv?.valor !== undefined) { soma += nv.valor * resp.peso; max += esc.maximo * resp.peso; }
-    if (modelo.itens.length && it.id === it.competencia) porCompetencia[it.competencia].nivel = resp.nivel;
+    if (it.id === it.competencia) porCompetencia[it.competencia].nivel = resp.nivel;
   }
   for (const i of r.intervencoes) if (i.competencia) porCompetencia[i.competencia].intervencoes++;
   const pct = max > 0 ? Math.round((1000 * soma) / max) / 10 : null;
@@ -180,6 +238,10 @@ export function avaliar(modelo: ModeloFicha, r: RegistroFicha, agoraMs = Date.no
     preenchidos: pre, total: modelo.itens.length, naoObservados: no,
     percentual: pct, conceito: pct === null ? null : conceito(pct),
     n3, objetivoNaoAtingido: modelo.escala === 'N' && n3 >= 4,
+    obr: modelo.escala !== 'OBR' ? null : (() => {
+      const avaliados = cont.O + cont.B + cont.R + cont.NS;
+      return { O: cont.O, B: cont.B, R: cont.R, NS: cont.NS, NA: cont.NA, avaliados, rendimento: rendimentoAnexoC(cont.O, cont.B, cont.R, avaliados), nc: cont.NS > 0 };
+    })(),
     intervencoesPorHora: h >= 1 / 60 ? Math.round((10 * r.intervencoes.length) / h) / 10 : null,
     porCompetencia,
   };

@@ -139,6 +139,13 @@ Atualizado em 08/12/2026. Fontes completas das normas: `data/normas.json`.
 | Bloco básico: ETO 2–3 min | classificado N2 com aviso (faixa ausente no manual) | `nivelEto` | ICEA ATM002 (lacuna do manual) | a validar |
 | Bloco básico: itens | gerador mulberry32 por semente; distância alterna ≤ 15 e > 15 NM; velocidade 140–480 kt; ETO 8–40 NM a 180–460 kt | `gerarItens` | projeto | projeto |
 | Bloco básico: curva no A5 | N1 < 30° · N2 30–45° · N3 > 45° por instrução | `nivelCurva` | ICEA ATM002 | norma |
+| Ficha PAELS: conceitos | O 4 · B 2 · R 1 · NS 0 · NA fora da conta | `ESCALA_OBR` (`training/fichas.ts`) | CIRCEA 100-51/2019, Anexo C — conferir edição vigente | norma |
+| Ficha PAELS: rendimento | R = (4·No + 2·Nb + Nr) ÷ N + 6; N = itens avaliados (sem NA); arredondado a 2 casas | `rendimentoAnexoC` | CIRCEA 100-51/2019, Anexo C (fórmula conferida na página do PDF) — conferir edição vigente | norma |
+| Ficha PAELS: NS em estágio | aviso "NC – Não Calculado" | `avaliar` (`obr.nc`), `ui/ficha_app.ts` | CIRCEA 100-51/2019, item 3.3.5 — conferir edição vigente | norma |
+| Ficha PAELS: áreas e itens | 11 áreas (A–K), 48 itens | `ITENS_ANEXO_C` | CIRCEA 100-51/2019, Anexo C | norma |
+| Ficha PAELS: item → competência CBTA | aproximação por área (ex.: H → separação e conflitos; K5 → trabalho em equipe) | `AREAS_ANEXO_C` | projeto; Doc 9868 3ª ed. | a validar |
+| Ficha PAELS: finalidades | Estágio operacional · Avaliação operacional (PAELS) · Recheque/reciclagem · Instrução · Perfil | `FINALIDADES` (`ui/ficha_app.ts`) | projeto (cabeçalho "Finalidade" do Anexo C) | projeto |
+| Desenho do exercício | AIP vigente sem complementos; equirretangular com cos(lat) do centro; margem 14 px; escala 10/20/50/100/200 NM (> 60 px); coluna à direita ≥ 1000 px (mín. 340 px ou 38%) | `ui/ficha_desenho.ts`, `ficha.html` | projeto | projeto |
 | Escala A–E | A 7, B 6, C 5, D 1, E 0 | `ESCALA_AE` | ICEA, ficha da prática integrada ATM015 | norma |
 | Pesos dos itens | 1 (editável) | `MODELOS` | anexos A–AA da Sistemática não lidos | projeto |
 | Conceitos | Ótimo ≥ 90; Bom 80–90; Regular 70–80; Insuficiente < 70 | `conceito` | Sistemática ATM015 2022 (o PUD 2021 diverge) | norma |

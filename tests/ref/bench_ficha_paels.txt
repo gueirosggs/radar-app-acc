@@ -1,0 +1,4 @@
+Ficha (ficha.html) — bundle antes/depois (09/12/2026)
+antes: assets/ficha.js 48.63 kB (gzip 15.85)
+depois: assets/ficha.js 60.18 kB (gzip 19.93) — +AIP geojson compacto, costa e aeródromos para o desenho
+Motor e index sem mudança nesta etapa (bench do núcleo não se aplica).

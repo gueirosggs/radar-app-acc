@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MODELOS, novoRegistro, codigoValido, registrarIntervencao, avaliar, conceito, lerEvidencias, paraCsv } from '../training/fichas';
+import { MODELOS, novoRegistro, codigoValido, registrarIntervencao, avaliar, conceito, lerEvidencias, paraCsv, rendimentoAnexoC } from '../training/fichas';
 import { evidencias, TIPO_EVIDENCIAS } from '../assessment/evidencias';
 import { Simulacao } from '../core/cenario';
 import catalogo from '../training/exercicios_catalogo.json';
@@ -67,5 +67,31 @@ describe('fichas eletrônicas', () => {
   it('modelos válidos: escalas existem e exercícios do catálogo são selecionáveis', () => {
     for (const mo of MODELOS) expect(mo.itens.length).toBeGreaterThan(0);
     expect((catalogo as { exercicios: unknown[] }).exercicios.length).toBeGreaterThanOrEqual(37);
+  });
+});
+
+describe('Anexo C da CIRCEA 100-51 (PAELS)', () => {
+  const m = MODELOS.find(x => x.id === 'paels-anexo-c')!;
+  it('tem as 11 áreas (A–K) e 48 itens', () => {
+    expect(new Set(m.itens.map(i => i.area)).size).toBe(11);
+    expect(m.itens.length).toBe(48);
+    expect(m.fonte).toMatch(/CIRCEA 100-51.*conferir edição vigente/);
+  });
+  it('rendimento = (4·O + 2·B + R) ÷ N + 6', () => {
+    expect(rendimentoAnexoC(10, 0, 0, 10)).toBe(10);
+    expect(rendimentoAnexoC(0, 10, 0, 10)).toBe(8);
+    expect(rendimentoAnexoC(0, 0, 10, 10)).toBe(7);
+    expect(rendimentoAnexoC(0, 0, 0, 10)).toBe(6);
+    expect(rendimentoAnexoC(2, 1, 1, 4)).toBe(8.75);
+    expect(rendimentoAnexoC(0, 0, 0, 0)).toBeNull();
+  });
+  it('avaliar: NA fora da conta; NS marca NC', () => {
+    const r = novoRegistro(m);
+    r.respostas.A1.nivel = 'O'; r.respostas.A2.nivel = 'B'; r.respostas.A3.nivel = 'NA'; r.respostas.B1.nivel = 'R';
+    let v = avaliar(m, r);
+    expect(v.obr).toMatchObject({ O: 1, B: 1, R: 1, NS: 0, NA: 1, avaliados: 3, rendimento: 8.33, nc: false });
+    expect(v.percentual).toBeNull();
+    r.respostas.B2.nivel = 'NS'; v = avaliar(m, r);
+    expect(v.obr).toMatchObject({ avaliados: 4, rendimento: 7.75, nc: true });
   });
 });
