@@ -90,3 +90,7 @@ python3 -I tools/importar_setores_aip.py <ENR 2.1 em texto> "A 23-2026" 2026-11-
 O texto se obtém salvando a página e convertendo-a para texto, uma célula por linha.
 O importador para com erro se encontrar arco, fronteira ou um trecho que não reconheça; assim nada entra calado.
 Testes: `tests/aip_vigente.test.ts`.
+
+## Setores "F" e totais por órgão (consulta 09/12/2026, A 23-2026; conferir edição vigente)
+- Os volumes "F" têm a frequência de **outro** setor: TMA-SP 02F usa a do SECT 03 e 03F a do SECT 02; TMA-RJ 03F e 04F, FIR Curitiba 06F e 18F usam a do setor de mesmo número. Leitura do projeto: são frações de espaço aéreo trabalhadas por outro setor, não posições à parte (confirmar no MODOP).
+- Totais publicados: TMA São Paulo 13 (+02F, 03F); TMA Rio de Janeiro 7 (+03F, 04F); FIR Brasília 28; FIR Curitiba 18 (+06F, 18F). O idealizador informa 14 setores no APP-SP — o 14º não consta da ENR 2.1 vigente.

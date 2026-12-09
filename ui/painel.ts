@@ -255,16 +255,16 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
       // área de jurisdição (nomes da AIP: "FIR Brasília", "TMA São Paulo") e efetivo previsto (chefe de equipe)
       const jur = (o: string) => [...new Set(VOLUMES.filter(v => v.props.orgao.split(' ')[0] === o && !v.props.nome.includes('(complemento)'))
         .map(v => String((v.props as unknown as Record<string, unknown>).setor_aip ?? '').split(' SECT')[0]).filter(Boolean))].join(', ');
-      $('jurisdicao').textContent = lista.map(o => { const j = jur(o); return `${o}: ${ESPACO_ATIVO.consoles.filter(x => x.split(' ')[0] === o).length} setores${j ? ' · jurisdição ' + j + ' (parte na área do simulador)' : ''}`; }).join(' | ');
+      $('jurisdicao').textContent = lista.map(o => { const j = jur(o); return `${o}: ${ESPACO_ATIVO.consoles.filter(x => x.split(' ')[0] === o).length} setores na área (${(PARAM_EFETIVO.setores_orgao as Record<string, number>)[o] ?? '?'} no órgão)${j ? ' · jurisdição ' + j + ' (parte na área do simulador)' : ''}`; }).join(' | ');
       $('efetivo').hidden = f !== 'CHEFE';
       if (f === 'CHEFE') {
         const ns = ESPACO_ATIVO.consoles.filter(x => x.split(' ')[0] === lista[0]).length;
-        const e = efetivoOrgao(lista[0], ns), r = (x: number) => x.toFixed(0), q = PARAM_EFETIVO.ica_63_33;
+        const e = efetivoOrgao(lista[0], (PARAM_EFETIVO.setores_orgao as Record<string, number>)[lista[0]] ?? ns), r = (x: number) => x.toFixed(0), q = PARAM_EFETIVO.ica_63_33;
         $('efetivo').innerHTML = `<caption>Posições na hora-pico pelo movimento do órgão (MCA 100-26 e ICA 63-33; permanência e hora-pico estimadas, a validar com a DO-ATM)</caption><tbody>
           <tr><td>Movimento (CGNA jan/2024)</td><td class="n">${e.movimentoMes.toLocaleString('pt-BR')}/mês</td></tr>
           <tr><td>Demanda na hora-pico</td><td class="n">${r(e.demandaHoraPico)} anv/h</td></tr>
           <tr><td>Ocupação simultânea · NRef por posição</td><td class="n">${e.ocupacao.toFixed(1)} · ${e.nref.toFixed(1)}</td></tr>
-          <tr><td>Posições controle (máx. ${e.setoresMax} setores)${e.saturado ? ' ⚠ demanda acima' : ''}</td><td class="n">${e.controle}</td></tr>
+          <tr><td>Posições controle (máx. ${e.setoresMax} setores do órgão; ${ns} na área do simulador)${e.saturado ? ' ⚠ demanda acima' : ''}</td><td class="n">${e.controle}</td></tr>
           <tr><td>Assistentes</td><td class="n">${e.assistentes}</td></tr>
           <tr><td>Coordenador (${q.coordenador_min_posicoes_controle}+ posições controle)</td><td class="n">${e.coordenadores}</td></tr>
           <tr><td>Supervisor (${q.supervisor_min_posicoes_controle}+ posições controle)</td><td class="n">${e.supervisores}</td></tr>

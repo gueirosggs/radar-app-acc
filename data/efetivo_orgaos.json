@@ -8,8 +8,16 @@
   "nref_max": 18,
   "base_log": 8160,
   "tipos": {
-    "APP": { "CT": 80, "T": 600, "setores_por_voo": 1.5 },
-    "ACC": { "CT": 75, "T": 1200, "setores_por_voo": 2.5 }
+    "APP": {
+      "CT": 80,
+      "T": 600,
+      "setores_por_voo": 1.5
+    },
+    "ACC": {
+      "CT": 75,
+      "T": 1200,
+      "setores_por_voo": 2.5
+    }
   },
   "_tipos": "CT: MCA 100-26 Anexo IV 3.2 (até 80 s APP, 75 s ACC). T e setores_por_voo: estimativa do projeto.",
   "assistente_por_posicao": 1,
@@ -20,5 +28,12 @@
     "supervisor_min_posicoes_controle": 3,
     "chefe_min_posicoes_operacionais": 7,
     "_fonte": "ICA 63-33: coordenador com previsão de 3 ou mais posições controle (2.2.2.6.1); supervisor com 3 ou mais posições controle (2.2.2.7.1); chefe de equipe com 7 ou mais posições operacionais (2.2.2.8.1); NPO = controle + assistente + coordenador, supervisor e chefe contados à parte (2.12.1). Conferir edição vigente. 1 coordenador a cada 5 posições controle: regra do modelo de escala de APP, a conferir."
-  }
+  },
+  "setores_orgao": {
+    "APP-SP": 14,
+    "APP-RJ": 7,
+    "ACC-BS": 28,
+    "ACC-CW": 18
+  },
+  "_setores_orgao": "Máximo de posições controle = setores do órgão inteiro (o movimento CGNA é do órgão inteiro). AIP ENR 2.1, A 23-2026 (consulta 09/12/2026; conferir edição vigente): TMA São Paulo SECT 01–13 (+02F e 03F) = 13; TMA Rio de Janeiro SECT 01–07 (+03F e 04F) = 7; FIR Brasília 28 (01AL, 01AU, 01BL, 01BU, 02L, 02U, 03L, 03U, 04–07, 07A, 07B, 08, 09, 10A–10C, 11–13, 14A, 14B, 15–18); FIR Curitiba SECT 01–18 (+06F e 18F) = 18. Os 'F' têm a frequência de outro setor (02F com a do 03, 03F com a do 02; 06F e 18F com as do 06 e do 18): contados como parte do setor que os trabalha, não como posição. APP-SP = 14 por informação do idealizador (09/12/2026); a AIP publica 13 — o 14º (setor visual 129,50 MHz?) a confirmar no MODOP."
 }

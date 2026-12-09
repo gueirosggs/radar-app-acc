@@ -204,6 +204,7 @@ métricas são evidência, não critério de reprovação.
 | Funções | ATCO (console), Supervisor, Chefe de Equipe, Instrutor (visão geral) | `CENARIOS` (`ui/painel.ts`) | definição de projeto | projeto |
 | Visão por função | ATCO/Supervisor/Chefe veem só o mapa e o quadro do próprio órgão; Instrutor vê os 4 | `aplicarFuncao`, `orgaosMapa`, `orgaoDestaque` (`view2d/tela.ts`) | definição de projeto | projeto |
 | Posições controle por órgão | ⌈ocupação / NRef⌉, entre 1 e o nº de setores; ocupação = demanda hora-pico × setores por voo × T / 3600 | `efetivoOrgao` (`core/efetivo.ts`) | MCA 100-26, Anexo IV, 2.1 (conferir edição vigente) | norma |
+| Setores por órgão (teto de posições) | APP-SP 14; APP-RJ 7; ACC-BS 28; ACC-CW 18 (órgão inteiro, não só a área do simulador) | `setores_orgao` (`data/efetivo_orgaos.json`) | AIP ENR 2.1, A 23-2026 (conferir edição vigente): APP-SP 13 publicados + 1 informado pelo idealizador (a confirmar no MODOP); setores 'F' contados no setor que os trabalha | norma/idealizador |
 | NRef | T/CT se T ≤ 900 s; senão 900/CT + log₈₁₆₀(T − 840) × (18 − 900/CT), máx. 18 | `nref` | MCA 100-26, Anexo IV, 2.1 a e b (conferir edição vigente) | norma |
 | CT por aeronave | APP 80 s; ACC 75 s | `data/efetivo_orgaos.json` | MCA 100-26, Anexo IV, 3.2 e 5.4 b — referência do CGNA (conferir edição vigente) | norma |
 | T (permanência no setor) | APP 600 s; ACC 1.200 s | idem | estimativa do projeto — **trocar pelo estudo de capacidade do setor** | projeto |
