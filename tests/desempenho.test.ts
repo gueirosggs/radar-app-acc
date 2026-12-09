@@ -92,7 +92,7 @@ describe('cenário com desempenho', () => {
     expect(s.log.lista('instrucao').at(-1)!.texto).toContain('acima do teto');
   });
   it('velocidade instruída é CAS: no FL150 a GS (sem vento) fica acima da IAS', () => {
-    const s = new Simulacao({ n: 30, seed: 2 }), t = s.trafegos.find(x => x.a.altFt > 14000 && x.a.altFt < 40000)!;
+    const s = new Simulacao({ n: 30, seed: 2 }), t = s.trafegos.find(x => x.a.altFt > 14000 && x.a.altFt < 40000 && x.i < x.rota.length - 1)!;   // longe do fim da rota (não regenera em 120 s)
     s.instruir(t.a.id, 'velocidade', 250);
     for (let k = 0; k < 120; k++) s.passo1s();
     const v = s.velocidades(t.a.id)!;

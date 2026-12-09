@@ -192,3 +192,16 @@ métricas são evidência, não critério de reprovação.
 |---|---|---|
 | Orçamento por quadro | 16,7 ms (60 fps) | `tests/bench_fps.mjs` |
 | Referência de carga | 150 e 300 aeronaves | `tests/ref/bench_*.txt` |
+
+## 10. Distribuição do tráfego e funções
+| Parâmetro | Valor | Onde | Fonte | Tipo |
+|---|---|---|---|---|
+| Pesos por órgão | APP-SP 58.554; APP-RJ 24.844; ACC-BS 50.760; ACC-CW 30.745 (movimentos jan/2024) | `data/distribuicao_orgaos.json`, `DISTRIBUICAO` | CGNA, Relatório Comparativo de Tráfego Aéreo – Espaço Aéreo, jan/2024 (conferir edição vigente). Pesos relativos indicativos; FIR conta a FIR inteira, não só a área do simulador | dado público |
+| Repartição de n aeronaves | maior resto (n=60 → 21/9/19/11) | `repartir` (`core/cenario.ts`) | método de projeto | projeto |
+| Mistura nos APP | 0,58 chegada / 0,25 partida / 0,17 ponte aérea | `mistura_app` | estimativa de projeto | projeto |
+| Aeródromos por APP | APP-SP: SBSP, SBGR, SBKP; APP-RJ: SBRJ, SBGL | `aerodromos` | AIP Brasil AD 2 (conferir edição vigente) | norma |
+| Sobrevoo por ACC | ponto aleatório dentro dos setores do órgão, proa aleatória, ±150 NM, FL330–390 semicircular | `novoSobrevooOrgao` | regra semicircular: ICA 100-12 (conferir edição vigente); demais, projeto | projeto |
+| Funções | ATCO (console), Supervisor, Chefe de Equipe, Instrutor (visão geral) | `CENARIOS` (`ui/painel.ts`) | definição de projeto | projeto |
+| Visão por função | ATCO/Supervisor/Chefe veem só o mapa e o quadro do próprio órgão; Instrutor vê os 4 | `aplicarFuncao`, `orgaosMapa`, `orgaoDestaque` (`view2d/tela.ts`) | definição de projeto | projeto |
+| Efetivo previsto | 1 Chefe por órgão; 1 Supervisor a cada 4 setores; 1 ATCO por setor aberto | `EFETIVO` (`ui/painel.ts`) | estimativa de projeto — **a validar com a DO-ATM/MODOP** | projeto |
+| Jurisdição | prefixo do `setor_aip` antes de " SECT" | `desenharQuadro` | AIP ENR 2.1 (A 23-2026; conferir edição vigente) | norma |

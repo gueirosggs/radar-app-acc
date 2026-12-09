@@ -23,6 +23,7 @@
  */
 import airportsJson from '../data/airports.json';
 import delegacaoJson from '../data/delegacao.json';
+import distribuicaoJson from '../data/distribuicao_orgaos.json';
 import tmaSp from '../data/airspace/tma_sp.geojson?raw';
 import tmaRj from '../data/airspace/tma_rj.geojson?raw';
 import corredor from '../data/airspace/corredor_ponte_aerea.geojson?raw';
@@ -43,7 +44,7 @@ import { LogEventos } from './events';
 import { EXTERNO, aplicar, estadoPara, novoRegistro, type AcaoHandoff, type EstadoSetor, type RegistroHandoff } from './handoff';
 import { componenteCauda, machParaTasKt, razaoCurva, razaoCurvaPadrao, SEM_VENTO, tasParaCasKt, tasKtParaMach, type Vento } from './atmosfera';
 import { desempenhoPadrao, limitarInstrucao, nivelNoTeto, parametrosEspera, razaoVerticalFpm, tasInstruidaKt, tasProgramadaKt, type FaseVoo, type ModeloDesempenho, type PerfilTipo, type VelocidadeInstruida } from './desempenho';
-import { carregarVolumes, setorDono, type Delegacao, type Volume } from './airspace';
+import { carregarVolumes, dentroPoligono, setorDono, type Delegacao, type Volume } from './airspace';
 
 // ---------- dados ----------
 interface Cabeceira { rwy: string; lat: number; lon: number; rumo_verdadeiro_deg: number }
@@ -153,6 +154,22 @@ const centroDe = (nome: string) => { const a = ESPACOS[0].volumes.find(v => v.pr
 export const CENTROS_APP: Record<string, { x: number; y: number }> = { 'APP-SP': centroDe('TMA-SP'), 'APP-RJ': centroDe('TMA-RJ') };
 
 /** Cabeceira de pouso em uso por aeródromo — configuração ilustrativa do cenário, não da operação real. */
+/**
+ * Distribuição do tráfego pelos 4 órgãos (data/distribuicao_orgaos.json): pesos relativos do movimento de
+ * jan/2024 do CGNA (APP-SP, APP-RJ, FIR BS, FIR CW). Indicativo: ver `_aviso` no arquivo.
+ */
+export const DISTRIBUICAO = distribuicaoJson as unknown as {
+  pesos: Record<string, number>; aerodromos: Record<string, string[]>;
+  mistura_app: { chegada: number; partida: number; ponte: number }; sobrevoo_meia_perna_nm: number;
+};
+/** Reparte n em partes inteiras proporcionais aos pesos (maiores restos; soma exata = n). */
+export function repartir(n: number, pesos: Record<string, number>): Record<string, number> {
+  const k = Object.keys(pesos), tot = k.reduce((t, x) => t + pesos[x], 0) || 1;
+  const bruto = k.map(x => (n * pesos[x]) / tot), base = bruto.map(Math.floor);
+  let falta = n - base.reduce((t, v) => t + v, 0);
+  [...k.keys()].sort((a, b) => (bruto[b] - base[b]) - (bruto[a] - base[a])).forEach(i => { if (falta > 0) { base[i]++; falta--; } });
+  return Object.fromEntries(k.map((x, i) => [x, base[i]]));
+}
 export const PISTAS_EM_USO: Record<string, string> = { SBSP: '17R', SBGR: '10L', SBKP: '15', SBRJ: '20L', SBGL: '10' };
 
 export interface Ponto { x: number; y: number }
@@ -253,6 +270,8 @@ export interface Trafego {
   pv: PlanoVoo;
   /** Aeronave sob instrução do operador: deixa de seguir a rota automática. */
   manual: boolean;
+  /** Órgão para o qual o tráfego foi gerado (sobrevoo de ACC): a regeneração mantém o mesmo órgão. */
+  alvo?: string;
 }
 export interface PlanoVoo { ssr: string; xfl?: number; xflCom?: string }
 /**
@@ -494,6 +513,28 @@ export class Simulacao {
     return { fluxo: 'ponte', rota, i: 0, destino: dest, pista, thr, dono: null, volume: null, manual: false };
   }
 
+  /**
+   * Sobrevoo de um ACC: sorteia um ponto dentro dos setores do órgão (espaço em uso, sem os complementos) e
+   * cruza-o num rumo sorteado, com `sobrevoo_meia_perna_nm` antes e depois; nível semicircular FL330–FL390.
+   * Sem setores do órgão (ou 200 tentativas sem acerto): cai no sobrevoo genérico.
+   */
+  private novoSobrevooOrgao(org: string): Base {
+    const vs = VOLUMES.filter(v => v.props.orgao.split(' ')[0] === org && !v.props.nome.includes('(complemento)'));
+    if (!vs.length) return { ...this.novoSobrevoo(), alvo: org };
+    const pts = vs.flatMap(v => v.aneis.flat());
+    const [x0, x1, y0, y1] = [Math.min(...pts.map(p => p.x)), Math.max(...pts.map(p => p.x)), Math.min(...pts.map(p => p.y)), Math.max(...pts.map(p => p.y))];
+    for (let k = 0; k < 200; k++) {
+      const x = x0 + this.rnd() * (x1 - x0), y = y0 + this.rnd() * (y1 - y0);
+      if (!vs.some(v => dentroPoligono(x, y, v.aneis))) continue;
+      const az = this.rnd() * 360, L = DISTRIBUICAO.sobrevoo_meia_perna_nm, dx = Math.sin(rad(az)), dy = Math.cos(rad(az));
+      const e = { x: x - L * dx, y: y - L * dy }, s = { x: x + L * dx, y: y + L * dy };
+      const leste = this.magnetico(az) < 180;
+      const fl = (leste ? [330, 350, 370, 390] : [340, 360, 380])[Math.floor(this.rnd() * (leste ? 4 : 3))] * 100;
+      return { fluxo: 'sobrevoo', rota: [{ ...e, altFt: fl }, { x, y, altFt: fl }, { ...s, altFt: fl }], i: 1, dono: null, volume: null, manual: false, alvo: org };
+    }
+    return { ...this.novoSobrevoo(), alvo: org };
+  }
+
   private novoSobrevoo(): Base {
     const az = this.rnd() * 360, R = 230, desvio = this.rnd() * 120 - 60;
     const e = { x: R * Math.sin(rad(az)), y: R * Math.cos(rad(az)) };
@@ -647,7 +688,8 @@ export class Simulacao {
   }
 
   /**
-   * Mistura: 35% chegadas e 15% partidas (5 aeródromos), 10% ponte aérea, 40% sobrevoos. Cada fluxo é espalhado
+   * Distribuição pelos 4 órgãos (APP-SP, APP-RJ, ACC-BS, ACC-CW) com pesos relativos CGNA (`DISTRIBUICAO`);
+   * nos APP, 58% chegadas, 25% partidas, 17% ponte aérea; nos ACC, sobrevoos. Cada fluxo é espalhado
    * uniformemente ao longo do seu ciclo (pré-rolagem = ordem/total × duração da rota), para a tela abrir
    * "em regime" e não com todas as aeronaves do fluxo empilhadas no ponto de entrada.
    */
@@ -658,7 +700,7 @@ export class Simulacao {
     for (const l of lotes) {
       const tr = this.criar(l.gerar()), k = ordem.get(l.fluxo) ?? 0; ordem.set(l.fluxo, k + 1);
       const T = this.duracao(tr);
-      const pre = l.fluxo === 'sobrevoo' ? Math.floor(this.rnd() * T) : Math.floor((k / total.get(l.fluxo)!) * T * 0.95 + this.rnd() * 20);
+      const pre = l.fluxo.startsWith('sobrevoo') ? Math.floor(this.rnd() * T) : Math.floor((k / total.get(l.fluxo)!) * T * 0.95 + this.rnd() * 20);
       for (let s = 0; s < pre && !this.terminou(tr); s++) this.guiar(tr, 1);
       if (this.terminou(tr)) Object.assign(tr, this.criar(this.regerar(tr)));
       this.trafegos.push(tr);
@@ -669,14 +711,24 @@ export class Simulacao {
     this.varrer();
   }
 
+  /**
+   * Lotes padrão pelos 4 órgãos (DISTRIBUICAO): n repartido por APP-SP, APP-RJ, ACC-BS e ACC-CW. Em cada APP,
+   * chegadas, partidas (aeródromos do órgão em rodízio) e ponte aérea chegando ao órgão (`mistura_app`); em cada
+   * ACC, sobrevoos pelos setores do órgão (`novoSobrevooOrgao`).
+   */
   private lotesPadrao() {
-    const nCh = Math.round(this.cfg.n * 0.35), nPd = Math.round(this.cfg.n * 0.15), nPt = Math.round(this.cfg.n * 0.1), nSo = this.cfg.n - nCh - nPd - nPt;
-    const aeros = Object.keys(PISTAS_EM_USO);
+    const por = repartir(this.cfg.n, DISTRIBUICAO.pesos), m = DISTRIBUICAO.mistura_app;
     const lotes: { gerar: () => Base; fluxo: string }[] = [];
-    for (let k = 0; k < nCh; k++) { const ic = aeros[k % aeros.length]; lotes.push({ gerar: () => this.novaChegada(ic), fluxo: ic }); }
-    for (let k = 0; k < nPd; k++) { const ic = aeros[k % aeros.length]; lotes.push({ gerar: () => this.novaPartida(ic), fluxo: `dep-${ic}` }); }
-    for (let k = 0; k < nPt; k++) { const sp = k % 2 === 0; lotes.push({ gerar: () => this.novaPonte(sp), fluxo: sp ? 'SP-RJ' : 'RJ-SP' }); }
-    for (let k = 0; k < nSo; k++) lotes.push({ gerar: () => this.novoSobrevoo(), fluxo: 'sobrevoo' });
+    for (const [org, n] of Object.entries(por)) {
+      const aeros = (DISTRIBUICAO.aerodromos[org] ?? []).filter(ic => ic in PISTAS_EM_USO);
+      if (!aeros.length) { for (let k = 0; k < n; k++) lotes.push({ gerar: () => this.novoSobrevooOrgao(org), fluxo: `sobrevoo-${org}` }); continue; }
+      const q = repartir(n, { chegada: m.chegada, partida: m.partida, ponte: m.ponte });
+      for (let k = 0; k < q.chegada; k++) { const ic = aeros[k % aeros.length]; lotes.push({ gerar: () => this.novaChegada(ic), fluxo: ic }); }
+      for (let k = 0; k < q.partida; k++) { const ic = aeros[k % aeros.length]; lotes.push({ gerar: () => this.novaPartida(ic), fluxo: `dep-${ic}` }); }
+      // ponte chegando ao órgão: APP-SP recebe RJ→SP; APP-RJ recebe SP→RJ
+      const deSP = org === 'APP-RJ';
+      for (let k = 0; k < q.ponte; k++) lotes.push({ gerar: () => this.novaPonte(deSP), fluxo: deSP ? 'SP-RJ' : 'RJ-SP' });
+    }
     return lotes;
   }
 
@@ -709,7 +761,9 @@ export class Simulacao {
       resumo.push(`ponte ${par} ${h}/h→${n}`);
     }
     const nSo = Math.round(this.cfg.n * 0.4);
-    for (let k = 0; k < nSo; k++) lotes.push({ gerar: () => this.novoSobrevoo(), fluxo: 'sobrevoo' });
+    // sobrevoos repartidos entre ACC-BS e ACC-CW pelos pesos do CGNA
+    for (const [org, q] of Object.entries(repartir(nSo, { 'ACC-BS': DISTRIBUICAO.pesos['ACC-BS'], 'ACC-CW': DISTRIBUICAO.pesos['ACC-CW'] })))
+      for (let k = 0; k < q; k++) lotes.push({ gerar: () => this.novoSobrevooOrgao(org), fluxo: `sobrevoo-${org}` });
     this.log.add(0, 'sistema', `Demanda importada (${d.fonte || 'arquivo'}; densidade e mistura, indicativos fictícios): ${resumo.join(', ')}; sobrevoos ${nSo} (40% de n, não derivados do arquivo)`);
     return lotes;
   }
@@ -718,7 +772,7 @@ export class Simulacao {
     if (tr.fluxo === 'chegada') return this.novaChegada(tr.destino!);
     if (tr.fluxo === 'partida') return this.novaPartida(tr.origem!);
     if (tr.fluxo === 'ponte') return this.novaPonte(tr.destino === 'SBRJ');
-    return this.novoSobrevoo();
+    return tr.alvo ? this.novoSobrevooOrgao(tr.alvo) : this.novoSobrevoo();
   }
 
   private terminou(tr: Trafego) { return tr.i >= tr.rota.length; }

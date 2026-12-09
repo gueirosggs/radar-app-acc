@@ -1,0 +1,10 @@
+{
+  "_fonte": "CGNA/DECEA, Relatório Comparativo de Tráfego Aéreo — Espaço Aéreo (dados SETA Millennium), movimentos de janeiro de 2024: APPSP/SBXP 58.554; APPRJ/SBWJ 24.844; FIR Brasília (SBBS) 50.760; FIR Curitiba (SBCW) 30.745. https://portal.cgna.decea.mil.br/files/uploads/relatorios_trafego_aereo/espaco_aereo/2024/Relatorio_Comparativo_Trafego_Aereo_Espaco_Aereo_1.pdf — consulta 09/12/2026; conferir edição vigente",
+  "_aviso": "Pesos RELATIVOS e indicativos: as FIR entram inteiras (não só a parte na área do simulador) e um voo pode contar na TMA e na FIR. Servem para repartir as n aeronaves entre os 4 órgãos, não para reproduzir o movimento real.",
+  "pesos": { "APP-SP": 58554, "APP-RJ": 24844, "ACC-BS": 50760, "ACC-CW": 30745 },
+  "aerodromos": { "APP-SP": ["SBSP", "SBGR", "SBKP"], "APP-RJ": ["SBRJ", "SBGL"] },
+  "_mistura_app": "Fração de cada APP: chegadas, partidas e ponte aérea (chegando ao órgão). Escolha do projeto, mantém a proporção anterior 35:15:10.",
+  "mistura_app": { "chegada": 0.58, "partida": 0.25, "ponte": 0.17 },
+  "_sobrevoo_acc": "ACC: sobrevoo em FL330–FL390 (semicircular) cruzando um ponto sorteado dentro dos setores do órgão, com 150 NM antes e depois. Escolha do projeto.",
+  "sobrevoo_meia_perna_nm": 150
+}

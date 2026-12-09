@@ -33,6 +33,8 @@ export interface OpcoesTela {
   orgaosMapa?: string[] | null;
   /** Mapa de um órgão: os demais órgãos ficam esmaecidos e sem rótulo (só o contorno, para os limites). null = geral. */
   orgaoFoco?: string | null;
+  /** Supervisor/Chefe de Equipe: aeronaves sob controle de qualquer setor deste órgão ficam em destaque. */
+  orgaoDestaque?: string | null;
   /** Submapa: setores em destaque (contorno grosso e preenchimento leve). null = nenhum. */
   setoresFoco?: string[] | null;
 }
@@ -415,7 +417,10 @@ export class Tela2D {
   }
 
   /** Em destaque: aeronaves sob controle do console (pelo handoff, não pela geometria). */
-  destaque(tr: Trafego) { return !this.op.console || setoresDoConsole(this.op.console).includes(tr.ho.controle); }
+  destaque(tr: Trafego) {
+    if (!this.op.console && this.op.orgaoDestaque) return tr.ho.controle.split(' ')[0] === this.op.orgaoDestaque;
+    return !this.op.console || setoresDoConsole(this.op.console).includes(tr.ho.controle);
+  }
 
   /** Estado de handoff para a caixa, visto pelo console do operador (core/handoff.ts). */
   estadoHandoff(tr: Trafego): EstadoCaixa | null {
