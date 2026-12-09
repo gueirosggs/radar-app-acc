@@ -8,6 +8,23 @@ ilustrativo, tráfego e frequências fictícios; nenhum dado pessoal no servidor
 Arquivos de apoio em `deploy/`: `radar-app-acc.service` (systemd), `Caddyfile.exemplo` (HTTPS e proxy),
 `ambiente.exemplo` (variáveis; o arquivo real fica fora do git).
 
+## VPS com proxy de borda em Docker (caso da VPS do projeto)
+
+Se as portas 80/443 já pertencem a um Caddy em container (ex.: `borda-caddy`, que atende outros sites),
+**não usar `instalar.sh`** (ele instala um Caddy no host, que não consegue a porta 443). Usar
+`deploy/instalar_borda.sh`: o radar roda no container `radar-app-acc` (Dockerfile e compose em `deploy/`),
+na rede Docker da borda, sem publicar porta no host; o script acrescenta ao Caddyfile da borda um bloco
+marcado `# >>> radar-app-acc … # <<< radar-app-acc` (senha da página e proxy), **valida antes de recarregar**
+e restaura a cópia `Caddyfile.bak-radar-<data>` se a validação falhar. Não mexe no firewall nem nos outros sites.
+
+```bash
+git -C /opt/radar-app-acc pull
+```
+```bash
+NOVA_CHAVE=1 NOVA_SENHA=1 DOMINIO=radar.ggconsultoria.org bash /opt/radar-app-acc/deploy/instalar_borda.sh
+```
+Pré-requisito: registro DNS A do domínio apontando para o IP da VPS.
+
 ## 1. Requisitos
 
 - VPS Linux (Ubuntu 24.04 ou 26.04 LTS; testado como alvo: Hostinger KVM 2), 1 vCPU e 1 GB RAM bastam (o servidor só repassa mensagens;

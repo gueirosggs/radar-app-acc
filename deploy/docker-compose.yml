@@ -1,0 +1,22 @@
+# Sobe o servidor na rede Docker do proxy de borda (sem publicar porta no host).
+# Uso: REDE_BORDA=<rede do proxy> docker compose -f deploy/docker-compose.yml up -d --build
+name: radar-app-acc
+services:
+  radar:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: radar-app-acc:local
+    container_name: radar-app-acc
+    restart: unless-stopped
+    env_file: /etc/radar-app-acc/ambiente   # RADAR_CHAVE (fora do git)
+    environment:
+      HOST: 0.0.0.0     # só dentro da rede Docker; a chave é obrigatória fora de 127.0.0.1
+      PORTA: "8080"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [borda]
+networks:
+  borda:
+    external: true
+    name: ${REDE_BORDA:?defina REDE_BORDA}
