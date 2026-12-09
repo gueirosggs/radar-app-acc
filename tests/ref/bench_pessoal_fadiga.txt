@@ -1,0 +1,10 @@
+Pessoal com fadiga (09/12/2026) — ICA 63-33; turnos/ciclo/madrugada estimados
+Antes: só posições na hora-pico (APP-SP 6 controle; sem turnos, sem rendição, sem efetivo mensal).
+Depois, por turno (posições / na sala com rendição) e efetivo (EO ICA / EO com rendição):
+  APP-SP classe 1: P1 30/37, P2 30/37, P3 5/6  → EO 165 / 203 (13 × 2 + 3 sup + 1 chefe no pico)
+  APP-RJ classe 2: 8/10, 8/10, 3/4             → 45 / 57
+  ACC-BS classe 1: 19/23, 19/23, 8/10          → 117 / 143
+  ACC-CW classe 2: 12/15, 12/15, 5/6           → 68 / 85
+Sequência (ciclo P1 P2 P3 F F): turno 8,25 h ≤ 10; descanso ok; 4 dias seguidos ≤ 6; 7 folgas ≥ 4; 148,5 h/mês ≤ 150.
+Achado: ciclo P2 P1 P3 viola a Tab. 5 (7h45 de descanso entre P1 e P3 com a passagem).
+Bundle main: 207,86 kB → 214,87 kB. Testes 188 → 193.

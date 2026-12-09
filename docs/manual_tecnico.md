@@ -204,7 +204,7 @@ métricas são evidência, não critério de reprovação.
 | Funções | ATCO (console), Supervisor, Chefe de Equipe, Instrutor (visão geral) | `CENARIOS` (`ui/painel.ts`) | definição de projeto | projeto |
 | Visão por função | ATCO/Supervisor/Chefe veem só o mapa e o quadro do próprio órgão; Instrutor vê os 4 | `aplicarFuncao`, `orgaosMapa`, `orgaoDestaque` (`view2d/tela.ts`) | definição de projeto | projeto |
 | Posições controle por órgão | ⌈ocupação / NRef⌉, entre 1 e o nº de setores; ocupação = demanda hora-pico × setores por voo × T / 3600 | `efetivoOrgao` (`core/efetivo.ts`) | MCA 100-26, Anexo IV, 2.1 (conferir edição vigente) | norma |
-| Setores por órgão (teto de posições) | APP-SP 14; APP-RJ 7; ACC-BS 28; ACC-CW 18 (órgão inteiro, não só a área do simulador) | `setores_orgao` (`data/efetivo_orgaos.json`) | AIP ENR 2.1, A 23-2026 (conferir edição vigente): APP-SP 13 publicados + 1 informado pelo idealizador (a confirmar no MODOP); setores 'F' contados no setor que os trabalha | norma/idealizador |
+| Setores por órgão (teto de posições) | APP-SP 13; APP-RJ 7; ACC-BS 28; ACC-CW 18 (órgão inteiro, não só a área do simulador) | `setores_orgao` (`data/efetivo_orgaos.json`) | AIP ENR 2.1, A 23-2026 (conferir edição vigente): APP-SP 13 (confirmado pelo idealizador); setores 'F' contados no setor que os trabalha | norma/idealizador |
 | NRef | T/CT se T ≤ 900 s; senão 900/CT + log₈₁₆₀(T − 840) × (18 − 900/CT), máx. 18 | `nref` | MCA 100-26, Anexo IV, 2.1 a e b (conferir edição vigente) | norma |
 | CT por aeronave | APP 80 s; ACC 75 s | `data/efetivo_orgaos.json` | MCA 100-26, Anexo IV, 3.2 e 5.4 b — referência do CGNA (conferir edição vigente) | norma |
 | T (permanência no setor) | APP 600 s; ACC 1.200 s | idem | estimativa do projeto — **trocar pelo estudo de capacidade do setor** | projeto |
@@ -216,3 +216,21 @@ métricas são evidência, não critério de reprovação.
 | Chefe de Equipe | 1 com 7+ posições operacionais | idem | ICA 63-33, 2.2.2.8.1 (conferir edição vigente) | norma |
 | NPO | controle + assistente + coordenador; supervisor e chefe à parte | idem | ICA 63-33, 2.12.1 (conferir edição vigente) | norma |
 | Jurisdição | prefixo do `setor_aip` antes de " SECT" | `desenharQuadro` | AIP ENR 2.1 (A 23-2026; conferir edição vigente) | norma |
+
+## 11. Pessoal com fadiga (ICA 63-33; conferir edição vigente)
+| Parâmetro | Valor | Onde | Fonte | Tipo |
+|---|---|---|---|---|
+| Composição no pico | controle + assistente por posição; supervisores ⌈controles/5⌉; chefe com 7+ posições | `composicao` (`core/efetivo.ts`) | idealizador, 09/12/2026 ("13 × 2 + 3 supervisores"); chefe: ICA 63-33 2.2.2.8.1 | idealizador/norma |
+| Posições no pico informadas | APP-SP 13 | `posicoes_pico_informadas` | idealizador | idealizador |
+| Classe do órgão | APP: >400 mil = 1; >200 mil = 2; >90 mil = 3; senão 4. ACC: >400 mil = 1; >200 mil = 2; senão 3 (movimento anual ≈ jan/2024 × 12) | `classeOrgao` | ICA 63-33 2.3, Tab. 1 | norma |
+| Rendição no turno | pessoas = ⌈(ctl+ass) × (ocupação máx + intervalo)/ocupação máx⌉; classes 1–2: 2 h + 30 min; 3–4: 3 h + 15 min; supervisor fora | `rendicao` | ICA 63-33 2.5.3.4.1 Tab. 4; 2.5.4.2.2 Tab. 6 | norma |
+| PCRCC | 1h30–5h29 local | `fadiga.pcrcc` | ICA 63-33 2.5.1.6 | norma |
+| Duração máx. do turno | classes 1–2: 10 h; 3–4: 12 h; com PCRCC 10 h | `verificarCiclo` | ICA 63-33 Tab. 2 | norma |
+| Não trabalho após o turno | classes 1–2: 8 h; 3–4: 6 h; após turno com PCRCC: 24 h (passagem de serviço conta como trabalho) | idem | ICA 63-33 Tab. 5 | norma |
+| Dias consecutivos | máx. 6; turno que vira o dia conta 2 dias; 48 h após o 6º | idem | ICA 63-33 2.5.3.2.2, 2.5.3.2.3, 2.5.4.1.3 | norma |
+| Dias de não trabalho | ≥ 4 por mês | idem | ICA 63-33 2.5.4.4.1 | norma |
+| Carga mensal máx. | 150 / 160 / 170 / 180 h (classes 1–4) | idem | ICA 63-33 Tab. 3 | norma |
+| NMH, EB, EO | NMH = Σ(NPOT × DT) × 30; EB = NMH ÷ base (Tab. 10: 120/130/144/150 h); EO = ⌈EB × 1,23⌉ | `pessoalOrgao` | ICA 63-33 2.15.1, 2.16.1, Tab. 10, 2.17 NOTA 1 | norma |
+| Efetivo com rendição | NMH com as pessoas na sala (posições + rendidores) | idem | extensão do projeto (mostra o custo da rendição; a ICA calcula pelo NPO) | projeto |
+| Turnos | P1 06–14, P2 14–22, P3 22–06, +15 min de passagem; madrugada com 30 % da demanda de pico | `turnos` | estimativa do projeto — trocar pelo MODOP | projeto |
+| Ciclo | P1 P2 P3 F F | `ciclo` | estimativa do projeto; P2 P1 P3 viola a Tab. 5 com a passagem (7h45 < 8 h) | projeto |

@@ -4,7 +4,7 @@
  * instruções e plano de voo), alertas ativos e linha do tempo de eventos.
  * Tudo que o operador faz vira evento (log) no motor — a linha do tempo é a evidência do exercício.
  */
-import { efetivoOrgao, PARAM_EFETIVO } from '../core/efetivo';
+import { pessoalOrgao, PARAM_EFETIVO } from '../core/efetivo';
 import { ESPACOS, ESPACO_ATIVO, VOLUMES, comFrequencia, frequencia, juntarConsole, setoresDoConsole, type Simulacao, type Trafego } from '../core/cenario';
 import { executar } from '../core/comandos';
 import { linhasEtiqueta } from '../core/etiqueta';
@@ -259,17 +259,14 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
       $('efetivo').hidden = f !== 'CHEFE';
       if (f === 'CHEFE') {
         const ns = ESPACO_ATIVO.consoles.filter(x => x.split(' ')[0] === lista[0]).length;
-        const e = efetivoOrgao(lista[0], (PARAM_EFETIVO.setores_orgao as Record<string, number>)[lista[0]] ?? ns), r = (x: number) => x.toFixed(0), q = PARAM_EFETIVO.ica_63_33;
-        $('efetivo').innerHTML = `<caption>Posições na hora-pico pelo movimento do órgão (MCA 100-26 e ICA 63-33; permanência e hora-pico estimadas, a validar com a DO-ATM)</caption><tbody>
-          <tr><td>Movimento (CGNA jan/2024)</td><td class="n">${e.movimentoMes.toLocaleString('pt-BR')}/mês</td></tr>
-          <tr><td>Demanda na hora-pico</td><td class="n">${r(e.demandaHoraPico)} anv/h</td></tr>
-          <tr><td>Ocupação simultânea · NRef por posição</td><td class="n">${e.ocupacao.toFixed(1)} · ${e.nref.toFixed(1)}</td></tr>
-          <tr><td>Posições controle (máx. ${e.setoresMax} setores do órgão; ${ns} na área do simulador)${e.saturado ? ' ⚠ demanda acima' : ''}</td><td class="n">${e.controle}</td></tr>
-          <tr><td>Assistentes</td><td class="n">${e.assistentes}</td></tr>
-          <tr><td>Coordenador (${q.coordenador_min_posicoes_controle}+ posições controle)</td><td class="n">${e.coordenadores}</td></tr>
-          <tr><td>Supervisor (${q.supervisor_min_posicoes_controle}+ posições controle)</td><td class="n">${e.supervisores}</td></tr>
-          <tr><td>Chefe de Equipe (${q.chefe_min_posicoes_operacionais}+ posições operacionais)</td><td class="n">${e.chefes}</td></tr>
-          <tr><th>Total na sala</th><td class="n"><b>${e.total}</b></td></tr></tbody>`;
+        const so = (PARAM_EFETIVO.setores_orgao as Record<string, number>)[lista[0]] ?? ns, p = pessoalOrgao(lista[0], so), hh = (h: number) => String(h % 24).padStart(2, '0') + 'h';
+        $('efetivo').innerHTML = `<caption>Pessoal do órgão com fadiga (ICA 63-33; classe ${p.classe}). Turnos, ciclo e madrugada estimados — a validar com o MODOP/escala</caption>
+          <thead><tr><th>Turno</th><th class="n">Ctl+Ass</th><th class="n">Sup</th><th class="n">Chefe</th><th class="n">Posições</th><th class="n">Na sala*</th></tr></thead><tbody>
+          ${p.turnos.map(t => `<tr><td>${t.id} ${hh(t.ini)}–${hh(t.fim)}${t.pcrcc ? ' (PCRCC)' : ''}</td><td class="n">${t.comp.controle}+${t.comp.assistentes}</td><td class="n">${t.comp.supervisores}</td><td class="n">${t.comp.chefe}</td><td class="n">${t.comp.npo}</td><td class="n">${t.sala}</td></tr>`).join('')}
+          <tr><td colspan="5">Efetivo operacional pela ICA (NMH ${p.nmh.toFixed(0)} h ÷ ${p.base} h × 1,23)</td><td class="n"><b>${p.eo}</b></td></tr>
+          <tr><td colspan="5">Efetivo com a rendição no turno* (NMH ${p.nmhRendicao.toFixed(0)} h)</td><td class="n"><b>${p.eoRendicao}</b></td></tr>
+          <tr><td colspan="6" class="fonte">* posições + rendidores para 2 h na posição e 30 min de intervalo (classes 1 e 2; 3 h e 15 min nas 3 e 4); supervisor fora do rodízio. Ciclo verificado: ${p.ciclo.join(' ')}</td></tr>
+          ${p.verificacoes.map(v => `<tr><td colspan="4">${v.ok ? '✓' : '✗'} ${v.regra} <span class="fonte">(${v.fonte})</span></td><td class="n">${v.valor}</td><td class="n">${v.limite}</td></tr>`).join('')}</tbody>`;
       }
     }
   }
