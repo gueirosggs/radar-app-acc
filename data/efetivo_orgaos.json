@@ -163,11 +163,6 @@
   "movimento_anual_fator": 12,
   "_movimento_anual": "Classe pelo movimento anual ≈ movimento de jan/2024 × 12 (a ICA usa a média dos últimos 3 anos — trocar).",
   "regioes": {
-    "APP-SP": [
-      "Norte",
-      "Leste",
-      "Sul"
-    ],
     "ACC-BS": [
       "Brasília",
       "Rio",
@@ -178,5 +173,5 @@
       "Sul"
     ]
   },
-  "_regioes": "Regiões do órgão, informadas pelo idealizador (09/12/2026). No pico, 1 supervisor por região (APP-SP: 13 posições -> 3); fora do pico, ⌈controles/5⌉ limitado ao nº de regiões. APP-RJ: regiões a informar (usa ⌈controles/5⌉)."
+  "_regioes": "Regiões dos ACC, informadas pelo idealizador (09/12/2026): no pico, 1 supervisor por região; fora do pico, ⌈controles/5⌉ limitado ao nº de regiões. APP-SP e APP-RJ não têm regiões, só setores: supervisores = ⌈controles/5⌉ (APP-SP 13 -> 3)."
 }

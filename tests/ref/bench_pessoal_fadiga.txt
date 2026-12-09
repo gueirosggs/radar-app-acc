@@ -33,3 +33,8 @@ APP-SP sup/turno 3/3/1 sala 37/37/6 EO 165 203
 APP-RJ sup/turno 1/1/1 sala 10/10/4 EO 45 57
 ACC-BS sup/turno 3/3/1 sala 24/24/10 EO 122 148
 ACC-CW sup/turno 2/2/1 sala 16/16/6 EO 73 89
+## 09/12/2026 — APPs sem regiões (só setores)
+APP-SP sup/turno 3/3/1 sala 37/37/6 EO 165 203
+APP-RJ sup/turno 1/1/1 sala 10/10/4 EO 45 57
+ACC-BS sup/turno 3/3/1 sala 24/24/10 EO 122 148
+ACC-CW sup/turno 2/2/1 sala 16/16/6 EO 73 89
