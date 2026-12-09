@@ -4,7 +4,8 @@
 #   git clone https://github.com/gueirosggs/radar-app-acc.git /opt/radar-app-acc
 #   DOMINIO=seu.dominio bash /opt/radar-app-acc/deploy/instalar.sh
 # Sem DOMINIO, usa o nome da máquina (hostname -f). Idempotente: rodar de novo atualiza.
-# A chave da sala é gerada aqui, fica só em /etc/radar-app-acc/ambiente e NUNCA vai para o git.
+# Variáveis opcionais: USUARIO_PAGINA (padrão treino), NOVA_SENHA=1 (gera nova senha da página).
+# A chave da sala e a senha da página são geradas aqui, fica só em /etc/radar-app-acc/ambiente e nunca vão para o git (a senha fica só como hash).
 set -euo pipefail
 [ "$(id -u)" -eq 0 ] || { echo "rode como root (sudo -i)"; exit 1; }
 DIR=/opt/radar-app-acc
@@ -56,8 +57,42 @@ systemctl daemon-reload
 systemctl enable radar-app-acc >/dev/null
 systemctl restart radar-app-acc
 
+echo "== senha da página"
+# Login HTTP básico na página inteira. O WebSocket /espelho fica fora dele (já exige a chave da sala),
+# porque nem todo navegador reenvia o login básico no WebSocket.
+HASH=/etc/radar-app-acc/pagina.hash
+USUARIO="${USUARIO_PAGINA:-treino}"
+if [ ! -f "$HASH" ] || [ "${NOVA_SENHA:-0}" = 1 ]; then
+  SENHA=$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-16)
+  printf '%s %s\n' "$USUARIO" "$(caddy hash-password --plaintext "$SENHA")" > "$HASH"
+  echo ">>> PÁGINA: usuário $USUARIO  senha $SENHA  (anote; só aparece agora)"
+else
+  echo "senha da página mantida (NOVA_SENHA=1 gera outra)"
+fi
+chmod 600 "$HASH"; chown root:root "$HASH"
+# Caddy 2.8+ usa basic_auth; versões anteriores, basicauth
+VER=$(caddy version | sed -E 's/^v?([0-9]+)\.([0-9]+).*/\1 \2/')
+set -- $VER
+if [ "$1" -gt 2 ] || { [ "$1" -eq 2 ] && [ "$2" -ge 8 ]; }; then DIR_AUTH=basic_auth; else DIR_AUTH=basicauth; fi
+
 echo "== HTTPS (Caddy)"
-sed "s/radar.exemplo.com.br/$DOMINIO/" deploy/Caddyfile.exemplo > /etc/caddy/Caddyfile
+cat > /etc/caddy/Caddyfile <<CADDY
+# Gerado por deploy/instalar.sh — não editar à mão (rodar o script de novo)
+$DOMINIO {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+	}
+	@pagina not path /espelho
+	$DIR_AUTH @pagina {
+		$(cat "$HASH")
+	}
+	reverse_proxy 127.0.0.1:8080
+}
+CADDY
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null
 systemctl enable caddy >/dev/null
 systemctl reload caddy || systemctl restart caddy
@@ -66,5 +101,5 @@ echo "== verificação"
 sleep 3
 systemctl is-active radar-app-acc
 curl -fsS http://127.0.0.1:8080/rede.json && echo
-echo "Pronto: https://$DOMINIO/  (o certificado pode levar ~1 min na primeira vez)"
+echo "Pronto: https://$DOMINIO/  (usuário $USUARIO + senha da página; certificado pode levar ~1 min)"
 echo "Logs: journalctl -u radar-app-acc -f   |   journalctl -u caddy -f"

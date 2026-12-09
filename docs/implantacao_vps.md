@@ -26,7 +26,13 @@ git clone https://github.com/gueirosggs/radar-app-acc.git /opt/radar-app-acc
 ```bash
 DOMINIO=<nome-da-vps-ou-domínio> bash /opt/radar-app-acc/deploy/instalar.sh
 ```
-A chave da sala aparece **uma vez** no terminal; fica só em `/etc/radar-app-acc/ambiente`.
+O script mostra **uma vez** no terminal:
+- a **chave da sala** (fica só em `/etc/radar-app-acc/ambiente`);
+- o **usuário e a senha da página** (padrão `treino`; fica só o hash bcrypt em `/etc/radar-app-acc/pagina.hash`).
+
+Rodar de novo mantém os dois. `NOVA_SENHA=1` gera outra senha da página (ex.: a cada turma);
+`USUARIO_PAGINA=nome` troca o usuário. O caminho do WebSocket `/espelho` fica fora da senha da página
+(é protegido pela chave da sala), porque nem todo navegador reenvia o login básico no WebSocket.
 
 **Hostinger:** o nome `srvNNNN.hstgr.cloud` serve como domínio inicial (o Caddy tira certificado para
 ele). No painel hPanel → VPS → Firewall, se houver regras ativas, liberar 80 e 443 além do 22. O terminal
@@ -70,8 +76,8 @@ Copiar o bloco de `deploy/Caddyfile.exemplo` para `/etc/caddy/Caddyfile`, trocar
 ```bash
 sudo systemctl reload caddy
 ```
-O Caddy obtém e renova o certificado sozinho. Recomendado: ligar o `basic_auth` do exemplo (senha da página),
-além da chave da sala — assim nem a página fica aberta a quem tiver só o endereço.
+O Caddy obtém e renova o certificado sozinho. O script já liga a senha da página (`basic_auth`); no passo manual, gerar o hash com
+`caddy hash-password` e preencher o exemplo.
 
 ## 6. Uso na sessão de treino
 
@@ -99,4 +105,3 @@ sudo systemctl restart radar-app-acc
 
 - Domínio e acesso à VPS (o deploy é feito pelo usuário ou com acesso dado numa sessão própria; credenciais
   nunca no chat nem no repositório).
-- Decidir se a página fica com `basic_auth` (recomendado).

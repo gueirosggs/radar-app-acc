@@ -8,10 +8,12 @@ radar.exemplo.com.br {
 		X-Frame-Options "DENY"
 		Referrer-Policy "no-referrer"
 	}
-	# Opcional (recomendado): senha de acesso à página inteira, além da chave da sala.
-	# Gerar o hash com: caddy hash-password
-	# basic_auth {
-	# 	treino <hash-gerado>
-	# }
+	# Senha da página inteira (o script instalar.sh gera e preenche). O WebSocket /espelho fica fora:
+	# já exige a chave da sala e nem todo navegador reenvia o login básico no WebSocket.
+	# Hash: caddy hash-password  (Caddy < 2.8: trocar basic_auth por basicauth)
+	@pagina not path /espelho
+	basic_auth @pagina {
+		treino <hash-gerado>
+	}
 	reverse_proxy 127.0.0.1:8080
 }
