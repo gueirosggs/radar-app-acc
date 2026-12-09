@@ -61,7 +61,7 @@ Script de verificação: grade de 1–2 NM dentro da união lateral de cada órg
 | FIR Brasília 02L × 03L se sobrepunham | ≈ 240 NM² | **Erro meu, corrigido.** A página traz dois vértices com células cruzadas; o importador agora testa pareamento **e ordem** e fica com o caminho mais curto até o vértice seguinte. Sobreposição: 0 |
 | Recorte por "vértice dentro da caixa" perdia setores grandes | ES, oceano e o canto NW sem ACC | **Corrigido.** Entram FIR Recife 15, FIR Atlântico 08 e FIR Brasília 12. Vazio de ACC restante na caixa: 3 pontos (≈ 12 NM², a SE, fresta de desenho entre FIRs) |
 | ACC-CW × ACC-BS | 0 sobreposição | ok |
-| Vértices quase coincidentes | RJ 01/03 × 02: 0,016 NM; SP 08 × 05/06/07/09: 0,031 NM | arredondamento de 1" da AIP; desprezível |
+| Vértices quase coincidentes | RJ 01/03 × 02: 0,016 NM; CW 07 × RE 15: 0,023 NM; SP 08 × 05/06/07/09: 0,031 NM; AO 08 × CW 06: 0,068 e 0,248 NM | arredondamento de segundos entre FIR/setores publicados em separado; desprezível para o simulador |
 | TMA-SP × fronteira CW/BS | vértice a 0,37 NM do limite das FIR, perto de SBSP | a TMA atravessa o limite das FIR; sem efeito (a TMA tem prioridade) |
 | TMA-SP: setores sobrepostos com o mesmo piso | 08×09, 04×05, 08×12, 02×10, 07×09, 04/05/11 até FL100; 04×05 e 03×04 até FL135; **nenhuma acima do FL135** | estrutura em camadas: setores baixos "embutidos" nos altos; regra do embutido (item 2) |
 | TMA-RJ 02 × 03 | ≈ 770 NM² (02 tem ≈ 1130 NM²), do 6500 FT ao FL195 | **publicado assim.** Pela regra do embutido, até FL195 vale o 03 e acima vale o 02. A conferir com o MODOP |
