@@ -6,5 +6,5 @@ Depois, por turno (posições / na sala com rendição) e efetivo (EO ICA / EO c
   ACC-BS classe 1: 19/23, 19/23, 8/10          → 117 / 143
   ACC-CW classe 2: 12/15, 12/15, 5/6           → 68 / 85
 Sequência (ciclo P1 P2 P3 F F): turno 8,25 h ≤ 10; descanso ok; 4 dias seguidos ≤ 6; 7 folgas ≥ 4; 148,5 h/mês ≤ 150.
-Achado: ciclo P2 P1 P3 viola a Tab. 5 (7h45 de descanso entre P1 e P3 com a passagem).
+Achado: ciclo T M N viola a Tab. 5 (7h45 de descanso entre M e N com a passagem).
 Bundle main: 207,86 kB → 214,87 kB. Testes 188 → 193.

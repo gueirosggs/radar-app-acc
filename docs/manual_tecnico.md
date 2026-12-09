@@ -232,5 +232,5 @@ métricas são evidência, não critério de reprovação.
 | Carga mensal máx. | 150 / 160 / 170 / 180 h (classes 1–4) | idem | ICA 63-33 Tab. 3 | norma |
 | NMH, EB, EO | NMH = Σ(NPOT × DT) × 30; EB = NMH ÷ base (Tab. 10: 120/130/144/150 h); EO = ⌈EB × 1,23⌉ | `pessoalOrgao` | ICA 63-33 2.15.1, 2.16.1, Tab. 10, 2.17 NOTA 1 | norma |
 | Efetivo com rendição | NMH com as pessoas na sala (posições + rendidores) | idem | extensão do projeto (mostra o custo da rendição; a ICA calcula pelo NPO) | projeto |
-| Turnos | P1 06–14, P2 14–22, P3 22–06, +15 min de passagem; madrugada com 30 % da demanda de pico | `turnos` | estimativa do projeto — trocar pelo MODOP | projeto |
-| Ciclo | P1 P2 P3 F F | `ciclo` | estimativa do projeto; P2 P1 P3 viola a Tab. 5 com a passagem (7h45 < 8 h) | projeto |
+| Turnos | M 06–14, T 14–22, N 22–06, +15 min de passagem; madrugada com 30 % da demanda de pico | `turnos` | idealizador (09/12/2026, provisório); passagem e madrugada: estimativa do projeto | idealizador/projeto |
+| Ciclo | M T N F F | `ciclo` | idealizador (09/12/2026, provisório); T M N viola a Tab. 5 com a passagem (7h45 < 8 h) | idealizador |

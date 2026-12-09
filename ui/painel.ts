@@ -262,7 +262,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
       if (f === 'CHEFE') {
         const ns = ESPACO_ATIVO.consoles.filter(x => x.split(' ')[0] === lista[0]).length;
         const so = (PARAM_EFETIVO.setores_orgao as Record<string, number>)[lista[0]] ?? ns, p = pessoalOrgao(lista[0], so), hh = (h: number) => String(h % 24).padStart(2, '0') + 'h';
-        $('efetivo').innerHTML = `<caption>Pessoal do órgão com fadiga (ICA 63-33; classe ${p.classe}). Turnos, ciclo e madrugada estimados — a validar com o MODOP/escala</caption>
+        $('efetivo').innerHTML = `<caption>Pessoal do órgão com fadiga (ICA 63-33; classe ${p.classe}). Turnos e ciclo do idealizador (provisórios); madrugada estimada</caption>
           <thead><tr><th>Turno</th><th class="n" title="controlador + assistente">C+A</th><th class="n">Sup</th><th class="n">Chefe</th><th class="n">Pos.</th><th class="n">Sala*</th></tr></thead><tbody>
           ${p.turnos.map(t => `<tr><td>${t.id} ${hh(t.ini)}–${hh(t.fim)}${t.pcrcc ? ' (PCRCC)' : ''}</td><td class="n">${t.comp.controle}+${t.comp.assistentes}</td><td class="n">${t.comp.supervisores}</td><td class="n">${t.comp.chefe}</td><td class="n">${t.comp.npo}</td><td class="n">${t.sala}</td></tr>`).join('')}
           <tr><td colspan="5">Efetivo operacional pela ICA (NMH ${p.nmh.toFixed(0)} h ÷ ${p.base} h × 1,23)</td><td class="n"><b>${p.eo}</b></td></tr>

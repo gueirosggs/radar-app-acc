@@ -23,12 +23,12 @@ describe('pessoal com fadiga (ICA 63-33)', () => {
 });
 
 describe('sequência dos turnos', () => {
-  it('tarde → manhã → noite viola o descanso de 8 h com a passagem de serviço', async () => {
+  it('T → M → N viola o descanso de 8 h com a passagem de serviço', async () => {
     const { verificarCiclo, pessoalOrgao } = await import('../core/efetivo');
     const p = pessoalOrgao('APP-SP', 13), m = new Map(p.turnos.map(t => [t.id, t]));
-    const v = verificarCiclo(['P2', 'P1', 'P3', 'F', 'F'], m, 1, 100).find(x => x.regra === 'Não trabalho após o turno')!;
+    const v = verificarCiclo(['T', 'M', 'N', 'F', 'F'], m, 1, 100).find(x => x.regra === 'Não trabalho após o turno')!;
     expect(v.ok).toBe(false);
-    const w = verificarCiclo(['P1', 'P1', 'P1', 'P1', 'P1', 'P1', 'P1', 'F'], m, 1, 100).find(x => x.regra.startsWith('Dias consecutivos'))!;
+    const w = verificarCiclo(['M', 'M', 'M', 'M', 'M', 'M', 'M', 'F'], m, 1, 100).find(x => x.regra.startsWith('Dias consecutivos'))!;
     expect(w.ok).toBe(false);
   });
 });

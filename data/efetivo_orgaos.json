@@ -130,36 +130,36 @@
   },
   "turnos": [
     {
-      "id": "P1",
+      "id": "M",
       "ini": 6,
       "fim": 14,
       "passagem_h": 0.25,
       "carga": "pico"
     },
     {
-      "id": "P2",
+      "id": "T",
       "ini": 14,
       "fim": 22,
       "passagem_h": 0.25,
       "carga": "pico"
     },
     {
-      "id": "P3",
+      "id": "N",
       "ini": 22,
       "fim": 30,
       "passagem_h": 0.25,
       "fracao_pico": 0.3
     }
   ],
-  "_turnos": "Turnos e demanda da madrugada (30 % do pico) e o ciclo são ESTIMATIVAS do projeto: substituir pelos turnos do MODOP/escala do órgão.",
+  "_turnos": "Turnos M 06–14, T 14–22, N 22–06 e ciclo M T N F F: decisão do idealizador (09/12/2026, 'por hora'). Passagem de 15 min e madrugada com 30 % da demanda de pico: estimativas do projeto. Os turnos reais de cada órgão estão no seu Modelo Operacional (documento interno, não reproduzido aqui).",
   "ciclo": [
-    "P1",
-    "P2",
-    "P3",
+    "M",
+    "T",
+    "N",
     "F",
     "F"
   ],
-  "_ciclo": "Ciclo de 5 dias manhã, tarde, noite, folga, folga — estimativa do projeto; trocar pelo ciclo real. O ciclo tarde, manhã, noite viola a Tab. 5 quando a passagem de serviço (15 min antes do turno) entra no trabalho: P1 termina 14h e P3 começa 21h45 = 7h45 < 8 h.",
+  "_ciclo": "Ciclo M T N F F, decisão do idealizador (09/12/2026). O ciclo T M N viola a Tab. 5 com a passagem de serviço (7h45 < 8 h entre M e N).",
   "movimento_anual_fator": 12,
   "_movimento_anual": "Classe pelo movimento anual ≈ movimento de jan/2024 × 12 (a ICA usa a média dos últimos 3 anos — trocar)."
 }
