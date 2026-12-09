@@ -11,7 +11,7 @@ User=radar
 Group=radar
 WorkingDirectory=/opt/radar-app-acc
 EnvironmentFile=/etc/radar-app-acc/ambiente
-ExecStart=/usr/bin/npx --no-install vite-node tools/servidor_rede_iniciar.ts
+ExecStart=/opt/radar-app-acc/node_modules/.bin/vite-node tools/servidor_rede_iniciar.ts
 Restart=on-failure
 RestartSec=3
 # endurecimento: só lê o código e o dist/; sem acesso a /home, sem escalar privilégio

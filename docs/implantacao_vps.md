@@ -10,10 +10,28 @@ Arquivos de apoio em `deploy/`: `radar-app-acc.service` (systemd), `Caddyfile.ex
 
 ## 1. Requisitos
 
-- VPS Linux (referência: Ubuntu 24.04 LTS), 1 vCPU e 1 GB RAM bastam (o servidor só repassa mensagens;
+- VPS Linux (Ubuntu 24.04 ou 26.04 LTS; testado como alvo: Hostinger KVM 2), 1 vCPU e 1 GB RAM bastam (o servidor só repassa mensagens;
   medido: 0,24 ms de mediana por mensagem em `tests/ref/bench_rede_depois.txt`).
 - Um domínio (ou subdomínio) apontando para o IP da VPS (registro DNS A/AAAA).
 - Node.js 22 LTS e Caddy 2 (HTTPS automático; documentação oficial: caddyserver.com/docs).
+
+## Instalação rápida (script)
+
+`deploy/instalar.sh` faz os passos 2 a 5 de uma vez (pacotes, firewall, usuário, build e testes, chave,
+serviço, Caddy) e pode ser rodado de novo para atualizar. Como root, no terminal da VPS:
+
+```bash
+git clone https://github.com/gueirosggs/radar-app-acc.git /opt/radar-app-acc
+```
+```bash
+DOMINIO=<nome-da-vps-ou-domínio> bash /opt/radar-app-acc/deploy/instalar.sh
+```
+A chave da sala aparece **uma vez** no terminal; fica só em `/etc/radar-app-acc/ambiente`.
+
+**Hostinger:** o nome `srvNNNN.hstgr.cloud` serve como domínio inicial (o Caddy tira certificado para
+ele). No painel hPanel → VPS → Firewall, se houver regras ativas, liberar 80 e 443 além do 22. O terminal
+do próprio painel (Browser terminal) dispensa SSH configurado. Depois dá para trocar por um subdomínio
+próprio: apontar o registro A para o IP da VPS e rodar o script de novo com o novo `DOMINIO`.
 
 ## 2. Preparar o sistema
 
