@@ -43,7 +43,7 @@ git clone https://github.com/gueirosggs/radar-app-acc.git /opt/radar-app-acc
 ```bash
 DOMINIO=<nome-da-vps-ou-domínio> bash /opt/radar-app-acc/deploy/instalar.sh
 ```
-O script mostra **uma vez** no terminal:
+O `instalar.sh` mostra **uma vez** no terminal (o `instalar_borda.sh` grava em `/root/radar-credenciais.txt`, modo 600, sem mostrar na tela):
 - a **chave da sala** (fica só em `/etc/radar-app-acc/ambiente`);
 - o **usuário e a senha da página** (padrão `treino`; fica só o hash bcrypt em `/etc/radar-app-acc/pagina.hash`).
 

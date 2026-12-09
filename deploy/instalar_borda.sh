@@ -14,6 +14,8 @@ DIR=/opt/radar-app-acc; cd "$DIR"
 BORDA="${BORDA:-borda-caddy}"
 AMB=/etc/radar-app-acc/ambiente; HASH=/etc/radar-app-acc/pagina.hash
 USUARIO="${USUARIO_PAGINA:-treino}"
+CRED=/root/radar-credenciais.txt   # chave e senha novas vão só para este arquivo (600), nunca para a tela
+umask 077
 
 echo "== proxy de borda: $BORDA"
 docker inspect "$BORDA" >/dev/null
@@ -35,7 +37,8 @@ mkdir -p /etc/radar-app-acc
 if [ ! -f "$AMB" ] || [ "${NOVA_CHAVE:-0}" = 1 ]; then
   CH=$(openssl rand -base64 24 | tr -d '/+=' | cut -c1-24)
   printf 'HOST=0.0.0.0\nPORTA=8080\nRADAR_CHAVE=%s\n' "$CH" > "$AMB"
-  echo ">>> CHAVE DA SALA (anote; não mande em print): $CH"
+  printf 'CHAVE DA SALA: %s   (gerada %s)\n' "$CH" "$(date '+%F %T')" >> "$CRED"
+  echo "chave nova gravada em $CRED"
 else echo "chave mantida (NOVA_CHAVE=1 gera outra)"; fi
 chmod 600 "$AMB"
 
@@ -43,7 +46,8 @@ echo "== senha da página"
 if [ ! -f "$HASH" ] || [ "${NOVA_SENHA:-0}" = 1 ]; then
   SENHA=$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-16)
   printf '%s %s\n' "$USUARIO" "$(docker exec "$BORDA" caddy hash-password --plaintext "$SENHA")" > "$HASH"
-  echo ">>> PÁGINA: usuário $USUARIO  senha $SENHA  (anote; não mande em print)"
+  printf 'PÁGINA: usuário %s  senha %s   (gerada %s)\n' "$USUARIO" "$SENHA" "$(date '+%F %T')" >> "$CRED"
+  echo "senha nova gravada em $CRED"
 else echo "senha mantida (NOVA_SENHA=1 gera outra)"; fi
 chmod 600 "$HASH"
 
@@ -100,4 +104,5 @@ echo "== verificação"
 sleep 5
 docker ps --filter name=radar-app-acc --format '{{.Names}} {{.Status}}'
 echo "Pronto: https://$DOMINIO/  (usuário $USUARIO + senha da página; certificado pode levar ~1 min)"
+[ -f "$CRED" ] && echo "Credenciais: cat $CRED  (não mande print; apague o arquivo depois de anotar: rm $CRED)"
 echo "Logs: docker logs -f radar-app-acc   |   docker logs --tail 50 $BORDA"
