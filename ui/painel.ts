@@ -23,11 +23,6 @@ const hhmmss = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Ma
  */
 const CENARIOS: [string, string, boolean][] = [['ATCO', 'ATCO (console)', false], ['SUP', 'Supervisor', false], ['CHEFE', 'Chefe de Equipe', false],
   ['INSTR', 'Instrutor (visão geral dos 4 órgãos)', false], ['TWR', 'TWR (integração futura)', true], ['BASICO', 'Básico Radar (ATM002) ↗', false]];
-/**
- * Efetivo previsto por órgão, em função do número de setores: 1 ATCO por setor aberto, 1 supervisor a cada
- * `setoresPorSupervisor` setores (arredondado para cima) e 1 chefe de equipe por órgão. ESTIMATIVA DO PROJETO,
- * sem fonte normativa lida: a validar com a DO-ATM e o MODOP de cada órgão.
- */
 const ROT: Record<TipoEvento, string> = { transferencia: 'Limite de setor', handoff: 'Handoff/TOC', coordenacao: 'Coordenação', stca: 'STCA', esteira: 'Esteira', instrucao: 'Instrução', sistema: 'Sistema' };
 
 /** Resumo dos comandos da linha (dica ao passar o mouse). Gramática em core/comandos.ts. */
@@ -53,8 +48,8 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   const $ = <T extends HTMLElement>(id: string) => raiz.querySelector<T>('#' + id)!;
   raiz.innerHTML = `
   <section class="grp">
-    <div class="lin"><label for="cenario">Função</label><select id="cenario" title="ATCO, Supervisor e Chefe de Equipe veem só o seu órgão; o Instrutor vê os 4. TWR entra quando o módulo de torre for integrado; Básico Radar abre o bloco ATM002.">${CENARIOS.map(([v, t, off]) => `<option value="${v}"${off ? ' disabled' : ''}>${esc(t)}</option>`).join('')}</select></div>
     <div class="lin" id="linOrgao"><label for="orgao">Órgão</label><select id="orgao"></select></div>
+    <div class="lin"><label for="cenario">Função</label><select id="cenario" title="Função dentro do órgão: ATCO, Supervisor e Chefe de Equipe veem só o seu órgão; com Órgão = Todos, só o Instrutor (visão dos 4). TWR entra quando o módulo de torre for integrado; Básico Radar abre o bloco ATM002.">${CENARIOS.map(([v, t, off]) => `<option value="${v}"${off ? ' disabled' : ''}>${esc(t)}</option>`).join('')}</select></div>
     <div class="lin" id="linConsole"><label for="console">Setores</label><select id="console" title="Observação, o órgão inteiro num console, um setor ou um agrupamento pronto; ou monte o seu nas caixas abaixo"></select></div>
     <div class="lin soma" id="somaSetores" hidden></div>
     <div class="lin" id="linMapa"><label for="mapa">Mapa</label><span class="btns"><select id="mapa" title="Mapa geral (4 órgãos) ou o mapa de um órgão (os demais esmaecidos)"><option value="">Geral (4 órgãos)</option>${ORGAOS_MAPA.map(o => `<option>${o}</option>`).join('')}</select>
@@ -138,17 +133,24 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
    */
   const ORDEM = ['APP-SP', 'APP-RJ', 'ACC-BS', 'ACC-CW'];   // os 4 órgãos de controle da área (ACC-RE e ACC-AO seguem automáticos)
   const pos = (o: string) => (ORDEM.indexOf(o) + 1 || 99);
-  // todas as funções trabalham sobre os 4 órgãos; só o Instrutor tem "Todos" (exercício integrado APP e ACC)
+  // Órgão primeiro, Função dentro dele (cada órgão fica num local físico; juntos aqui para desenvolver).
+  // "Todos" = visão geral dos 4 órgãos, só para o Instrutor.
   const orgaosDoCenario = (_c: string) => [...new Set(ESPACO_ATIVO.consoles.map(x => x.split(' ')[0]))]
     .filter(o => ORGAOS_MAPA.includes(o) || !ESPACO_ATIVO.consoles.some(x => ORGAOS_MAPA.includes(x.split(' ')[0])))
     .sort((a, b) => pos(a) - pos(b) || a.localeCompare(b));
   const setoresDoOrgao = (o: string) => ESPACO_ATIVO.consoles.filter(x => o ? x.split(' ')[0] === o : orgaosDoCenario(sel('cenario').value).includes(x.split(' ')[0]));
   const preencherOrgaos = () => {
     const os = orgaosDoCenario(sel('cenario').value), atual = sel('orgao').value;
-    const instr = sel('cenario').value === 'INSTR';
-    sel('orgao').innerHTML = (instr && os.length > 1 ? '<option value="">Todos (APP e ACC)</option>' : '') + os.map(o => `<option>${esc(o)}</option>`).join('');
-    sel('orgao').value = os.includes(atual) ? atual : instr ? '' : os[0] ?? '';
+    sel('orgao').innerHTML = (os.length > 1 ? '<option value="">Todos — visão geral (instrutor)</option>' : '') + os.map(o => `<option>${esc(o)}</option>`).join('');
+    sel('orgao').value = os.includes(atual) || atual === '' ? atual : os[0] ?? '';
+    ajustarFuncoes();
   };
+  /** Funções do órgão: ATCO, Supervisor e Chefe pertencem a um órgão; com "Todos" só o Instrutor. */
+  function ajustarFuncoes() {
+    const todos = sel('orgao').value === '' && sel('orgao').options.length > 1;
+    for (const o of sel('cenario').options) if (['ATCO', 'SUP', 'CHEFE'].includes(o.value)) o.disabled = todos;
+    if (todos && ['ATCO', 'SUP', 'CHEFE'].includes(sel('cenario').value)) sel('cenario').value = 'INSTR';
+  }
   const preencherConsoles = () => {
     const atual = obterSim().cfg.operador ?? '';
     const opc = (v: string, t: string) => `<option value="${esc(v)}">${esc(t)}</option>`;
@@ -169,7 +171,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   const iniciarCenario = () => {
     const op = obterSim().cfg.operador, org = op ? setoresDoConsole(op)[0]?.split(' ')[0] ?? '' : '';
     sel('cenario').value = org ? 'ATCO' : 'INSTR';   // sem console: abre como instrutor (visão geral)
-    preencherOrgaos(); if (org && orgaosDoCenario(sel('cenario').value).includes(org)) sel('orgao').value = org;
+    preencherOrgaos(); sel('orgao').value = org && orgaosDoCenario('').includes(org) ? org : ''; ajustarFuncoes();
   };
   /**
    * "Somar setores ao meu console": com um console escolhido, caixas com os setores do mesmo órgão (ex.: os 6 do
@@ -201,7 +203,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   sel('cenario').addEventListener('change', () => {
     if (sel('cenario').value === 'BASICO') { sel('cenario').value = cenarioAnterior; window.open('./basico.html', '_blank', 'noopener'); return; }
     cenarioAnterior = sel('cenario').value;
-    preencherOrgaos(); obterSim().cfg.operador = null; preencherConsoles(); sel('console').dispatchEvent(new Event('change'));
+    obterSim().cfg.operador = null; preencherConsoles(); sel('console').dispatchEvent(new Event('change'));
     aplicarFuncao();
   });
   /**
@@ -261,12 +263,12 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
         const ns = ESPACO_ATIVO.consoles.filter(x => x.split(' ')[0] === lista[0]).length;
         const so = (PARAM_EFETIVO.setores_orgao as Record<string, number>)[lista[0]] ?? ns, p = pessoalOrgao(lista[0], so), hh = (h: number) => String(h % 24).padStart(2, '0') + 'h';
         $('efetivo').innerHTML = `<caption>Pessoal do órgão com fadiga (ICA 63-33; classe ${p.classe}). Turnos, ciclo e madrugada estimados — a validar com o MODOP/escala</caption>
-          <thead><tr><th>Turno</th><th class="n">Ctl+Ass</th><th class="n">Sup</th><th class="n">Chefe</th><th class="n">Posições</th><th class="n">Na sala*</th></tr></thead><tbody>
+          <thead><tr><th>Turno</th><th class="n" title="controlador + assistente">C+A</th><th class="n">Sup</th><th class="n">Chefe</th><th class="n">Pos.</th><th class="n">Sala*</th></tr></thead><tbody>
           ${p.turnos.map(t => `<tr><td>${t.id} ${hh(t.ini)}–${hh(t.fim)}${t.pcrcc ? ' (PCRCC)' : ''}</td><td class="n">${t.comp.controle}+${t.comp.assistentes}</td><td class="n">${t.comp.supervisores}</td><td class="n">${t.comp.chefe}</td><td class="n">${t.comp.npo}</td><td class="n">${t.sala}</td></tr>`).join('')}
           <tr><td colspan="5">Efetivo operacional pela ICA (NMH ${p.nmh.toFixed(0)} h ÷ ${p.base} h × 1,23)</td><td class="n"><b>${p.eo}</b></td></tr>
           <tr><td colspan="5">Efetivo com a rendição no turno* (NMH ${p.nmhRendicao.toFixed(0)} h)</td><td class="n"><b>${p.eoRendicao}</b></td></tr>
           <tr><td colspan="6" class="fonte">* posições + rendidores para 2 h na posição e 30 min de intervalo (classes 1 e 2; 3 h e 15 min nas 3 e 4); supervisor fora do rodízio. Ciclo verificado: ${p.ciclo.join(' ')}</td></tr>
-          ${p.verificacoes.map(v => `<tr><td colspan="4">${v.ok ? '✓' : '✗'} ${v.regra} <span class="fonte">(${v.fonte})</span></td><td class="n">${v.valor}</td><td class="n">${v.limite}</td></tr>`).join('')}</tbody>`;
+          ${p.verificacoes.map(v => `<tr><td colspan="3">${v.ok ? '✓' : '✗'} ${v.regra} <span class="fonte">(${v.fonte})</span></td><td colspan="3" class="n">${v.valor}<br><span class="fonte">${v.limite}</span></td></tr>`).join('')}</tbody>`;
       }
     }
   }
@@ -275,7 +277,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
     sel('mapa').value = b.dataset.mapa!; preencherSubmapa(); sel('submapa').value = b.dataset.sub ?? ''; aplicarMapa();
   });
   aplicarFuncao(false);   // estado inicial (o enquadramento de abertura é do main.ts: visão geral)
-  sel('orgao').addEventListener('change', () => { obterSim().cfg.operador = null; preencherConsoles(); sel('console').dispatchEvent(new Event('change')); aplicarFuncao(); });
+  sel('orgao').addEventListener('change', () => { ajustarFuncoes(); obterSim().cfg.operador = null; preencherConsoles(); sel('console').dispatchEvent(new Event('change')); aplicarFuncao(); });
   sel('console').addEventListener('change', () => {
     tela.op.console = sel('console').value || null; obterSim().cfg.operador = tela.op.console; desenharSoma(); desenharSel();
     // o mapa acompanha a posição: órgão do console (se for um só) e setores dele em destaque, enquadrados

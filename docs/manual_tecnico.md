@@ -201,7 +201,7 @@ métricas são evidência, não critério de reprovação.
 | Mistura nos APP | 0,58 chegada / 0,25 partida / 0,17 ponte aérea | `mistura_app` | estimativa de projeto | projeto |
 | Aeródromos por APP | APP-SP: SBSP, SBGR, SBKP; APP-RJ: SBRJ, SBGL | `aerodromos` | AIP Brasil AD 2 (conferir edição vigente) | norma |
 | Sobrevoo por ACC | ponto aleatório dentro dos setores do órgão, proa aleatória, ±150 NM, FL330–390 semicircular | `novoSobrevooOrgao` | regra semicircular: ICA 100-12 (conferir edição vigente); demais, projeto | projeto |
-| Funções | ATCO (console), Supervisor, Chefe de Equipe, Instrutor (visão geral) | `CENARIOS` (`ui/painel.ts`) | definição de projeto | projeto |
+| Funções | Órgão primeiro, Função dentro dele: ATCO (console), Supervisor, Chefe de Equipe; Órgão = Todos só com Instrutor (visão dos 4). Os órgãos ficam em locais físicos diferentes; juntos aqui para o desenvolvimento | `CENARIOS` (`ui/painel.ts`) | definição de projeto | projeto |
 | Visão por função | ATCO/Supervisor/Chefe veem só o mapa e o quadro do próprio órgão; Instrutor vê os 4 | `aplicarFuncao`, `orgaosMapa`, `orgaoDestaque` (`view2d/tela.ts`) | definição de projeto | projeto |
 | Posições controle por órgão | ⌈ocupação / NRef⌉, entre 1 e o nº de setores; ocupação = demanda hora-pico × setores por voo × T / 3600 | `efetivoOrgao` (`core/efetivo.ts`) | MCA 100-26, Anexo IV, 2.1 (conferir edição vigente) | norma |
 | Setores por órgão (teto de posições) | APP-SP 13; APP-RJ 7; ACC-BS 28; ACC-CW 18 (órgão inteiro, não só a área do simulador) | `setores_orgao` (`data/efetivo_orgaos.json`) | AIP ENR 2.1, A 23-2026 (conferir edição vigente): APP-SP 13 (confirmado pelo idealizador); setores 'F' contados no setor que os trabalha | norma/idealizador |

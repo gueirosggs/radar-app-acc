@@ -114,7 +114,7 @@ export function verificarCiclo(ciclo: string[], turnos: Map<string, Turno>, clas
     const d = blocos[i].ini - blocos[i - 1].fim, lim = blocos[i - 1].pcrcc ? F.tab5_pcrcc_h : tab(F.tab5_descanso_h, classe);
     pior = Math.min(pior, d - lim); if (d < lim) ok = false;
   }
-  v.push({ regra: 'Não trabalho após o turno', valor: ok ? `folga mínima de ${pior.toFixed(1)} h além do exigido` : 'violado', limite: `≥ ${tab(F.tab5_descanso_h, classe)} h; ${F.tab5_pcrcc_h} h após turno no PCRCC`, ok, fonte: 'ICA 63-33, Tab. 5' });
+  v.push({ regra: 'Não trabalho após o turno', valor: ok ? `+${pior.toFixed(1)} h de margem` : 'violado', limite: `≥ ${tab(F.tab5_descanso_h, classe)} h; ${F.tab5_pcrcc_h} h após turno no PCRCC`, ok, fonte: 'ICA 63-33, Tab. 5' });
   // dias consecutivos (turno que vira o dia conta os dois)
   const diasTrab = new Set<number>(); blocos.forEach(b => { for (let d = Math.floor(b.ini / 24); d <= Math.floor((b.fim - 1e-9) / 24); d++) diasTrab.add(d); });
   let seq = 0, maxSeq = 0; for (let d = 0; d < n * rep + 1; d++) { seq = diasTrab.has(d) ? seq + 1 : 0; maxSeq = Math.max(maxSeq, seq); }
