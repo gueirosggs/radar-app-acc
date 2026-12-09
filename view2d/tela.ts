@@ -31,6 +31,10 @@ export interface OpcoesTela {
    * Só a imagem: a posse do espaço (setorDono) continua com todos os volumes.
    */
   orgaosMapa?: string[] | null;
+  /** Mapa de um órgão: os demais órgãos ficam esmaecidos e sem rótulo (só o contorno, para os limites). null = geral. */
+  orgaoFoco?: string | null;
+  /** Submapa: setores em destaque (contorno grosso e preenchimento leve). null = nenhum. */
+  setoresFoco?: string[] | null;
 }
 
 /** Mapa padrão da área do CRCEA-SE: APP-SP, APP-RJ, ACC-BS e ACC-CW (pedido do idealizador, 09/12/2026). */
@@ -217,12 +221,15 @@ export class Tela2D {
   }
 
   /**
-   * Visão geral: enquadra todos os setores dos órgãos do mapa (`orgaosMapa`, padrão APP-SP, APP-RJ, ACC-BS,
-   * ACC-CW), já na rotação da imagem (norte magnético), com 4% de margem. Limites de zoom do mouse (0,6–40 px/NM).
+   * Enquadra na tela (já na rotação da imagem, norte magnético) com 4% de margem e o zoom limitado a 0,6–40 px/NM:
+   * - sem argumento: visão geral, todos os setores dos órgãos do mapa (`orgaosMapa`, padrão os 4 órgãos);
+   * - com setores ("APP-SP 07") ou órgãos ("APP-SP"): só esses (mapa do órgão ou submapa do setor).
+   * Volumes "(complemento)" não entram (mesmo contorno do setor).
    */
-  enquadrar() {
+  enquadrar(alvos?: string[]) {
     const vis = this.op.orgaosMapa === undefined ? ORGAOS_MAPA : this.op.orgaosMapa, [c, s] = this.cs;
-    const pts = VOLUMES.filter(v => !vis || vis.includes(v.props.orgao.split(' ')[0])).flatMap(v => v.aneis.flat());
+    const quer = (o: string) => alvos?.length ? alvos.includes(o) || alvos.includes(o.split(' ')[0]) : !vis || vis.includes(o.split(' ')[0]);
+    const pts = VOLUMES.filter(v => !v.props.nome.includes('(complemento)') && quer(v.props.orgao)).flatMap(v => v.aneis.flat());
     if (!pts.length) return;
     const u = pts.map(p => p.x * c + p.y * s), w = pts.map(p => -p.x * s + p.y * c);   // eixos da tela (antes da escala)
     const [u0, u1, w0, w1] = [Math.min(...u), Math.max(...u), Math.min(...w), Math.max(...w)];
@@ -261,8 +268,18 @@ export class Tela2D {
       if (vis && !vis.includes(v.props.orgao.split(' ')[0])) continue;   // fora da área (ex.: ACC-RE, ACC-AO)
       // complementos do envelope da TMA (setor até FL245): mesmo contorno do setor, só poluiriam a tela
       if (v.props.nome.includes('(complemento)')) continue;
+      // mapa de um órgão: os outros só como contorno esmaecido (limites e vizinhos), sem rótulo
+      const fora = !!this.op.orgaoFoco && v.props.orgao.split(' ')[0] !== this.op.orgaoFoco;
+      const foco = !!this.op.setoresFoco?.includes(v.props.orgao);
+      c.globalAlpha = fora ? 0.3 : 1; c.lineWidth = foco ? 3.2 : 1.4;
       c.strokeStyle = cor(v.props.orgao); c.setLineDash(v.props.ilustrativo ? [6, 5] : []);
+      if (foco) for (const anel of v.aneis) {   // submapa: preenchimento leve do setor em destaque
+        c.beginPath(); anel.forEach((p, i) => (i ? c.lineTo(this.sx(p.x, p.y), this.sy(p.x, p.y)) : c.moveTo(this.sx(p.x, p.y), this.sy(p.x, p.y))));
+        c.closePath(); c.fillStyle = cor(v.props.orgao); c.globalAlpha = 0.12; c.fill(); c.globalAlpha = 1;
+      }
       for (const anel of v.aneis) { c.beginPath(); anel.forEach((p, i) => (i ? c.lineTo(this.sx(p.x, p.y), this.sy(p.x, p.y)) : c.moveTo(this.sx(p.x, p.y), this.sy(p.x, p.y)))); c.closePath(); c.stroke(); }
+      c.globalAlpha = 1; c.lineWidth = 1.4;
+      if (fora) continue;
       const a = v.aneis[0], ax = a.map(p => this.sx(p.x, p.y)), ay = a.map(p => this.sy(p.x, p.y));
       if (v.props.orgao.startsWith('APP') || v.props.delegavel) {
         c.fillStyle = cor(v.props.orgao); c.font = '12px system-ui,sans-serif';

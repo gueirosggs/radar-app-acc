@@ -91,6 +91,12 @@ a.botao{display:inline-block;padding:5px 10px;border:1px solid var(--ln);border-
   .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 70vh auto;height:auto}
   #painel{border-left:0;border-top:1px solid var(--ln)}
 }
+/* quadro do supervisor: setores por órgão, botão abre o submapa */
+table.quadro{width:100%;border-collapse:collapse;font-size:12px}
+table.quadro td,table.quadro th{padding:2px 4px;border-top:1px solid rgba(127,127,127,.25);text-align:left}
+table.quadro .n{text-align:right;font-variant-numeric:tabular-nums}
+table.quadro tr.org th{padding-top:6px}
+table.quadro button{min-height:0;height:auto;line-height:1.3;background:none;border:0;color:inherit;font:inherit;padding:0;cursor:pointer;text-decoration:underline dotted}
 </style>
 </head>
 <body>

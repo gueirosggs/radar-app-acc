@@ -10,7 +10,7 @@ import { linhasEtiqueta } from '../core/etiqueta';
 import type { TipoEvento } from '../core/events';
 import type { AcaoHandoff } from '../core/handoff';
 import { TEMAS, relatorioContraste, temaPersonalizado } from '../view2d/temas';
-import type { Tela2D } from '../view2d/tela';
+import { ORGAOS_MAPA, type Tela2D } from '../view2d/tela';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const velTxt = (tr: Trafego) => tr.velInstruida?.mach !== undefined ? `M${tr.velInstruida.mach.toFixed(2).replace('.', ',')}` : `${Math.round(tr.velInstruida!.casKt!)} kt`;
@@ -20,7 +20,7 @@ const hhmmss = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Ma
  * O seletor do corredor SP-RJ saiu do painel: a delegação por fase (data/delegacao.json) só existe nas
  * setorizações ilustrativas e segue na fase vigente do arquivo.
  */
-const CENARIOS: [string, string, boolean][] = [['APP', 'APP', false], ['ACC', 'ACC', false], ['APPACC', 'APP e ACC', false],
+const CENARIOS: [string, string, boolean][] = [['APP', 'APP', false], ['ACC', 'ACC', false], ['APPACC', 'APP e ACC', false], ['SUP', 'Supervisor (visão de tudo)', false],
   ['TWR', 'TWR (integração futura)', true], ['BASICO', 'Básico Radar (ATM002) ↗', false]];
 const ROT: Record<TipoEvento, string> = { transferencia: 'Limite de setor', handoff: 'Handoff/TOC', coordenacao: 'Coordenação', stca: 'STCA', esteira: 'Esteira', instrucao: 'Instrução', sistema: 'Sistema' };
 
@@ -48,15 +48,20 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   raiz.innerHTML = `
   <section class="grp">
     <div class="lin"><label for="cenario">Cenário</label><select id="cenario" title="Tipo de exercício. TWR entra quando o módulo de torre for integrado; Básico Radar abre o bloco ATM002.">${CENARIOS.map(([v, t, off]) => `<option value="${v}"${off ? ' disabled' : ''}>${esc(t)}</option>`).join('')}</select></div>
-    <div class="lin"><label for="orgao">Órgão</label><select id="orgao"></select></div>
-    <div class="lin"><label for="console">Setores</label><select id="console" title="Observação, o órgão inteiro num console, um setor ou um agrupamento pronto; ou monte o seu nas caixas abaixo"></select></div>
+    <div class="lin" id="linOrgao"><label for="orgao">Órgão</label><select id="orgao"></select></div>
+    <div class="lin" id="linConsole"><label for="console">Setores</label><select id="console" title="Observação, o órgão inteiro num console, um setor ou um agrupamento pronto; ou monte o seu nas caixas abaixo"></select></div>
     <div class="lin soma" id="somaSetores" hidden></div>
+    <div class="lin"><label for="mapa">Mapa</label><span class="btns"><select id="mapa" title="Mapa geral (4 órgãos) ou o mapa de um órgão (os demais esmaecidos)"><option value="">Geral (4 órgãos)</option>${ORGAOS_MAPA.map(o => `<option>${o}</option>`).join('')}</select>
+      <select id="submapa" title="Submapa: um setor do órgão em destaque e enquadrado"></select></span></div>
     <div class="lin"><label for="espaco">Setorização</label><select id="espaco" title="Fonte dos setores: AIP vigente (ENR 2.1) ou as setorizações ilustrativas">${ESPACOS.map(e => `<option value="${e.id}">${esc(e.nome)}</option>`).join('')}</select></div>
     <div class="lin"><label for="tema">Tema</label><select id="tema"><option value="iluminada" selected>Sala iluminada (padrão)</option><option value="stars">STARS (inspirado)</option><option value="sagitario">SAGITARIO cinza (inspirado)</option><option value="pers">Personalizado</option></select></div>
     <div class="lin" id="persCores" hidden><label>Cores</label><span class="cores">
       <input type="color" id="cFundo" value="#9b9b9b" aria-label="Fundo"><input type="color" id="cRot" value="#000000" aria-label="Rótulo em destaque"><input type="color" id="cEsm" value="#404040" aria-label="Rótulo esmaecido"></span></div>
     <table class="contraste" id="contraste"></table>
   </section>
+  <section class="grp" id="quadroSec" hidden><h2>Quadro dos setores <small>(supervisor)</small></h2>
+    <p class="fonte">Aeronaves sob controle de cada setor (pelo handoff). Clique no setor para abrir o submapa.</p>
+    <table class="quadro" id="quadro"></table></section>
   <section class="grp">
     <div class="lin"><label for="varr">Varredura</label><select id="varr"><option value="4">4 s</option><option value="4.5" selected>4,5 s</option><option value="5">5 s</option></select></div>
     <div class="lin"><label for="proj">Projeção</label><select id="proj"><option value="0.5">30 s</option><option value="1" selected>1 min</option><option value="2">2 min</option></select></div>
@@ -123,10 +128,11 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
    * Cenário → Órgão → Setores. O órgão é o prefixo do nome do setor (APP-SP, ACC-CW…); o cenário filtra
    * APP, ACC ou os dois. "Órgão completo" junta todos os setores do órgão num console único.
    */
-  const ORDEM = ['APP-SP', 'APP-RJ', 'ACC-CW', 'ACC-BS', 'ACC-RE', 'ACC-AO'];   // área do simulador primeiro
+  const ORDEM = ['APP-SP', 'APP-RJ', 'ACC-BS', 'ACC-CW'];   // os 4 órgãos de controle da área (ACC-RE e ACC-AO seguem automáticos)
   const pos = (o: string) => (ORDEM.indexOf(o) + 1 || 99);
   const orgaosDoCenario = (c: string) => [...new Set(ESPACO_ATIVO.consoles.map(x => x.split(' ')[0]))]
-    .filter(o => c === 'APPACC' ? /^(APP|ACC)/.test(o) : o.startsWith(c)).sort((a, b) => pos(a) - pos(b) || a.localeCompare(b));
+    .filter(o => ORGAOS_MAPA.includes(o) || !ESPACO_ATIVO.consoles.some(x => ORGAOS_MAPA.includes(x.split(' ')[0])))
+    .filter(o => c === 'APPACC' || c === 'SUP' ? /^(APP|ACC)/.test(o) : o.startsWith(c)).sort((a, b) => pos(a) - pos(b) || a.localeCompare(b));
   const setoresDoOrgao = (o: string) => ESPACO_ATIVO.consoles.filter(x => o ? x.split(' ')[0] === o : orgaosDoCenario(sel('cenario').value).includes(x.split(' ')[0]));
   const preencherOrgaos = () => {
     const os = orgaosDoCenario(sel('cenario').value), atual = sel('orgao').value;
@@ -180,22 +186,69 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   iniciarCenario(); preencherConsoles();
   sel('espaco').value = ESPACO_ATIVO.id;
   sel('espaco').addEventListener('change', () => {
-    ctl.trocarEspaco(sel('espaco').value); preencherOrgaos(); preencherConsoles(); sel('console').dispatchEvent(new Event('change'));
+    ctl.trocarEspaco(sel('espaco').value); preencherOrgaos(); preencherConsoles(); preencherSubmapa(); sel('console').dispatchEvent(new Event('change'));
   });
   let cenarioAnterior = sel('cenario').value;
   sel('cenario').addEventListener('change', () => {
     if (sel('cenario').value === 'BASICO') { sel('cenario').value = cenarioAnterior; window.open('./basico.html', '_blank', 'noopener'); return; }
     cenarioAnterior = sel('cenario').value;
     preencherOrgaos(); obterSim().cfg.operador = null; preencherConsoles(); sel('console').dispatchEvent(new Event('change'));
+    aplicarSupervisor();
+  });
+  /** Supervisor: sem console (vê tudo em destaque), quadro dos setores e mapa geral. */
+  function aplicarSupervisor() {
+    const sup = sel('cenario').value === 'SUP';
+    $('linOrgao').hidden = sup; $('linConsole').hidden = sup; $('quadroSec').hidden = !sup;
+    if (sup) { sel('mapa').value = ''; aplicarMapa(); ultQuadro = ''; desenharQuadro(); }
+  }
+  /** Mapas e submapas: Geral (4 órgãos) → mapa do órgão → submapa do setor. Enquadra e destaca. */
+  function preencherSubmapa() {
+    const o = sel('mapa').value;
+    sel('submapa').innerHTML = o ? `<option value="">Órgão inteiro</option>${ESPACO_ATIVO.consoles.filter(x => x.split(' ')[0] === o && x !== o).map(x => `<option>${esc(x)}</option>`).join('')}` : '<option value="">—</option>';
+    sel('submapa').disabled = !o || sel('submapa').options.length < 2;
+  }
+  function aplicarMapa(enquadrar = true) {
+    const o = sel('mapa').value, sub = sel('submapa').value;
+    tela.op.orgaoFoco = o || null;
+    tela.op.setoresFoco = sub ? [sub] : tela.op.console ? setoresDoConsole(tela.op.console) : null;
+    if (enquadrar) tela.enquadrar(sub ? [sub] : o ? [o] : undefined);
+    tela.invalidarFundo();
+  }
+  sel('mapa').addEventListener('change', () => { preencherSubmapa(); aplicarMapa(); });
+  sel('submapa').addEventListener('change', () => aplicarMapa());
+  preencherSubmapa();
+  /** Quadro do supervisor: aeronaves sob controle por setor e total por órgão (só redesenha quando muda). */
+  let ultQuadro = '';
+  function desenharQuadro() {
+    if ($('quadroSec').hidden) return;
+    const sim = obterSim(), n = new Map<string, number>();
+    for (const t of sim.trafegos) n.set(t.ho.controle, (n.get(t.ho.controle) ?? 0) + 1);
+    const html = ORGAOS_MAPA.map(o => {
+      const set = ESPACO_ATIVO.consoles.filter(x => x.split(' ')[0] === o);
+      const tot = set.reduce((t, x) => t + (n.get(x) ?? 0), 0);
+      return `<tr class="org"><th colspan="2"><button type="button" data-mapa="${o}">${o}</button></th><td class="n">${tot}</td></tr>` +
+        set.map(x => `<tr><td><button type="button" data-mapa="${o}" data-sub="${esc(x)}">${esc(x.split(' ').slice(1).join(' ') || x)}</button></td><td class="fonte">${esc(frequencia(x) ?? '')}</td><td class="n">${n.get(x) ?? 0}</td></tr>`).join('');
+    }).join('');
+    if (html !== ultQuadro) { ultQuadro = html; $('quadro').innerHTML = `<thead><tr><th>Setor</th><th>Freq.</th><th class="n">Anv</th></tr></thead><tbody>${html}</tbody>`; }
+  }
+  $('quadro').addEventListener('click', e => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-mapa]'); if (!b) return;
+    sel('mapa').value = b.dataset.mapa!; preencherSubmapa(); sel('submapa').value = b.dataset.sub ?? ''; aplicarMapa();
   });
   sel('orgao').addEventListener('change', () => { obterSim().cfg.operador = null; preencherConsoles(); sel('console').dispatchEvent(new Event('change')); });
-  sel('console').addEventListener('change', () => { tela.op.console = sel('console').value || null; obterSim().cfg.operador = tela.op.console; desenharSoma(); desenharSel(); });
+  sel('console').addEventListener('change', () => {
+    tela.op.console = sel('console').value || null; obterSim().cfg.operador = tela.op.console; desenharSoma(); desenharSel();
+    // o mapa acompanha a posição: órgão do console (se for um só) e setores dele em destaque, enquadrados
+    const meus = tela.op.console ? setoresDoConsole(tela.op.console) : [], orgs = [...new Set(meus.map(x => x.split(' ')[0]))];
+    sel('mapa').value = orgs.length === 1 && ORGAOS_MAPA.includes(orgs[0]) ? orgs[0] : ''; preencherSubmapa();
+    aplicarMapa(false); if (meus.length) tela.enquadrar(meus);
+  });
   sel('curva').value = obterSim().cfg.curva;
   sel('curva').addEventListener('change', () => { const sim = obterSim(); sim.cfg.curva = sel('curva').value as 'desempenho' | 'padrao'; sim.log.add(sim.tS, 'sistema', `Razão de curva: ${sim.cfg.curva === 'padrao' ? 'razão padrão (critério ATM002)' : 'desempenho do tipo (25°)'}`); });
   sel('varr').addEventListener('change', () => { obterSim().cfg.periodoVarreduraS = Number(sel('varr').value); });
   sel('proj').addEventListener('change', () => { tela.op.projecaoMin = Number(sel('proj').value); });
   sel('aneis').addEventListener('change', () => { tela.op.aneisNm = Number(sel('aneis').value); tela.invalidarFundo(); });
-  $('geral').addEventListener('click', () => tela.enquadrar());
+  $('geral').addEventListener('click', () => { sel('mapa').value = ''; preencherSubmapa(); aplicarMapa(); });
   sel('centro').addEventListener('change', () => { tela.op.centroAneis = sel('centro').value; tela.centrarEm(sel('centro').value); });
   $<HTMLInputElement>('norteM').checked = !!tela.op.norteMagnetico;
   $<HTMLInputElement>('norteM').addEventListener('change', e => { tela.op.norteMagnetico = (e.target as HTMLInputElement).checked; tela.invalidarFundo(); });
@@ -331,7 +384,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
       ...sim.alertasSTCA.map(x => `<li class="${x.nivel}">STCA ${x.nivel === 'perda' ? 'perda' : 'previsto ' + Math.round(x.emS) + ' s'} · ${esc(x.a)} × ${esc(x.b)} · ${x.horizNm.toFixed(1).replace('.', ',')} NM / ${Math.round(x.vertFt)} ft</li>`),
       ...sim.alertasEsteira.map(x => `<li class="previsto">Esteira ${esc(x.grupoPista)} · ${esc(x.lider)} → ${esc(x.seguidor)} · ${x.espacamentoNm.toFixed(1).replace('.', ',')} de ${x.exigidoNm} NM</li>`),
     ];
-    desenharStrips(sim);
+    desenharStrips(sim); desenharQuadro();
     $('alertas').innerHTML = al.length ? al.join('') : '<li class="vazio">Nenhum</li>';
     const ev = sim.log.lista(filtro === 'todos' ? undefined : filtro);
     if (forcar || ev.length !== ultimoN) {
