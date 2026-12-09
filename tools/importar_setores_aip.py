@@ -9,9 +9,8 @@ Regras de importação (decisões de projeto, documentadas em docs/setorizacao_a
   - Lados retos entre os vértices publicados (os setores importados não têm arcos nem trechos de fronteira).
   - Setores "F" (ex.: TMA-SP 02F) e alternativas sobrepostas (FIR Brasília 07A/07B, que repartem o 07) ficam
     FORA: são configurações alternativas da mesma área; o significado exato está "a conferir" com o órgão.
-  - Frequências: NÃO são importadas. Cada setor novo recebe uma FICTÍCIA em data/frequencias_ilustrativas.json
-    (canal de 25 kHz em 118,000–136,975 MHz, sem 121,500, sem repetir as fictícias já usadas e EVITANDO qualquer
-    frequência que apareça no texto do ENR 2.1 lido, para não confundir com a publicada).
+  - Frequências: as PUBLICADAS (decisão do idealizador, 09/12/2026) vão para data/frequencias_aip.json; regra de
+    escolha em `escolher_frequencias`. As outras variantes continuam com as fictícias.
   - Piso das TMAs (5500 FT AMSL, 6500 FT AMSL...): abaixo dele há CTRs (AIP AD 2.17), não importadas. Para o
     simulador não entregar a final ao ACC, o setor da TMA vai ao solo (piso_ft 0) e o piso publicado fica em
     `piso_aip_ft`. Exceções: setores com piso em FL (TMA-SP 06/13, FL135) mantêm o piso publicado.
@@ -78,28 +77,43 @@ def setores(linhas):
         pts = [[round(-(int(d) + int(e) / 60 + int(f) / 3600), 5), round(-(int(a) + int(b) / 60 + int(c) / 3600), 5)]
                for a, b, c, d, e, f in COORD.findall(texto)]
         resto = COORD.sub('', texto).replace('-', '').strip()
-        yield m.group(1), m.group(2), pts, lims, resto
+        yield m.group(1), m.group(2), pts, lims, resto, freqs_bloco(linhas, i)
 
 def dentro(pts):
     return any(CAIXA[0] <= la <= CAIXA[1] and CAIXA[2] <= lo <= CAIXA[3] for lo, la in pts)
 
 TEXTO = ['']
-FREQ_TXT = re.compile(r'\b(1[1-3]\d\.\d{2,3})\s*MHZ')
-ARQ_FREQ = RAIZ / 'data' / 'frequencias_ilustrativas.json'
+BRUTOS = {}
+ARQ_FREQ = RAIZ / 'data' / 'frequencias_aip.json'
+QUALQUER_SECT = re.compile(r'\s*(FIR|TMA|CTA|UTA|CTR) .* SECT \w+\s*$|^\s*união/union|^\s*CLASSE/CLASS|\bTMA\s*$')
+FQ = re.compile(r'(\d{3}\.\d{2,3}) MHZ (PRI|SRY|EMERG)')
 
-def atribuir_frequencias(orgaos, reais):
-    """Completa data/frequencias_ilustrativas.json (fictícias) para os setores novos; não altera as existentes."""
-    dados = json.loads(ARQ_FREQ.read_text())
-    fr = dados['frequencias']
-    reais_k = {round(float(x) * 1000) for x in reais}
-    usados = {round(float(v.replace(',', '.')) * 1000) for v in fr.values()} | reais_k | {121500}
-    # canais "deslocados" (…,0X5 terminando em 5/0 alternados) a partir de 118,025; passo 0,175 MHz espalha na faixa
-    k = 118025
-    for o in orgaos:
-        if o in fr: continue
-        while k in usados or k > 136975: k = 118025 + (k - 118025 + 175) % (136975 - 118025)
-        fr[o] = f'{k // 1000},{k % 1000:03d}'; usados.add(k)
-    ARQ_FREQ.write_text(json.dumps(dados, ensure_ascii=False, indent=2) + '\n')
+def freqs_bloco(linhas, i):
+    """(indicativo, MHz, PRI/SRY/EMERG, é_FIS) do bloco do setor que começa na linha i (até o próximo setor/TMA).
+    Na página, cada serviço vem como: indicativo PT, indicativo EN, idioma, horário, ["FIS"], frequências."""
+    out, cs, fis, j = [], None, False, i + 1
+    while j < len(linhas) and not QUALQUER_SECT.match(linhas[j]):
+        x = linhas[j].strip(); f = FQ.search(x)
+        if f: out.append((cs, f.group(1), f.group(2), fis))
+        elif x.startswith('FIS'): fis = True
+        elif x.startswith('POR'): fis = False
+        elif x.isupper() and re.search(r'[A-Z]{3}', x) and not re.match(r'^(ENG|H24|DLY)', x): cs = x
+        j += 1
+    return out
+
+def escolher_frequencias(brutos):
+    """Frequência de cada setor, como publicada. Regras (a conferir, docs/setorizacao_aip.md):
+    - PRI do indicativo de controle ("... CONTROL" no APP, "... CENTER" no ACC), fora as de FIS e METEORO.
+    - Mais de uma PRI: todas, separadas por "/" (ACC com mais de uma estação/cobertura).
+    - Sem PRI de controle: a SRY do setor, anotada em `_obs`."""
+    res, obs = {}, {}
+    for (fir, orgao), lst in brutos.items():
+        ctl = [(f, t) for cs, f, t, fis in lst if cs and ('CONTROL' in cs or 'CENTER' in cs) and not fis]
+        pri = [f for f, t in ctl if t == 'PRI']
+        if not pri:
+            pri = [f for f, t in ctl if t == 'SRY'][:1]; obs[orgao] = 'sem PRI de controle no ENR 2.1; usada a SRY'
+        res[orgao] = '/'.join(dict.fromkeys(f.replace('.', ',') for f in pri))
+    return res, obs
 
 def main():
     if len(sys.argv) < 2: sys.exit(__doc__)
@@ -108,12 +122,14 @@ def main():
     fonte = f'AIP Brasil ENR 2.1 (eAIP AISWEB/DECEA), AIRAC {ed}, vigente {vig} — conferir edição vigente'
     feats = []
     TEXTO[0] = pathlib.Path(sys.argv[1]).read_text()
-    for fir, sec, pts, lims, resto in setores(TEXTO[0].split('\n')):
+    BRUTOS.clear()
+    for fir, sec, pts, lims, resto, fq in setores(TEXTO[0].split('\n')):
         if sec.endswith('F') or (fir, sec) in EXCLUIR: continue
         if fir.startswith('FIR') and not dentro(pts): continue
         if resto: raise SystemExit(f'{fir} {sec}: trecho não reconhecido (arco/fronteira?): {resto[:80]}')
         if len(pts) < 3: raise SystemExit(f'{fir} {sec}: poucos vértices')
         orgao, prio = ORG[fir]
+        BRUTOS[(fir, f'{orgao} {sec}')] = fq
         teto, piso = pes(lims[0]), pes(lims[1])
         if fir.startswith('TMA'): prio = 60 + round((25000 - teto) / 1000)
         props = dict(nome=f'{orgao} {sec}', orgao=f'{orgao} {sec}', piso_ft=piso, teto_ft=teto, fonte=fonte,
@@ -124,7 +140,10 @@ def main():
                          a_conferir='abaixo do piso publicado há CTR (AD 2.17), não importada; setor estendido ao solo no simulador')
         if pts[0] != pts[-1]: pts.append(pts[0])
         feats.append({'type': 'Feature', 'properties': props, 'geometry': {'type': 'Polygon', 'coordinates': [pts]}})
-    atribuir_frequencias([f['properties']['orgao'] for f in feats], set(FREQ_TXT.findall(TEXTO[0])))
+    fr, obs = escolher_frequencias(BRUTOS)
+    ARQ_FREQ.write_text(json.dumps({'_aviso': 'Frequências PUBLICADAS na AIP (ENR 2.1), usadas no simulador por decisão do idealizador (09/12/2026). '
+        'Só para treinamento; conferir edição vigente antes de qualquer uso.', '_fonte': fonte, '_obs': obs,
+        'frequencias': fr}, ensure_ascii=False, indent=2) + '\n')
     SAIDA.write_text(json.dumps({'type': 'FeatureCollection', 'fonte': fonte, 'features': feats}, ensure_ascii=False, separators=(',', ':')))
     print(len(feats), 'setores em', SAIDA)
     for f in feats: print(' ', f['properties']['nome'], f['properties']['limites_aip'])

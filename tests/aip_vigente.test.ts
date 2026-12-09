@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Simulacao, VOLUMES, usarEspaco, pontoAero, ESPACOS } from '../core/cenario';
+import { Simulacao, VOLUMES, usarEspaco, pontoAero, ESPACOS, frequencia, comFrequencia } from '../core/cenario';
 import { setorDono } from '../core/airspace';
 import geo from '../data/variantes/aip_vigente.geojson?raw';
 
@@ -30,6 +30,16 @@ describe('setorização AIP vigente (ENR 2.1)', () => {
     expect(d('SBRJ', 30000)).toBe('ACC-CW 08');
     expect(d('SBSP', 30000)).toBe('ACC-BS 04');
     usarEspaco('padrao');
+  });
+
+  it('frequências publicadas (ENR 2.1) nos setores da AIP; cenários APP-SP, APP-RJ e ACC', () => {
+    expect(comFrequencia('APP-SP 01')).toBe('APP-SP 01 (134,900)');
+    expect(frequencia('APP-RJ 06')).toBe('119,350');
+    expect(frequencia('ACC-CW 08')).toBe('124,000/125,350');
+    expect(frequencia('APP-SP 1')).toBe('119,825');   // variante ilustrativa continua fictícia
+    const e = ESPACOS.find(x => x.id === 'aip-vigente')!;
+    expect(e.agrupamentos!.slice(0, 3).map(g => g.nome.split(' (')[0])).toEqual(['Cenário APP-SP', 'Cenário APP-RJ', 'Cenário ACC']);
+    expect(e.agrupamentos![2].setores.length).toBe(27);
   });
 
   it('agrupamentos só usam setores do espaço e o motor roda sem órgão genérico', () => {

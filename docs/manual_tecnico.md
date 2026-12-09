@@ -32,8 +32,10 @@ Atualizado em 08/12/2026. Fontes completas das normas: `data/normas.json`.
 | AIP vigente: prioridade | TMA: 60 + (25000 − teto)/1000 (setor embutido de teto mais baixo vence); ACC: 10 | importador | projeto (leitura da sobreposição) | a conferir com MODOP |
 | AIP vigente: excluídos | setores "F" (SP 02F/03F, RJ 03F/04F, CW 06F/18F) e BS 07A/07B (alternativas sobrepostas) | `EXCLUIR` (importador) | projeto | a conferir |
 | AIP vigente: UNL / GND | 60000 ft / 0 ft | importador | projeto (igual aos ACC ilustrativos) | projeto |
-| AIP vigente: frequências | fictícias (`frequencias_ilustrativas.json`), evitando as que aparecem no ENR 2.1 | importador | projeto | projeto |
-| Frequências por órgão/setor | fictícias, 118,000–136,975 MHz, canais de 25 kHz, sem 121,500 | `data/frequencias_ilustrativas.json`, `frequencia()` | Anexo 10 Vol. V (faixa; conferir edição vigente); valores de projeto | projeto |
+| AIP vigente: frequências | PUBLICADAS: PRI do indicativo de controle (CONTROL/CENTER) de cada setor, sem FIS/METEORO; várias PRI juntas com "/"; sem PRI → SRY (FIR Brasília 01AU) | `data/frequencias_aip.json`, `escolher_frequencias` (importador) | AIP ENR 2.1, A 23-2026; decisão do idealizador (09/12/2026) | conferir edição vigente |
+| Cenários de treino (AIP vigente) | APP-SP (13 setores), APP-RJ (7), ACC (CW + BS na área, 27); demais setores automáticos por regra | `ESPACOS[].agrupamentos` (3 primeiros) | idealizador (09/12/2026) | projeto |
+| TMA-SP 2000: frequências | S1 134,900 · S2 133,850 · S3 135,750 · S4 125,750 · S5 132,100 · VFR 129,500 | `frequencias_ilustrativas.json` | idealizador (09/12/2026), de memória operacional; sem documento da época | a conferir |
+| Frequências por órgão/setor (variantes ilustrativas) | fictícias, 118,000–136,975 MHz, canais de 25 kHz, sem 121,500 | `data/frequencias_ilustrativas.json`, `frequencia()` | Anexo 10 Vol. V (faixa; conferir edição vigente); valores de projeto | projeto |
 | TMA-SP 2000: contorno | corpo de 40 NM (meio SBSP–SBGR) + cabeça de 25 NM em 22°57'S 46°51'W; solo–FL195 | `tools/gerar_tma_sp_2000.py` | reconstrução ilustrativa ("boneco de neve"); trocar pela carta da época | a validar |
 | TMA-SP 2000: finais S4/S5 | 12 NM no aeródromo, solo–6.000 ft, cortadas pela mediatriz SBSP–SBGR | idem | reconstrução ilustrativa | a validar |
 | TMA-SP 2000: S1/S2 | 1.500–13.500 ft, divididos na latitude de SBGR | idem | reconstrução ilustrativa | a validar |

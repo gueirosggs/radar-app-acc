@@ -32,6 +32,7 @@ import tmaSp2000 from '../data/variantes/tma_sp_2000.geojson?raw';
 import setorizado from '../data/variantes/setorizado.geojson?raw';
 import aipVigente from '../data/variantes/aip_vigente.geojson?raw';
 import frequenciasJson from '../data/frequencias_ilustrativas.json';
+import frequenciasAip from '../data/frequencias_aip.json';
 import { distancia, norm360, rad, rumo, paraMagnetico, paraVerdadeiro, DECLINACAO_W_PADRAO } from './geo';
 import { PROJ_CRCEA_SE, paraNM } from './projection';
 import { type PerfilDemanda, simultaneas } from './demanda';
@@ -83,14 +84,17 @@ export const ESPACOS: EspacoAereo[] = [
       { nome: 'ACC-CW alto (2 + 4)', setores: ['ACC-CW 2', 'ACC-CW 4'] },
     ] },
   // Setores REAIS publicados: AIP Brasil ENR 2.1, AIRAC A 23-2026 (vigente 26/11/2026) — conferir edição vigente.
-  // Geometria e limites verticais da AIP; frequências continuam fictícias; sem corredor (não existe na AIP).
+  // Geometria, limites verticais e frequências da AIP; sem corredor (não existe na AIP).
+  // Os 3 cenários de treino (idealizador, 09/12/2026) são os 3 primeiros agrupamentos: APP-SP, APP-RJ e ACC; o que não
+  // está no console do controlador segue automático, por regra (plano de voo, rotas, vetores).
   // Simplificações: docs/setorizacao_aip.md (CTR não importada, setores "F" fora, prioridade do setor embutido).
   { id: 'aip-vigente', nome: 'AIP vigente (ENR 2.1, A 23-2026: APP-SP, APP-RJ, ACC-CW e ACC-BS por setor)', volumes: vols(aipVigente),
     consoles: SETORES_AIP, apelidos: {},
     agrupamentos: [
-      { nome: 'APP-SP completo (13 setores, console único)', setores: aip('APP-SP') },
+      { nome: 'Cenário APP-SP (13 setores, console único)', setores: aip('APP-SP') },
+      { nome: 'Cenário APP-RJ (7 setores, console único)', setores: aip('APP-RJ') },
+      { nome: 'Cenário ACC (ACC-CW + ACC-BS na área, console único)', setores: [...aip('ACC-CW'), ...aip('ACC-BS')] },
       { nome: 'APP-SP baixos (09 a 12, até FL100)', setores: ['APP-SP 09', 'APP-SP 10', 'APP-SP 11', 'APP-SP 12'] },
-      { nome: 'APP-RJ completo (7 setores, console único)', setores: aip('APP-RJ') },
       { nome: 'ACC-CW na área do simulador (console único)', setores: aip('ACC-CW') },
       { nome: 'ACC-BS na área do simulador (console único)', setores: aip('ACC-BS') },
     ] },
@@ -105,10 +109,14 @@ export const ESPACOS: EspacoAereo[] = [
     ] },
 ];
 /**
- * Frequência de cada órgão/setor: FICTÍCIA (data/frequencias_ilustrativas.json; não é a da AIP). Setor sem
- * frequência própria usa a do órgão ("APP-SP 9" → "APP-SP").
+ * Frequência de cada órgão/setor. Variantes ilustrativas: FICTÍCIA (data/frequencias_ilustrativas.json). Variante
+ * 'aip-vigente': a PUBLICADA na AIP ENR 2.1 (data/frequencias_aip.json; decisão do idealizador, 09/12/2026;
+ * conferir edição vigente). Setor sem frequência própria usa a do órgão ("APP-SP 9" → "APP-SP").
  */
-export const FREQUENCIAS = (frequenciasJson as { frequencias: Record<string, string> }).frequencias;
+export const FREQUENCIAS: Record<string, string> = {
+  ...(frequenciasJson as { frequencias: Record<string, string> }).frequencias,
+  ...(frequenciasAip as { frequencias: Record<string, string> }).frequencias,
+};
 /**
  * Console de um controlador = um ou mais setores, escritos "APP-SP S1 + APP-SP S4" (agrupamento de setores
  * num só console). Os setores agrupados funcionam como um: a passagem entre eles é automática e interna.

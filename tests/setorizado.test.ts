@@ -20,12 +20,13 @@ describe('setorização ilustrativa (APP-SP, ACC-CW, ACC-BS) e frequências fict
     usarEspaco('padrao');
   });
 
-  it('toda posição de todo espaço tem frequência, sem repetir dentro do espaço, na faixa VHF aeronáutica', () => {
+  it('toda posição de todo espaço tem frequência, sem repetir dentro do espaço (exceto AIP), na faixa VHF aeronáutica', () => {
     for (const e of ESPACOS) {
       const f = e.consoles.map(o => frequencia(o));
       expect(f.every(x => x !== null), e.id).toBe(true);
-      expect(new Set(f).size, e.id).toBe(f.length);
-      for (const x of f) { const v = Number(x!.replace(',', '.')); expect(v).toBeGreaterThanOrEqual(118); expect(v).toBeLessThanOrEqual(136.975); expect(v).not.toBe(121.5); }
+      // na AIP a mesma frequência serve a mais de um setor (ex.: FIR Brasília 02L e 02U, 127,000)
+      if (e.id !== 'aip-vigente') expect(new Set(f).size, e.id).toBe(f.length);
+      for (const x of f.flatMap(y => y!.split('/'))) { const v = Number(x.replace(',', '.')); expect(v).toBeGreaterThanOrEqual(118); expect(v).toBeLessThanOrEqual(136.975); expect(v).not.toBe(121.5); }
     }
     expect(comFrequencia('ACC-CW 2')).toBe('ACC-CW 2 (125,425)');
   });

@@ -27,7 +27,9 @@ frequência.
 
 - O corredor SP-RJ, quando fica com o titular (ACC-CW), vai para o ACC-CW 3. Quando é delegado ao APP-SP, vai para o
   APP-SP 2. É escolha de projeto (`apelidos` em `ESPACOS`).
-- A variante TMA-SP 2000 (`docs/variante_tma_sp_2000.md`) também tem frequências fictícias, de S1 a VFR.
+- A variante TMA-SP 2000 (`docs/variante_tma_sp_2000.md`) usa as frequências da época informadas pelo idealizador
+  (09/12/2026, de memória operacional; a conferir): S1 134,900, S2 133,850, S3 135,750, S4 125,750, S5 132,100, VFR 129,500.
+- A variante AIP vigente usa as frequências PUBLICADAS (`docs/setorizacao_aip.md`).
 
 ## Onde a frequência aparece
 

@@ -42,7 +42,8 @@ Prioridade quando os volumes se sobrepõem: finais (60) > S3 (50) > S1/S2 (40) >
 3. **Finais em círculo.** As finais não seguem a trajetória de aproximação. Exemplo: a final 10L de SBGR passa
    perto de SBSP, e a chegada passa do S5 para o S4 (o teste do motor mostrou 8 transferências S5→S4 em 30 min).
    Com a carta e o relato da época, desenhar as finais pela trajetória.
-4. **Rotas, fixos, pistas e frequências são os do espaço padrão** (Fase 1), não os da época.
+4. **Rotas, fixos e pistas são os do espaço padrão** (Fase 1), não os da época. As frequências de S1–S5 e VFR são as
+   da época, informadas pelo idealizador (09/12/2026; a conferir com documento da época).
 
 ## A pedir aos controladores da época
 
