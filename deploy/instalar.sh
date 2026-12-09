@@ -73,9 +73,10 @@ chmod 600 "$HASH"; chown root:root "$HASH"
 # Caddy 2.8+ usa basic_auth; versões anteriores, basicauth
 VER=$(caddy version | sed -E 's/^v?([0-9]+)\.([0-9]+).*/\1 \2/')
 set -- $VER
-if [ "$1" -gt 2 ] || { [ "$1" -eq 2 ] && [ "$2" -ge 8 ]; }; then DIR_AUTH=basic_auth; else DIR_AUTH=basicauth; fi
+if [ "${1:-0}" -gt 2 ] 2>/dev/null || { [ "${1:-0}" -eq 2 ] 2>/dev/null && [ "${2:-0}" -ge 8 ] 2>/dev/null; }; then DIR_AUTH=basic_auth; else DIR_AUTH=basicauth; fi
 
 echo "== HTTPS (Caddy)"
+gerar_caddy() {
 cat > /etc/caddy/Caddyfile <<CADDY
 # Gerado por deploy/instalar.sh — não editar à mão (rodar o script de novo)
 $DOMINIO {
@@ -87,13 +88,21 @@ $DOMINIO {
 		Referrer-Policy "no-referrer"
 	}
 	@pagina not path /espelho
-	$DIR_AUTH @pagina {
+	$1 @pagina {
 		$(cat "$HASH")
 	}
 	reverse_proxy 127.0.0.1:8080
 }
 CADDY
-caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null
+}
+gerar_caddy "$DIR_AUTH"
+if ! caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1; then
+  # versão do Caddy não reconheceu a diretiva: tenta o outro nome antes de desistir
+  [ "$DIR_AUTH" = basic_auth ] && DIR_AUTH=basicauth || DIR_AUTH=basic_auth
+  gerar_caddy "$DIR_AUTH"
+  caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+fi
+echo "diretiva de senha: $DIR_AUTH ($(caddy version | cut -d' ' -f1))"
 systemctl enable caddy >/dev/null
 systemctl reload caddy || systemctl restart caddy
 
