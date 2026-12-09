@@ -24,12 +24,14 @@ Regras de importação (decisões de projeto, documentadas em docs/setorizacao_a
     responde ali NÃO está no ENR 2.1: a atribuição ao setor de baixo é do projeto, a conferir com o MODOP.
   - UNL = 60000 ft (mesmo teto dos volumes do ACC já existentes); GND/SFC = 0.
 """
-import json, pathlib, re, sys
+import json, math, pathlib, re, sys
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 SAIDA = RAIZ / 'data' / 'variantes' / 'aip_vigente.geojson'
 ORG = {'TMA São Paulo': ('APP-SP', 60), 'TMA Rio de Janeiro': ('APP-RJ', 60),
-       'FIR Curitiba': ('ACC-CW', 10), 'FIR Brasília': ('ACC-BS', 10)}
+       'FIR Curitiba': ('ACC-CW', 10), 'FIR Brasília': ('ACC-BS', 10),
+       # vizinhos que também cobrem a caixa (ES e oceano): entram para o tráfego não cair em "sem setor"
+       'FIR Recife': ('ACC-RE', 10), 'FIR Atlântico': ('ACC-AO', 10)}
 EXCLUIR = {('FIR Brasília', '07A'), ('FIR Brasília', '07B')}
 # área do simulador (mesma caixa dos volumes de ACC ilustrativos: 26°30'S–19°S, 49°30'W–40°30'W)
 CAIXA = (-26.5, -19.0, -49.5, -40.5)
@@ -53,16 +55,22 @@ def _grau(s):
 
 def desembaralhar(texto):
     """Na página (A 23-2026) dois vértices vieram em células cruzadas: "LAT1 LAT2 LON1 LON2" (FIR Brasília 02/03).
-    Escolhe o pareamento que dá o caminho mais curto a partir do vértice anterior (o outro faz zigue-zague)."""
+    Testa os 2 pareamentos × 2 ordens e fica com o caminho mais curto entre o vértice anterior e o seguinte
+    (as outras opções fazem zigue-zague e sobrepõem setores vizinhos; ver docs/setorizacao_aip.md)."""
+    todos = COORD.findall(texto)
+    def g(c): return _grau(''.join(c[:3]) + 'S'), _grau(''.join(c[3:]) + 'W')
     def troca(m):
         a1, a2, o1, o2 = m.groups()
-        ant = COORD.findall(texto[:m.start()])
-        if not ant: return f'{a1} {o1} - {a2} {o2}'
-        la0 = _grau(''.join(ant[-1][:3]) + 'S'); lo0 = _grau(''.join(ant[-1][3:]) + 'W')
-        def comp(p): return sum(abs(_grau(x) - y) for x, y in zip(p, (la0, lo0)))
-        d1 = comp((a1, o1)) + abs(_grau(a1) - _grau(a2)) + abs(_grau(o1) - _grau(o2))
-        d2 = comp((a1, o2))
-        return f'{a1} {o1} - {a2} {o2}' if d1 < d2 else f'{a1} {o2} - {a2} {o1}'
+        ant = [g(c) for c in COORD.findall(texto[:m.start()])]
+        seg = [g(c) for c in COORD.findall(texto[m.end():])] or [g(todos[0])] if todos else []
+        p0 = ant[-1] if ant else None; p3 = seg[0] if seg else None
+        def d(p, q): return 0 if p is None or q is None else math.hypot(p[0] - q[0], (p[1] - q[1]) * math.cos(math.radians(p[0])))
+        opcoes = []
+        for (x1, y1), (x2, y2) in (((a1, o1), (a2, o2)), ((a1, o2), (a2, o1))):
+            for u, v in (((x1, y1), (x2, y2)), ((x2, y2), (x1, y1))):
+                pu, pv = (_grau(u[0]), _grau(u[1])), (_grau(v[0]), _grau(v[1]))
+                opcoes.append((d(p0, pu) + d(pu, pv) + d(pv, p3), f'{u[0]} {u[1]} - {v[0]} {v[1]}'))
+        return min(opcoes)[1]
     return PAR_QUEBRADO.sub(troca, texto)
 
 def setores(linhas):
@@ -98,14 +106,25 @@ def envelopes(linhas):
         res[TMA_DE[m.group(1)]] = linhas[j].strip()
     return res
 
+def _pip(x, y, poly):
+    c = False
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1: c = not c
+    return c
+
 def dentro(pts):
-    return any(CAIXA[0] <= la <= CAIXA[1] and CAIXA[2] <= lo <= CAIXA[3] for lo, la in pts)
+    """O setor toca a caixa: vértice dentro dela OU algum ponto de uma grade de 0,25° da caixa dentro do setor
+    (só o teste de vértice perdia setores grandes, ex.: FIR Recife 15, Atlântico 08, Brasília 12)."""
+    if any(CAIXA[0] <= la <= CAIXA[1] and CAIXA[2] <= lo <= CAIXA[3] for lo, la in pts): return True
+    grade = [(CAIXA[2] + i * 0.25, CAIXA[0] + j * 0.25) for i in range(int((CAIXA[3] - CAIXA[2]) / 0.25) + 1)
+             for j in range(int((CAIXA[1] - CAIXA[0]) / 0.25) + 1)]
+    return any(_pip(x, y, pts) for x, y in grade)
 
 TEXTO = ['']
 BRUTOS = {}
 ARQ_FREQ = RAIZ / 'data' / 'frequencias_aip.json'
 QUALQUER_SECT = re.compile(r'\s*(FIR|TMA|CTA|UTA|CTR) .* SECT \w+\s*$|^\s*união/union|^\s*CLASSE/CLASS|\bTMA\s*$')
-FQ = re.compile(r'(\d{3}\.\d{2,3}) MHZ (PRI|SRY|EMERG)')
+FQ = re.compile(r'(\d{3}\.\d{2,3} MHZ|\d{4,5} KHZ) (PRI|SRY|EMERG)')
 
 def freqs_bloco(linhas, i):
     """(indicativo, MHz, PRI/SRY/EMERG, é_FIS) do bloco do setor que começa na linha i (até o próximo setor/TMA).
@@ -131,7 +150,11 @@ def escolher_frequencias(brutos):
         pri = [f for f, t in ctl if t == 'PRI']
         if not pri:
             pri = [f for f, t in ctl if t == 'SRY'][:1]; obs[orgao] = 'sem PRI de controle no ENR 2.1; usada a SRY'
-        res[orgao] = '/'.join(dict.fromkeys(f.replace('.', ',') for f in pri))
+        vhf = [f.split()[0].replace('.', ',') for f in pri if f.endswith('MHZ')]
+        hf = [f.split()[0] for f in pri if f.endswith('KHZ')]
+        # setor oceânico (FIR Atlântico) só tem HF: "HF 4669/5565/… kHz"
+        res[orgao] = '/'.join(dict.fromkeys(vhf)) if vhf else ('HF ' + '/'.join(dict.fromkeys(hf)) + ' kHz' if hf else '')
+        if not vhf and hf: obs.pop(orgao, None)
     return res, obs
 
 def main():

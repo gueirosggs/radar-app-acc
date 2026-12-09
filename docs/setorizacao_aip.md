@@ -17,9 +17,10 @@ A página baixada fica fora do git.
 | APP-SP 01–13 | TMA São Paulo SECT 01–13 | FL245, FL135 ou FL100 / 5500 FT AMSL; 06 e 13: FL245 / FL135 |
 | APP-RJ 01–07 | TMA Rio de Janeiro SECT 01–07 | FL195 ou FL245 / 6500 FT AMSL; 06: FL120 / 1000 FT; 07: FL070 / 1000 FT |
 | ACC-CW 05–11, 17, 18 | FIR Curitiba SECT (só os que tocam a área do simulador) | UNL / GND |
-| ACC-BS 01AL/AU, 01BL/BU, 02L/U, 03L/U, 04–09, 10A–C, 18 | FIR Brasília SECT (idem) | L: FL350 / GND; U: UNL / FL350; demais UNL / GND |
+| ACC-BS 01AL/AU, 01BL/BU, 02L/U, 03L/U, 04–09, 10A–C, 12, 18 | FIR Brasília SECT (idem) | L: FL350 / GND; U: UNL / FL350; demais UNL / GND |
+| ACC-RE 15, ACC-AO 08 (vizinhos, sempre automáticos) | FIR Recife SECT 15 (ES), FIR Atlântico SECT 08 (oceano; só HF) | UNL / GND |
 
-São 47 setores. **Três cenários de treino** (agrupamentos prontos no seletor de posição): **APP-SP** (13 setores), **APP-RJ** (7) e **ACC** (ACC-CW + ACC-BS na área, 27). Há ainda APP-SP baixos (09–12), ACC-CW e ACC-BS separados.
+São 50 setores. **Três cenários de treino** (agrupamentos prontos no seletor de posição): **APP-SP** (13 setores), **APP-RJ** (7) e **ACC** (ACC-CW + ACC-BS na área, 28). Há ainda APP-SP baixos (09–12), ACC-CW e ACC-BS separados.
 O controlador pode montar outros pelas caixas "Setores no meu console".
 Os setores que não estão no console de ninguém seguem automáticos, por regra (plano de voo, rotas e vetores); não há IA envolvida.
 
@@ -47,6 +48,38 @@ Os setores que não estão no console de ninguém seguem automáticos, por regra
    não tem PRI de controle no ENR 2.1; usa a SRY (127,300). A mesma frequência pode servir a mais de um setor (02L/02U).
    Só para treinamento.
 7. **Corredor SP-RJ.** O corredor da ponte aérea é um desenho do projeto e não existe na AIP, por isso não entra nesta variante.
+
+## Análise das fronteiras laterais e superiores (09/12/2026)
+
+Script de verificação: grade de 1–2 NM dentro da união lateral de cada órgão, contando setores por ponto e por nível
+(piso = o publicado). Resultado, com o que foi corrigido:
+
+**Laterais**
+
+| Achado | Tamanho | Situação |
+|---|---|---|
+| FIR Brasília 02L × 03L se sobrepunham | ≈ 240 NM² | **Erro meu, corrigido.** A página traz dois vértices com células cruzadas; o importador agora testa pareamento **e ordem** e fica com o caminho mais curto até o vértice seguinte. Sobreposição: 0 |
+| Recorte por "vértice dentro da caixa" perdia setores grandes | ES, oceano e o canto NW sem ACC | **Corrigido.** Entram FIR Recife 15, FIR Atlântico 08 e FIR Brasília 12. Vazio de ACC restante na caixa: 3 pontos (≈ 12 NM², a SE, fresta de desenho entre FIRs) |
+| ACC-CW × ACC-BS | 0 sobreposição | ok |
+| Vértices quase coincidentes | RJ 01/03 × 02: 0,016 NM; SP 08 × 05/06/07/09: 0,031 NM | arredondamento de 1" da AIP; desprezível |
+| TMA-SP × fronteira CW/BS | vértice a 0,37 NM do limite das FIR, perto de SBSP | a TMA atravessa o limite das FIR; sem efeito (a TMA tem prioridade) |
+| TMA-SP: setores sobrepostos com o mesmo piso | 08×09, 04×05, 08×12, 02×10, 07×09, 04/05/11 até FL100; 04×05 e 03×04 até FL135; **nenhuma acima do FL135** | estrutura em camadas: setores baixos "embutidos" nos altos; regra do embutido (item 2) |
+| TMA-RJ 02 × 03 | ≈ 770 NM² (02 tem ≈ 1130 NM²), do 6500 FT ao FL195 | **publicado assim.** Pela regra do embutido, até FL195 vale o 03 e acima vale o 02. A conferir com o MODOP |
+
+**Superiores**
+
+| Achado | Situação |
+|---|---|
+| Envelope das TMAs: "São Paulo 1 TMA" e "Rio de Janeiro 1 TMA" = união dos setores, teto FL245 | acima: ACC |
+| TMA-SP: todos os setores baixos (FL100/FL135) têm setor publicado acima até o FL245 | complementos nunca vencem; coerente |
+| **TMA-RJ: camada FL195–FL245 só tem o setor 02** (01, 03, 04, 05 param no FL195) | ≈ 88% da área da TMA-RJ sem setor publicado nessa camada (≈ 7.700 NM²). Hoje fica com o complemento do setor de baixo. **Principal ponto a conferir com o MODOP do APP-RJ** |
+| TMA-RJ: sobre SBRJ acima do FL070 (07) e sobre SBGL acima do FL120 (06) | complemento do 07/06 (correção do idealizador) |
+| ACC-BS 01A, 01B, 02, 03: L até FL350, U acima | sem fresta: piso do U = teto do L |
+| ACC-CW: sem divisão vertical (GND–UNL) | como publicado |
+| Abaixo do piso das TMAs (CTR) | item 1 |
+
+Fora do escopo, mas na caixa: TMA Curitiba, TMA Macaé e parte da TMA Belo Horizonte (setorizadas no ENR 2.1) não foram importadas; quem
+responde ali é o ACC.
 
 ## Atualizar
 

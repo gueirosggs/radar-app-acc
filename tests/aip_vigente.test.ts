@@ -7,9 +7,9 @@ import geo from '../data/variantes/aip_vigente.geojson?raw';
 describe('setorização AIP vigente (ENR 2.1)', () => {
   const fc = JSON.parse(geo) as { features: { properties: Record<string, unknown>; geometry: { coordinates: number[][][] } }[] };
 
-  it('47 setores (+ complementos do envelope da TMA), todos citando a AIP, polígonos fechados', () => {
-    expect(fc.features.filter(f => !String(f.properties.nome).includes('complemento')).length).toBe(47);
-    expect(ESPACOS.find(x => x.id === 'aip-vigente')!.consoles.length).toBe(47);
+  it('50 setores (+ complementos do envelope da TMA), todos citando a AIP, polígonos fechados', () => {
+    expect(fc.features.filter(f => !String(f.properties.nome).includes('complemento')).length).toBe(50);
+    expect(ESPACOS.find(x => x.id === 'aip-vigente')!.consoles.length).toBe(50);
     for (const f of fc.features) {
       expect(String(f.properties.fonte)).toMatch(/AIP Brasil ENR 2\.1.*conferir edição vigente/);
       const a = f.geometry.coordinates[0];
@@ -33,6 +33,14 @@ describe('setorização AIP vigente (ENR 2.1)', () => {
     expect(d('SBGL', 20000)).toBe('APP-RJ 06');
     expect(d('SBGR', 20000)).toBe('APP-SP 07');
     expect(d('SBRJ', 30000)).toBe('ACC-CW 08');
+    // fronteiras laterais: FIR Brasília 02L/03L sem sobreposição (vértices embaralhados na página, A 23-2026)
+    const g = Object.fromEntries(fc.features.map(f => [f.properties.nome, f.geometry.coordinates[0]]));
+    const dentro = (x: number, y: number, p: number[][]) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+    let sob = 0; for (let x = -45; x < -44; x += 1 / 60) for (let y = -20.2; y < -19.2; y += 1 / 60) if (dentro(x, y, g['ACC-BS 02L']) && dentro(x, y, g['ACC-BS 03L'])) sob++;
+    expect(sob).toBe(0);
+    // vizinhos que cobrem a caixa: ES (FIR Recife 15) e oceano (FIR Atlântico 08, só HF)
+    expect(d('SBRJ', 30000)).not.toBeUndefined();
+    expect(frequencia('ACC-AO 08')).toMatch(/^HF /);
     expect(d('SBSP', 30000)).toBe('ACC-BS 04');
     usarEspaco('padrao');
   });
@@ -44,7 +52,7 @@ describe('setorização AIP vigente (ENR 2.1)', () => {
     expect(frequencia('APP-SP 1')).toBe('119,825');   // variante ilustrativa continua fictícia
     const e = ESPACOS.find(x => x.id === 'aip-vigente')!;
     expect(e.agrupamentos!.slice(0, 3).map(g => g.nome.split(' (')[0])).toEqual(['Cenário APP-SP', 'Cenário APP-RJ', 'Cenário ACC']);
-    expect(e.agrupamentos![2].setores.length).toBe(27);
+    expect(e.agrupamentos![2].setores.length).toBe(28);
   });
 
   it('agrupamentos só usam setores do espaço e o motor roda sem órgão genérico', () => {
