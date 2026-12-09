@@ -31,8 +31,14 @@ Os setores que não estão no console de ninguém seguem automáticos, por regra
    Adotei esta leitura: vence o setor "embutido", o de teto mais baixo (prioridade 60 + (25000 − teto)/1000). Conferir com o MODOP do APP.
 3. **Setores "F" e alternativas.** SP 02F/03F, RJ 03F/04F, CW 06F/18F e BS 07A/07B repetem áreas de outros setores, ou seja, são configurações alternativas.
    O significado exato não está no ENR 2.1, então ficaram de fora.
-4. **Buraco da TMA-RJ.** Sobre SBRJ acima do FL070 e sobre SBGL acima do FL120, nenhum setor da TMA-RJ cobre o espaço, e quem responde é o ACC-CW 08.
-   Pode ser justamente o papel dos setores 03F/04F. Conferir.
+4. **Envelope da TMA.** O ENR 2.1 define a "Rio de Janeiro 1 TMA" e a "São Paulo 1 TMA" como a união dos setores,
+   com teto no FL245 (RJ: piso 6500 FT AMSL; classe A entre FL245 e FL145, C abaixo). Mas os setores publicados não
+   cobrem toda a coluna: sobre SBRJ não há setor acima do FL070 (07), nem sobre SBGL acima do FL120 (06).
+   Esse espaço é da TMA, ou seja, do APP, e não do ACC (correção do idealizador, 09/12/2026; a primeira versão o
+   entregava ao ACC-CW 08). O importador cria um volume "complemento" para cada setor, do teto do setor ao teto
+   da TMA. Ele pertence ao mesmo setor e tem prioridade 20, de modo que qualquer setor publicado vence. São 12 complementos (RJ 01, 03–07;
+   SP 03, 05, 09–12). **Qual setor responde nessa camada não está no ENR 2.1**; a atribuição ao setor de baixo é do
+   projeto. Conferir com o MODOP.
 5. **Geometria.** Os lados são retos entre os vértices publicados; nenhum dos setores importados tem arco ou trecho de fronteira.
    Na página da A 23-2026, dois vértices da FIR Brasília 02/03 vieram com as células trocadas. O importador escolhe o pareamento de caminho mais curto (função `desembaralhar`).
 6. **Frequências: as publicadas** (decisão do idealizador, 09/12/2026), em `data/frequencias_aip.json`. De cada setor

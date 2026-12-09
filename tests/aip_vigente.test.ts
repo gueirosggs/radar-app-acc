@@ -7,8 +7,9 @@ import geo from '../data/variantes/aip_vigente.geojson?raw';
 describe('setorização AIP vigente (ENR 2.1)', () => {
   const fc = JSON.parse(geo) as { features: { properties: Record<string, unknown>; geometry: { coordinates: number[][][] } }[] };
 
-  it('47 setores, todos citando a AIP, polígonos fechados e sem frequência real no arquivo', () => {
-    expect(fc.features.length).toBe(47);
+  it('47 setores (+ complementos do envelope da TMA), todos citando a AIP, polígonos fechados', () => {
+    expect(fc.features.filter(f => !String(f.properties.nome).includes('complemento')).length).toBe(47);
+    expect(ESPACOS.find(x => x.id === 'aip-vigente')!.consoles.length).toBe(47);
     for (const f of fc.features) {
       expect(String(f.properties.fonte)).toMatch(/AIP Brasil ENR 2\.1.*conferir edição vigente/);
       const a = f.geometry.coordinates[0];
@@ -27,6 +28,10 @@ describe('setorização AIP vigente (ENR 2.1)', () => {
     expect(d('SBKP', 3000)).toBe('APP-SP 11');
     expect(d('SBGL', 2000)).toBe('APP-RJ 06');
     expect(d('SBRJ', 2000)).toBe('APP-RJ 07');
+    // envelope da TMA-RJ (união dos setores até FL245): sobre SBRJ/SBGL acima do setor baixo continua APP-RJ
+    expect(d('SBRJ', 15000)).toBe('APP-RJ 07');
+    expect(d('SBGL', 20000)).toBe('APP-RJ 06');
+    expect(d('SBGR', 20000)).toBe('APP-SP 07');
     expect(d('SBRJ', 30000)).toBe('ACC-CW 08');
     expect(d('SBSP', 30000)).toBe('ACC-BS 04');
     usarEspaco('padrao');

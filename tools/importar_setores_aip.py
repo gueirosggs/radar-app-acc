@@ -17,6 +17,11 @@ Regras de importação (decisões de projeto, documentadas em docs/setorizacao_a
   - Setores da mesma TMA se sobrepõem lateralmente com pisos iguais (ex.: TMA-SP 07 e 09/10, ambos a partir de
     5500 FT). Leitura adotada: o setor de teto mais baixo é o "embutido" e tem prioridade
     (prioridade = 60 + (25000 − teto)/1000). A CONFERIR com o MODOP/carta do órgão.
+  - Envelope da TMA ("Rio de Janeiro 1 TMA", "São Paulo 1 TMA" = união dos setores, com teto próprio, ex.: FL245).
+    Onde nenhum setor publicado cobre a coluna até o teto da TMA (ex.: sobre SBRJ acima do FL070), o espaço continua
+    sendo da TMA, não do ACC. O importador cria um volume "complemento" de cada setor da TMA, do teto do setor ao
+    teto da TMA, do mesmo setor e com prioridade 20 (abaixo de qualquer setor publicado, acima do ACC). Qual setor
+    responde ali NÃO está no ENR 2.1: a atribuição ao setor de baixo é do projeto, a conferir com o MODOP.
   - UNL = 60000 ft (mesmo teto dos volumes do ACC já existentes); GND/SFC = 0.
 """
 import json, pathlib, re, sys
@@ -78,6 +83,20 @@ def setores(linhas):
                for a, b, c, d, e, f in COORD.findall(texto)]
         resto = COORD.sub('', texto).replace('-', '').strip()
         yield m.group(1), m.group(2), pts, lims, resto, freqs_bloco(linhas, i)
+
+ENVELOPE = re.compile(r'^\s*(São Paulo|Rio de Janeiro) 1 TMA\s*$')
+TMA_DE = {'São Paulo': 'TMA São Paulo', 'Rio de Janeiro': 'TMA Rio de Janeiro'}
+
+def envelopes(linhas):
+    """Teto do envelope de cada TMA ('X 1 TMA': união dos setores; primeiro limite após a lista)."""
+    res = {}
+    for i, l in enumerate(linhas):
+        m = ENVELOPE.match(l)
+        if not m: continue
+        j = i + 1
+        while j < len(linhas) and not LIM.match(linhas[j].strip()): j += 1
+        res[TMA_DE[m.group(1)]] = linhas[j].strip()
+    return res
 
 def dentro(pts):
     return any(CAIXA[0] <= la <= CAIXA[1] and CAIXA[2] <= lo <= CAIXA[3] for lo, la in pts)
@@ -144,9 +163,22 @@ def main():
     ARQ_FREQ.write_text(json.dumps({'_aviso': 'Frequências PUBLICADAS na AIP (ENR 2.1), usadas no simulador por decisão do idealizador (09/12/2026). '
         'Só para treinamento; conferir edição vigente antes de qualquer uso.', '_fonte': fonte, '_obs': obs,
         'frequencias': fr}, ensure_ascii=False, indent=2) + '\n')
+    env = envelopes(TEXTO[0].split('\n'))
+    compl = []
+    for f in feats:
+        p = f['properties']; tma = p['setor_aip'].split(' SECT ')[0]
+        if tma not in env: continue
+        topo = pes(env[tma])
+        if p['teto_ft'] < topo:
+            q = dict(p, nome=p['nome'] + ' (complemento)', piso_ft=p['teto_ft'], teto_ft=topo, prioridade=20,
+                     limites_aip=f'{env[tma]} / {p["limites_aip"].split(" / ")[0]} (envelope da TMA)',
+                     a_conferir=f'dentro da {tma} (envelope até {env[tma]}) sem setor publicado nesta camada; atribuído ao setor de baixo (projeto)')
+            q.pop('piso_aip_ft', None)
+            compl.append({'type': 'Feature', 'properties': q, 'geometry': f['geometry']})
+    feats += compl
     SAIDA.write_text(json.dumps({'type': 'FeatureCollection', 'fonte': fonte, 'features': feats}, ensure_ascii=False, separators=(',', ':')))
-    print(len(feats), 'setores em', SAIDA)
-    for f in feats: print(' ', f['properties']['nome'], f['properties']['limites_aip'])
+    print(len(feats) - len(compl), 'setores +', len(compl), 'complementos de envelope', env, 'em', SAIDA)
+    for f in compl: print(' ', f['properties']['nome'], f['properties']['limites_aip'])
 
 if __name__ == '__main__':
     main()

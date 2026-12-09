@@ -30,6 +30,7 @@ Atualizado em 08/12/2026. Fontes completas das normas: `data/normas.json`.
 | AIP vigente: área de recorte | setor de FIR entra se tiver vértice em 26°30'S–19°S × 49°30'W–40°30'W | `CAIXA` (importador) | projeto (mesma caixa dos ACC ilustrativos) | projeto |
 | AIP vigente: piso da TMA | piso publicado em FT (5500/6500/1000 FT AMSL) → solo no simulador (CTR da AD 2.17 não importada); publicado em `piso_aip_ft` | importador | projeto | a conferir |
 | AIP vigente: prioridade | TMA: 60 + (25000 − teto)/1000 (setor embutido de teto mais baixo vence); ACC: 10 | importador | projeto (leitura da sobreposição) | a conferir com MODOP |
+| AIP vigente: envelope da TMA | camada do teto do setor ao teto da TMA (FL245, "X 1 TMA") sem setor publicado → complemento do setor de baixo, prioridade 20 | `envelopes`, complementos (importador) | AIP ENR 2.1 (envelope); atribuição: projeto | a conferir com MODOP |
 | AIP vigente: excluídos | setores "F" (SP 02F/03F, RJ 03F/04F, CW 06F/18F) e BS 07A/07B (alternativas sobrepostas) | `EXCLUIR` (importador) | projeto | a conferir |
 | AIP vigente: UNL / GND | 60000 ft / 0 ft | importador | projeto (igual aos ACC ilustrativos) | projeto |
 | AIP vigente: frequências | PUBLICADAS: PRI do indicativo de controle (CONTROL/CENTER) de cada setor, sem FIS/METEORO; várias PRI juntas com "/"; sem PRI → SRY (FIR Brasília 01AU) | `data/frequencias_aip.json`, `escolher_frequencias` (importador) | AIP ENR 2.1, A 23-2026; decisão do idealizador (09/12/2026) | conferir edição vigente |

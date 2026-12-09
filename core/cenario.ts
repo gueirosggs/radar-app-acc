@@ -52,7 +52,7 @@ export const AERODROMOS = (airportsJson as unknown as { aerodromos: Aerodromo[] 
 export const DELEGACAO = delegacaoJson as unknown as { fases: Delegacao[]; fase_vigente: string; titular: string };
 const vols = (...arqs: string[]) => carregarVolumes(arqs.flatMap(t => JSON.parse(t).features), PROJ_CRCEA_SE);
 /** Setores da variante AIP, na ordem do arquivo (tools/importar_setores_aip.py), filtrados por órgão. */
-const SETORES_AIP: string[] = (JSON.parse(aipVigente).features as { properties: { orgao: string } }[]).map(f => f.properties.orgao);
+const SETORES_AIP: string[] = [...new Set((JSON.parse(aipVigente).features as { properties: { orgao: string } }[]).map(f => f.properties.orgao))];
 const aip = (org: string) => SETORES_AIP.filter(s => s.startsWith(org + ' '));
 
 /**

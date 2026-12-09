@@ -4,3 +4,4 @@ Antes (Padrão, 5 volumes):  mediana 1,866 / 2,206 ms · p95 3,176 / 3,216 ms
 Depois (AIP, 47 volumes):   mediana 2,582 / 2,091 ms · p95 3,578 / 3,461 ms   → +0,3 ms no p95, muito abaixo de 16,7 ms
 Bundle main: 202,23 kB → 235,58 kB (gzip 57,07 kB); geojson compacto 31,6 kB.
 Testes: 176 → 179 (tests/aip_vigente.test.ts: 3 novos).
+Depois do envelope da TMA (09/12/2026): 59 volumes (47 + 12 complementos) | mediana 3,132 ms · p95 3,693 ms | main 245,75 kB (gzip 57,68). Testes 180.
