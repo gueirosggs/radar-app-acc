@@ -30,7 +30,7 @@ O script mostra **uma vez** no terminal:
 - a **chave da sala** (fica só em `/etc/radar-app-acc/ambiente`);
 - o **usuário e a senha da página** (padrão `treino`; fica só o hash bcrypt em `/etc/radar-app-acc/pagina.hash`).
 
-Rodar de novo mantém os dois. `NOVA_SENHA=1` gera outra senha da página (ex.: a cada turma);
+Para atualizar: `git -C /opt/radar-app-acc pull` e depois rodar o script de novo (mantém chave e senha). `NOVA_SENHA=1` gera outra senha da página (ex.: a cada turma);
 `USUARIO_PAGINA=nome` troca o usuário. O caminho do WebSocket `/espelho` fica fora da senha da página
 (é protegido pela chave da sala), porque nem todo navegador reenvia o login básico no WebSocket.
 

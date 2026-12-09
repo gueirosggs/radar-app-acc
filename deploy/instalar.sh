@@ -33,7 +33,7 @@ id radar >/dev/null 2>&1 || useradd --system --home "$DIR" --shell /usr/sbin/nol
 
 echo "== código, dependências, build e testes"
 cd "$DIR"
-git pull --ff-only || true
+# atualizar o código ANTES de rodar este script: git -C /opt/radar-app-acc pull (o bash lê o script aos poucos)
 npm ci --no-audit --no-fund
 npm run build
 npx vitest run --reporter=dot
