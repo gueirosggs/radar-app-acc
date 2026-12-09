@@ -7,7 +7,7 @@
  * Interação: roda = zoom no cursor; arrastar = pan; clique (alvo ou etiqueta) = seleciona; segundo clique na etiqueta da selecionada = gira a etiqueta; Shift+arrastar = régua;
  * botão direito = menu de alterações (onMenu); segundo clique na etiqueta da aeronave selecionada = gira a etiqueta (8 posições).
  */
-import { type Simulacao, type Trafego, VOLUMES, AERODROMOS, PISTAS_EM_USO, cabeceira, naFinal, frequencia, setoresDoConsole } from '../core/cenario';
+import { type Simulacao, type Trafego, VOLUMES, ESPACO_ATIVO, AERODROMOS, PISTAS_EM_USO, cabeceira, naFinal, frequencia, setoresDoConsole } from '../core/cenario';
 import { PROJ_CRCEA_SE, paraNM } from '../core/projection';
 import { linhasEtiqueta } from '../core/etiqueta';
 import { rumo as rumoNM, norm360 } from '../core/geo';
@@ -26,7 +26,15 @@ export interface OpcoesTela {
    * as proas e os rumos falados (magnéticos). Desligado: norte verdadeiro no alto (como antes).
    */
   norteMagnetico?: boolean;
+  /**
+   * Órgãos desenhados no mapa (prefixo do nome: APP-SP, ACC-CW…). Padrão `ORGAOS_MAPA`; null = todos.
+   * Só a imagem: a posse do espaço (setorDono) continua com todos os volumes.
+   */
+  orgaosMapa?: string[] | null;
 }
+
+/** Mapa padrão da área do CRCEA-SE: APP-SP, APP-RJ, ACC-BS e ACC-CW (pedido do idealizador, 09/12/2026). */
+export const ORGAOS_MAPA = ['APP-SP', 'APP-RJ', 'ACC-BS', 'ACC-CW'];
 
 const COSTA = (JSON.parse(coastRaw).features[0].geometry.coordinates as number[][]).map(([lon, lat]) => paraNM(PROJ_CRCEA_SE, lat, lon));
 
@@ -208,6 +216,20 @@ export class Tela2D {
     return melhor;
   }
 
+  /**
+   * Visão geral: enquadra todos os setores dos órgãos do mapa (`orgaosMapa`, padrão APP-SP, APP-RJ, ACC-BS,
+   * ACC-CW), já na rotação da imagem (norte magnético), com 4% de margem. Limites de zoom do mouse (0,6–40 px/NM).
+   */
+  enquadrar() {
+    const vis = this.op.orgaosMapa === undefined ? ORGAOS_MAPA : this.op.orgaosMapa, [c, s] = this.cs;
+    const pts = VOLUMES.filter(v => !vis || vis.includes(v.props.orgao.split(' ')[0])).flatMap(v => v.aneis.flat());
+    if (!pts.length) return;
+    const u = pts.map(p => p.x * c + p.y * s), w = pts.map(p => -p.x * s + p.y * c);   // eixos da tela (antes da escala)
+    const [u0, u1, w0, w1] = [Math.min(...u), Math.max(...u), Math.min(...w), Math.max(...w)];
+    this.esc = Math.min(40, Math.max(0.6, 0.96 * Math.min(this.W / (u1 - u0 || 1), this.H / (w1 - w0 || 1))));
+    const um = (u0 + u1) / 2, wm = (w0 + w1) / 2;
+    this.cx = um * c - wm * s; this.cy = um * s + wm * c; this.fundoSujo = true;
+  }
   centrarEm(icao: string) { const a = AERODROMOS.find(x => x.icao === icao); if (!a) return; const p = paraNM(PROJ_CRCEA_SE, a.arp.lat, a.arp.lon); this.cx = p.x; this.cy = p.y; this.fundoSujo = true; }
 
   // ---------- fundo ----------
@@ -234,7 +256,11 @@ export class Tela2D {
     const cor = (o: string) => t.volume[o] ?? t.volume[o.split(' ')[0]] ?? t.mapa;
     const rotulos: { x: number; y: number }[] = [];
     const acc: { v: (typeof VOLUMES)[number]; ax: number[]; ay: number[] }[] = [];
+    const vis = this.op.orgaosMapa === undefined ? ORGAOS_MAPA : this.op.orgaosMapa;
     for (const v of VOLUMES) {
+      if (vis && !vis.includes(v.props.orgao.split(' ')[0])) continue;   // fora da área (ex.: ACC-RE, ACC-AO)
+      // complementos do envelope da TMA (setor até FL245): mesmo contorno do setor, só poluiriam a tela
+      if (v.props.nome.includes('(complemento)')) continue;
       c.strokeStyle = cor(v.props.orgao); c.setLineDash(v.props.ilustrativo ? [6, 5] : []);
       for (const anel of v.aneis) { c.beginPath(); anel.forEach((p, i) => (i ? c.lineTo(this.sx(p.x, p.y), this.sy(p.x, p.y)) : c.moveTo(this.sx(p.x, p.y), this.sy(p.x, p.y)))); c.closePath(); c.stroke(); }
       const a = v.aneis[0], ax = a.map(p => this.sx(p.x, p.y)), ay = a.map(p => this.sy(p.x, p.y));
@@ -287,7 +313,9 @@ export class Tela2D {
     this.desenharNorte(c);
     // aviso permanente (prompt principal: polígonos ilustrativos marcados na interface)
     c.fillStyle = t.esmaecido; c.font = '12px system-ui,sans-serif';   // legível (≥ 3:1), não cor de mapa
-    c.fillText('ESPAÇO AÉREO E COSTA ILUSTRATIVOS · TRÁFEGO FICTÍCIO · NÃO USAR PARA OPERAÇÃO', 12, this.H - 12);
+    // aviso honesto conforme a setorização: AIP vigente (setores publicados) ou desenho ilustrativo
+    c.fillText(ESPACO_ATIVO.id === 'aip-vigente' ? 'SETORES AIP ENR 2.1 (A 23-2026, CONFERIR VIGENTE) · COSTA ILUSTRATIVA · TRÁFEGO FICTÍCIO · NÃO USAR PARA OPERAÇÃO'
+      : 'ESPAÇO AÉREO E COSTA ILUSTRATIVOS · TRÁFEGO FICTÍCIO · NÃO USAR PARA OPERAÇÃO', 12, this.H - 12);
     this.fundoSujo = false;
   }
 
