@@ -6,7 +6,10 @@ Situação: requisito registrado em 09/12/2026 pelo idealizador. Nada desta pág
 - A escala fica sob responsabilidade do **Supervisor / Chefe de Equipe** de cada órgão (APP-SP, APP-RJ, ACC-BS, ACC-CW).
 - O efetivo é **ativado em função do número de posições operacionais abertas**, não do número de setores.
 
-## Consequência no simulador
+## Feito em 09/12/2026
+- O quadro do Chefe de Equipe conta **posições abertas pelo movimento** do órgão (`core/efetivo.ts`), com controlador e assistente por posição e as posições de apoio da ICA 63-33. Mesma formulação (MCA 100-26) do modelo de escala de APP do idealizador.
+
+## Consequência no simulador (texto original)
 - Hoje `EFETIVO` (`ui/painel.ts`) conta 1 ATCO por **setor** e 1 Supervisor a cada 4 setores (estimativa de projeto).
 - Com setores agrupados num console (`docs/consoles_agrupados.md`), uma posição atende vários setores. O certo é contar **posições abertas da configuração ativa** = número de consoles. Ex.: 19 setores do ACC-BS agrupados em 8 consoles → 8 ATCO, não 19.
 - Próximo passo de código: trocar a base de `EFETIVO` de setores para posições da configuração (agrupamento) escolhida pelo Supervisor/Chefe.

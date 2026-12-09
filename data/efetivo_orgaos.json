@@ -1,0 +1,24 @@
+{
+  "_metodo": "Carga de trabalho e capacidade de setor ATC pelo MCA 100-26 (Anexo IV; conferir edição vigente): CT = (TCom + TTS) x 1,30 por aeronave; NRef (aeronaves simultâneas que uma posição comporta) = T/CT para T <= 900 s, ou Fb' + log_n(T - 840) com Fb' = 900/CT, n = 8160, máximo 18, para T > 900 s (Anexo IV, 2.1 a e b). Ocupação = demanda horária x T / 3600. Posições controle = arredondar para cima (ocupação total do órgão / NRef), entre 1 e o número de setores. Ativação das demais posições pela ICA 63-33 (conferir edição vigente).",
+  "_mesmo_modelo": "Mesma formulação do modelo de escala de APP do idealizador (repositório privado), para que o simulador e a escala deem o mesmo número.",
+  "_aviso": "CT usa a referência do CGNA citada no MCA 100-26 (Anexo IV, 3.2 e 5.4 b). T (permanência média no setor), setores atravessados por voo e fator de hora-pico são ESTIMATIVAS do projeto: trocar pelos valores do estudo de capacidade de cada setor e pelos dados horários do CGNA.",
+  "dias_mes": 31,
+  "fator_hora_pico": 0.09,
+  "_fator_hora_pico": "Fração do movimento diário na hora-pico. Estimativa do projeto (a validar com dados horários do CGNA).",
+  "nref_max": 18,
+  "base_log": 8160,
+  "tipos": {
+    "APP": { "CT": 80, "T": 600, "setores_por_voo": 1.5 },
+    "ACC": { "CT": 75, "T": 1200, "setores_por_voo": 2.5 }
+  },
+  "_tipos": "CT: MCA 100-26 Anexo IV 3.2 (até 80 s APP, 75 s ACC). T e setores_por_voo: estimativa do projeto.",
+  "assistente_por_posicao": 1,
+  "_assistente": "Decisão do idealizador (09/12/2026): cada posição aberta com controlador e assistente. Pela ICA 63-33 o assistente pode ser ativado só quando a ocupação passa do NRef sem assistente — ajustar quando houver TTS sem assistente por setor.",
+  "ica_63_33": {
+    "coordenador_min_posicoes_controle": 3,
+    "coordenador_por_posicoes_controle": 5,
+    "supervisor_min_posicoes_controle": 3,
+    "chefe_min_posicoes_operacionais": 7,
+    "_fonte": "ICA 63-33: coordenador com previsão de 3 ou mais posições controle (2.2.2.6.1); supervisor com 3 ou mais posições controle (2.2.2.7.1); chefe de equipe com 7 ou mais posições operacionais (2.2.2.8.1); NPO = controle + assistente + coordenador, supervisor e chefe contados à parte (2.12.1). Conferir edição vigente. 1 coordenador a cada 5 posições controle: regra do modelo de escala de APP, a conferir."
+  }
+}

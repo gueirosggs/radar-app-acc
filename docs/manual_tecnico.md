@@ -203,5 +203,15 @@ métricas são evidência, não critério de reprovação.
 | Sobrevoo por ACC | ponto aleatório dentro dos setores do órgão, proa aleatória, ±150 NM, FL330–390 semicircular | `novoSobrevooOrgao` | regra semicircular: ICA 100-12 (conferir edição vigente); demais, projeto | projeto |
 | Funções | ATCO (console), Supervisor, Chefe de Equipe, Instrutor (visão geral) | `CENARIOS` (`ui/painel.ts`) | definição de projeto | projeto |
 | Visão por função | ATCO/Supervisor/Chefe veem só o mapa e o quadro do próprio órgão; Instrutor vê os 4 | `aplicarFuncao`, `orgaosMapa`, `orgaoDestaque` (`view2d/tela.ts`) | definição de projeto | projeto |
-| Efetivo previsto | 1 Chefe por órgão; 1 Supervisor a cada 4 setores; 1 ATCO por setor aberto | `EFETIVO` (`ui/painel.ts`) | estimativa de projeto — **a validar com a DO-ATM/MODOP** | projeto |
+| Posições controle por órgão | ⌈ocupação / NRef⌉, entre 1 e o nº de setores; ocupação = demanda hora-pico × setores por voo × T / 3600 | `efetivoOrgao` (`core/efetivo.ts`) | MCA 100-26, Anexo IV, 2.1 (conferir edição vigente) | norma |
+| NRef | T/CT se T ≤ 900 s; senão 900/CT + log₈₁₆₀(T − 840) × (18 − 900/CT), máx. 18 | `nref` | MCA 100-26, Anexo IV, 2.1 a e b (conferir edição vigente) | norma |
+| CT por aeronave | APP 80 s; ACC 75 s | `data/efetivo_orgaos.json` | MCA 100-26, Anexo IV, 3.2 e 5.4 b — referência do CGNA (conferir edição vigente) | norma |
+| T (permanência no setor) | APP 600 s; ACC 1.200 s | idem | estimativa do projeto — **trocar pelo estudo de capacidade do setor** | projeto |
+| Setores atravessados por voo | APP 1,5; ACC 2,5 | idem | estimativa do projeto | projeto |
+| Fator de hora-pico | 9 % do movimento diário (movimento mensal ÷ 31) | idem | estimativa do projeto — validar com dados horários do CGNA | projeto |
+| Assistente | 1 por posição controle | idem | decisão do idealizador (09/12/2026); ICA 63-33 permite ativar só acima do NRef sem assistente | projeto |
+| Coordenador | com 3+ posições controle; 1 a cada 5 | idem | ICA 63-33, 2.2.2.6.1 (conferir edição vigente); "1 a cada 5": modelo de escala APP, a conferir | norma/projeto |
+| Supervisor | 1 com 3+ posições controle | idem | ICA 63-33, 2.2.2.7.1 (conferir edição vigente) | norma |
+| Chefe de Equipe | 1 com 7+ posições operacionais | idem | ICA 63-33, 2.2.2.8.1 (conferir edição vigente) | norma |
+| NPO | controle + assistente + coordenador; supervisor e chefe à parte | idem | ICA 63-33, 2.12.1 (conferir edição vigente) | norma |
 | Jurisdição | prefixo do `setor_aip` antes de " SECT" | `desenharQuadro` | AIP ENR 2.1 (A 23-2026; conferir edição vigente) | norma |

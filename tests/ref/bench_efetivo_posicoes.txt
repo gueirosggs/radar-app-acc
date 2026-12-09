@@ -1,0 +1,9 @@
+Efetivo por posições abertas (09/12/2026)
+Antes: efetivo = 1 ATCO por setor, 1 supervisor a cada 4 setores, 1 chefe (sem movimento).
+Depois (MCA 100-26 + ICA 63-33; T e hora-pico estimados), por órgão na AIP vigente:
+  APP-SP 13 setores: demanda 170/h, ocupação 42,5, NRef 7,5 → 6 controle + 6 assist + 2 coord + 1 spv + 1 chefe = 16
+  APP-RJ  7 setores: 72/h, 18,0, 7,5 → 3+3+1+1+1 = 9
+  ACC-BS 19 setores: 147/h, 122,8, 15,9 → 8+8+2+1+1 = 20   (antes: 19 ATCO + 5 spv + 1 chefe = 25)
+  ACC-CW  9 setores: 89/h, 74,4, 15,9 → 5+5+1+1+1 = 13
+Bundle main: 203,96 kB antes; depois ver linha abaixo. Testes 185 → 188.
+main depois: 207864 bytes
