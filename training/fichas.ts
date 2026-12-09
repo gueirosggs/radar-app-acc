@@ -192,6 +192,8 @@ export function lerEvidencias(json: string): Evidencias {
     throw new Error('Arquivo não é um export de evidências do simulador.');
   const ev: Evidencias = { fonte: String(d.fonte ?? ''), contagem: d.contagem as Record<string, number>, duracaoS: d.duracaoS };
   if (d.roteiro && typeof d.roteiro === 'object' && Array.isArray(d.roteiro.conflitos)) ev.resumo = resumoMetricas(d.roteiro);
+  // bloco básico ATM002 (basico.html): linhas de resumo prontas
+  else if (Array.isArray(d.resumo)) ev.resumo = d.resumo.filter(l => Array.isArray(l) && l.length === 2).map(([k, v]) => [String(k), String(v)] as [string, string]);
   return ev;
 }
 

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bloco básico ATM002 — Radar APP/ACC</title>
+<style>
+/* Mesma paleta do simulador (index.html): fundo escuro, acento âmbar; N1/N2/N3 sempre com rótulo escrito. */
+:root{color-scheme:dark;--bg:#0d0f11;--pn:#15181b;--ln:#2a2f35;--ink:#e6e9ec;--mut:#9aa3ab;--ac:#ff8c00;--ok:#5fd38d;--wa:#ffd60a;--er:#ff5a4f}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;height:100vh}
+#tela{flex:1 1 auto;min-width:0;position:relative}
+#tela canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+aside{width:360px;flex:0 0 360px;background:var(--pn);border-left:1px solid var(--ln);overflow:auto;padding:12px}
+h1{font-size:16px;margin:0 0 4px}
+h2{font-size:14px;margin:14px 0 6px;color:var(--ac)}
+.lin{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.lin label{color:var(--mut);min-width:90px}
+select,input,button,.botao{font:inherit;color:var(--ink);background:#1d2125;border:1px solid var(--ln);border-radius:6px;min-height:34px;padding:4px 8px}
+input[type=number],input[type=text]{width:110px}
+button,.botao{cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.pri{background:var(--ac);color:#111;border-color:var(--ac);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+#pergunta{font-size:15px;font-weight:600;margin:8px 0}
+.fb{font:13px ui-monospace,Menlo,Consolas,monospace;margin:6px 0;white-space:pre-line}
+.N1{color:var(--ok)}.N2{color:var(--wa)}.N3{color:var(--er)}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+td,th{border-bottom:1px solid var(--ln);padding:3px 4px;text-align:left}
+.fonte{font-size:12px;color:var(--mut);margin:6px 0}
+@media (max-width:800px){body{flex-direction:column;height:auto}#tela{height:70vh}aside{width:auto;flex:none;border-left:0}}
+</style>
+</head>
+<body>
+<div id="tela"><canvas id="cv" aria-label="Tela do exercício (norte magnético em cima, anéis a cada 10 NM)"></canvas></div>
+<aside id="painel"></aside>
+<script type="module" src="./ui/basico_app.ts"></script>
+</body>
+</html>

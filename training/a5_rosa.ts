@@ -107,57 +107,82 @@ export function procedimentoReferencia(X: number, R: number): InstrucaoProgramad
   ];
 }
 
+/** Estado de um A5 em andamento: usado pela simulação em lote (simularA5) e pela tela interativa (basico.html). */
+export interface EstadoA5 {
+  cfg: ConfigA5; ac: AeronaveA5[]; passos: number;
+  sepMin: number; tSep: number; par: [string, string];
+}
+
+export function iniciarA5(cfg: ConfigA5): EstadoA5 {
+  return { cfg, ac: criarAeronaves(cfg), passos: 0, sepMin: Infinity, tSep: 0, par: ['', ''] };
+}
+
+/** Instrução dada pelo aluno na tela interativa (conta como instrução recebida). */
+export function instruirA5(a: AeronaveA5, ins: Instrucao): void { aplicar(a, ins); }
+
+/**
+ * Um passo de cfg.passoS segundos, na ordem da referência: curva+avanço, gatilhos, gate (por aeronave);
+ * depois a menor separação entre qualquer par.
+ */
+export function passoA5(e: EstadoA5): void {
+  const { cfg, ac } = e;
+  e.passos++;
+  for (const a of ac) {
+    // 1) curva e 2) avanço: cinemática do motor único (core/sim.ts)
+    passoHorizontal(a, cfg.passoS);
+    // 3) gatilhos por distância voada
+    const prontos = a.pendentes.filter(p => p.gatilho.tipo === 'distancia_voada' && a.voadaNm >= p.gatilho.nm);
+    for (const p of prontos) aplicar(a, p.instrucao);
+    a.pendentes = a.pendentes.filter(p => !prontos.includes(p));
+    // 4) gate: cruzou a linha perpendicular ao curso original que passa pelo centro do gate?
+    if (a.gate === null) {
+      const ux = Math.sin(rad(a.cursoInicial)), uy = Math.cos(rad(a.cursoInicial));
+      const ao = (a.x - a.gx) * ux + (a.y - a.gy) * uy;
+      if (ao >= 0) {
+        const lat = Math.abs(-(a.x - a.gx) * uy + (a.y - a.gy) * ux);
+        a.gate = lat <= cfg.meiaLarguraGateNm;
+        a.tempoGateS = e.passos * cfg.passoS;
+      }
+    }
+  }
+  // separação mínima entre qualquer par, depois de mover todas
+  for (let i = 0; i < ac.length; i++)
+    for (let j = i + 1; j < ac.length; j++) {
+      const s = distancia(ac[i].x, ac[i].y, ac[j].x, ac[j].y);
+      if (s < e.sepMin) { e.sepMin = s; e.tSep = e.passos * cfg.passoS; e.par = [ac[i].id, ac[j].id]; }
+    }
+}
+
+/** Limite de tempo da referência: 3R / velocidade. */
+export const limiteA5S = (cfg: ConfigA5) => (3 * cfg.distanciaNm / cfg.velocidadeKt) * 3600;
+export const terminouA5 = (e: EstadoA5) => !e.ac.some(a => a.gate === null);
+
+export function resultadoA5(e: EstadoA5): ResultadoA5 {
+  const { cfg, ac } = e;
+  const noGate = ac.filter(a => a.gate).length;
+  const totalInstrucoes = ac.reduce((s, a) => s + a.instrucoesRecebidas, 0);
+  const tempos = ac.map(a => a.tempoGateS).filter((t): t is number => t !== null);
+  return {
+    separacaoMinimaNm: e.sepMin, instanteSeparacaoMinimaS: e.tSep, parSeparacaoMinima: e.par,
+    noGate, total: cfg.n, totalInstrucoes,
+    tempoUltimaNoGateS: tempos.length === cfg.n ? Math.max(...tempos) : null,
+    duracaoS: e.passos * cfg.passoS,
+  };
+}
+
 export function simularA5(cfg: ConfigA5, plano: (a: AeronaveA5) => InstrucaoProgramada[]): ResultadoA5 {
-  const ac = criarAeronaves(cfg);
-  for (const a of ac) a.pendentes = plano(a);
+  const e = iniciarA5(cfg);
+  for (const a of e.ac) a.pendentes = plano(a);
 
   // Instruções de início: na referência a 1ª proa já é o alvo antes do primeiro passo.
-  for (const a of ac) {
+  for (const a of e.ac) {
     for (const p of a.pendentes.filter(p => p.gatilho.tipo === 'inicio')) aplicar(a, p.instrucao);
     a.pendentes = a.pendentes.filter(p => p.gatilho.tipo !== 'inicio');
   }
 
   const dtH = cfg.passoS / 3600;                       // passo em horas
   const limiteH = (3 * cfg.distanciaNm) / cfg.velocidadeKt; // mesmo limite da referência
-  let tH = 0, passos = 0;
-  let sepMin = Infinity, tSep = 0, par: [string, string] = ['', ''];
-
-  while (tH < limiteH && ac.some(a => a.gate === null)) {
-    passos++;
-    for (const a of ac) {
-      // 1) curva e 2) avanço: cinemática do motor único (core/sim.ts)
-      passoHorizontal(a, cfg.passoS);
-      // 3) gatilhos por distância voada
-      const prontos = a.pendentes.filter(p => p.gatilho.tipo === 'distancia_voada' && a.voadaNm >= p.gatilho.nm);
-      for (const p of prontos) aplicar(a, p.instrucao);
-      a.pendentes = a.pendentes.filter(p => !prontos.includes(p));
-      // 4) gate: cruzou a linha perpendicular ao curso original que passa pelo centro do gate?
-      if (a.gate === null) {
-        const ux = Math.sin(rad(a.cursoInicial)), uy = Math.cos(rad(a.cursoInicial));
-        const ao = (a.x - a.gx) * ux + (a.y - a.gy) * uy;
-        if (ao >= 0) {
-          const lat = Math.abs(-(a.x - a.gx) * uy + (a.y - a.gy) * ux);
-          a.gate = lat <= cfg.meiaLarguraGateNm;
-          a.tempoGateS = passos * cfg.passoS;
-        }
-      }
-    }
-    // separação mínima entre qualquer par, depois de mover todas
-    for (let i = 0; i < ac.length; i++)
-      for (let j = i + 1; j < ac.length; j++) {
-        const s = distancia(ac[i].x, ac[i].y, ac[j].x, ac[j].y);
-        if (s < sepMin) { sepMin = s; tSep = passos * cfg.passoS; par = [ac[i].id, ac[j].id]; }
-      }
-    tH += dtH;
-  }
-
-  const noGate = ac.filter(a => a.gate).length;
-  const totalInstrucoes = ac.reduce((s, a) => s + a.instrucoesRecebidas, 0);
-  const tempos = ac.map(a => a.tempoGateS).filter((t): t is number => t !== null);
-  return {
-    separacaoMinimaNm: sepMin, instanteSeparacaoMinimaS: tSep, parSeparacaoMinima: par,
-    noGate, total: cfg.n, totalInstrucoes,
-    tempoUltimaNoGateS: tempos.length === cfg.n ? Math.max(...tempos) : null,
-    duracaoS: passos * cfg.passoS,
-  };
+  let tH = 0;
+  while (tH < limiteH && !terminouA5(e)) { passoA5(e); tH += dtH; }
+  return resultadoA5(e);
 }

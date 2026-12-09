@@ -10,6 +10,7 @@ export function montarSecaoFicha(painel: HTMLElement, obterSim: () => Simulacao)
   const s = document.createElement('section'); s.className = 'grp';
   s.innerHTML = `<h2>Ficha de instrução</h2>
     <div class="lin"><span class="btns"><a class="botao" href="./ficha.html" target="_blank" rel="noopener">Abrir ficha (tablet)</a>
+    <a class="botao" href="./basico.html" target="_blank" rel="noopener">Bloco básico ATM002</a>
     <button id="fiEvid" type="button">Exportar evidências</button></span></div>
     <p class="fonte">A ficha roda no tablet e guarda os dados nele. As evidências (contagens do log, sem indicativos) entram na ficha por arquivo.</p>`;
   painel.insertBefore(s, painel.querySelector('#sel'));

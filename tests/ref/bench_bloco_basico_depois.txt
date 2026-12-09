@@ -1,0 +1,7 @@
+Bloco básico ATM002 (basico.html) — medição antes/depois
+Antes: main-*.js 202,10 kB (gzip 53,05) · sem página do bloco básico · 165 testes
+Depois: main-*.js 202,23 kB (gzip 53,15; só o link no painel) · basico-*.js 20,01 kB (gzip 7,96) · 176 testes
+passoA5 (8 aeronaves): 10,0 µs/passo → a 16× são 16 passos/s, ~0,2 ms/s de CPU
+gerarItens (50 itens): 0,076 ms
+Refatoração do A5 em passos: teste de aceite contra a referência (tests/rosa.test.ts) inalterado, 19/19.
+Navegador (Playwright, vite preview): proa, ETO, rumo e A5 desenhados; exportação lida pela ficha; 0 erros de console.

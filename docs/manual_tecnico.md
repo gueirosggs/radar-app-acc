@@ -121,6 +121,12 @@ Atualizado em 08/12/2026. Fontes completas das normas: `data/normas.json`.
 | Escala N | N1 atingido, N2 parcial, N3 não atingido, NO não observado | `ESCALA_N` | ICEA ATM002 | norma |
 | Regra dos N3 | 4 ou mais = objetivo não atingido (indicativo) | `avaliar` | ICEA ATM002, ex. 0044/0045 | norma |
 | Limiares ATM002 | ver modelo `atm002-vetoracao` e `docs/atm002_atm015.md` §3.1 | `MODELOS` | ICEA ATM002 (2015/2021) | norma |
+| Bloco básico: tela | alcance 60 NM, anéis 10 NM, norte magnético em cima | `BASICO.raioTelaNm`, `BASICO.aneisNm` | projeto | projeto |
+| Bloco básico: histórico | 5 pontos a cada 30 s (velocidade e proa) | `BASICO.historicoS`, `BASICO.pontosHistorico` | projeto (o ATM002 estima pela tela do curso) | a validar |
+| Bloco básico: vídeo-mapa (A4) | 6 fixos, 20 s de estudo; resultado só em NM (sem limiar no ATM002) | `BASICO.fixosMapa`, `BASICO.estudoMapaS` | módulo §3 A4 | a validar |
+| Bloco básico: ETO 2–3 min | classificado N2 com aviso (faixa ausente no manual) | `nivelEto` | ICEA ATM002 (lacuna do manual) | a validar |
+| Bloco básico: itens | gerador mulberry32 por semente; distância alterna ≤ 15 e > 15 NM; velocidade 140–480 kt; ETO 8–40 NM a 180–460 kt | `gerarItens` | projeto | projeto |
+| Bloco básico: curva no A5 | N1 < 30° · N2 30–45° · N3 > 45° por instrução | `nivelCurva` | ICEA ATM002 | norma |
 | Escala A–E | A 7, B 6, C 5, D 1, E 0 | `ESCALA_AE` | ICEA, ficha da prática integrada ATM015 | norma |
 | Pesos dos itens | 1 (editável) | `MODELOS` | anexos A–AA da Sistemática não lidos | projeto |
 | Conceitos | Ótimo ≥ 90; Bom 80–90; Regular 70–80; Insuficiente < 70 | `conceito` | Sistemática ATM015 2022 (o PUD 2021 diverge) | norma |
