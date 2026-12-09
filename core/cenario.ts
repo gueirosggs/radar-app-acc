@@ -30,6 +30,7 @@ import accCw from '../data/airspace/acc_cw.geojson?raw';
 import accBs from '../data/airspace/acc_bs.geojson?raw';
 import tmaSp2000 from '../data/variantes/tma_sp_2000.geojson?raw';
 import setorizado from '../data/variantes/setorizado.geojson?raw';
+import aipVigente from '../data/variantes/aip_vigente.geojson?raw';
 import frequenciasJson from '../data/frequencias_ilustrativas.json';
 import { distancia, norm360, rad, rumo, paraMagnetico, paraVerdadeiro, DECLINACAO_W_PADRAO } from './geo';
 import { PROJ_CRCEA_SE, paraNM } from './projection';
@@ -49,6 +50,9 @@ interface Aerodromo { icao: string; nome: string; arp: { lat: number; lon: numbe
 export const AERODROMOS = (airportsJson as unknown as { aerodromos: Aerodromo[] }).aerodromos;
 export const DELEGACAO = delegacaoJson as unknown as { fases: Delegacao[]; fase_vigente: string; titular: string };
 const vols = (...arqs: string[]) => carregarVolumes(arqs.flatMap(t => JSON.parse(t).features), PROJ_CRCEA_SE);
+/** Setores da variante AIP, na ordem do arquivo (tools/importar_setores_aip.py), filtrados por órgão. */
+const SETORES_AIP: string[] = (JSON.parse(aipVigente).features as { properties: { orgao: string } }[]).map(f => f.properties.orgao);
+const aip = (org: string) => SETORES_AIP.filter(s => s.startsWith(org + ' '));
 
 /**
  * Espaços aéreos selecionáveis. `padrao`: polígonos ilustrativos da Fase 1. `tma-sp-2000`: variante histórica
@@ -77,6 +81,18 @@ export const ESPACOS: EspacoAereo[] = [
       { nome: 'ACC-BS completo (console único)', setores: ['ACC-BS 1', 'ACC-BS 2', 'ACC-BS 3', 'ACC-BS 4'] },
       { nome: 'ACC-CW baixo (1 + 3)', setores: ['ACC-CW 1', 'ACC-CW 3'] },
       { nome: 'ACC-CW alto (2 + 4)', setores: ['ACC-CW 2', 'ACC-CW 4'] },
+    ] },
+  // Setores REAIS publicados: AIP Brasil ENR 2.1, AIRAC A 23-2026 (vigente 26/11/2026) — conferir edição vigente.
+  // Geometria e limites verticais da AIP; frequências continuam fictícias; sem corredor (não existe na AIP).
+  // Simplificações: docs/setorizacao_aip.md (CTR não importada, setores "F" fora, prioridade do setor embutido).
+  { id: 'aip-vigente', nome: 'AIP vigente (ENR 2.1, A 23-2026: APP-SP, APP-RJ, ACC-CW e ACC-BS por setor)', volumes: vols(aipVigente),
+    consoles: SETORES_AIP, apelidos: {},
+    agrupamentos: [
+      { nome: 'APP-SP completo (13 setores, console único)', setores: aip('APP-SP') },
+      { nome: 'APP-SP baixos (09 a 12, até FL100)', setores: ['APP-SP 09', 'APP-SP 10', 'APP-SP 11', 'APP-SP 12'] },
+      { nome: 'APP-RJ completo (7 setores, console único)', setores: aip('APP-RJ') },
+      { nome: 'ACC-CW na área do simulador (console único)', setores: aip('ACC-CW') },
+      { nome: 'ACC-BS na área do simulador (console único)', setores: aip('ACC-BS') },
     ] },
   { id: 'tma-sp-2000', nome: 'TMA-SP anos 2000 (reconstrução ilustrativa)', volumes: vols(tmaSp2000, tmaRj, corredor, accCw, accBs),
     consoles: ['APP-SP S1', 'APP-SP S2', 'APP-SP S3', 'APP-SP S4', 'APP-SP S5', 'APP-SP VFR', 'APP-RJ', 'ACC-CW', 'ACC-BS'], apelidos: { 'APP-SP': 'APP-SP S3' },

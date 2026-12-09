@@ -1,0 +1,45 @@
+import { describe, it, expect } from 'vitest';
+import { Simulacao, VOLUMES, usarEspaco, pontoAero, ESPACOS } from '../core/cenario';
+import { setorDono } from '../core/airspace';
+import geo from '../data/variantes/aip_vigente.geojson?raw';
+
+// Variante 'aip-vigente': setores da AIP Brasil ENR 2.1, AIRAC A 23-2026 (conferir edição vigente).
+describe('setorização AIP vigente (ENR 2.1)', () => {
+  const fc = JSON.parse(geo) as { features: { properties: Record<string, unknown>; geometry: { coordinates: number[][][] } }[] };
+
+  it('47 setores, todos citando a AIP, polígonos fechados e sem frequência real no arquivo', () => {
+    expect(fc.features.length).toBe(47);
+    for (const f of fc.features) {
+      expect(String(f.properties.fonte)).toMatch(/AIP Brasil ENR 2\.1.*conferir edição vigente/);
+      const a = f.geometry.coordinates[0];
+      expect(a[0]).toEqual(a[a.length - 1]);
+      expect(JSON.stringify(f.properties)).not.toMatch(/MHZ|\d{3}\.\d{3}/);
+    }
+    expect(fc.features.some(f => String(f.properties.nome).endsWith('F'))).toBe(false);   // setores "F" fora
+  });
+
+  it('setor dono nos aeródromos (setor embutido de teto mais baixo vence)', () => {
+    usarEspaco('aip-vigente');
+    const d = (icao: string, alt: number) => { const p = pontoAero(icao); return setorDono(VOLUMES, p.x, p.y, alt)?.orgao; };
+    expect(d('SBSP', 3000)).toBe('APP-SP 10');
+    expect(d('SBGR', 3000)).toBe('APP-SP 09');
+    expect(d('SBGR', 15000)).toBe('APP-SP 07');
+    expect(d('SBKP', 3000)).toBe('APP-SP 11');
+    expect(d('SBGL', 2000)).toBe('APP-RJ 06');
+    expect(d('SBRJ', 2000)).toBe('APP-RJ 07');
+    expect(d('SBRJ', 30000)).toBe('ACC-CW 08');
+    expect(d('SBSP', 30000)).toBe('ACC-BS 04');
+    usarEspaco('padrao');
+  });
+
+  it('agrupamentos só usam setores do espaço e o motor roda sem órgão genérico', () => {
+    const e = ESPACOS.find(x => x.id === 'aip-vigente')!;
+    for (const g of e.agrupamentos ?? []) for (const s of g.setores) expect(e.consoles).toContain(s);
+    const s = new Simulacao({ n: 40, seed: 11, espaco: 'aip-vigente' });
+    const donos = new Set<string>();
+    for (let k = 0; k < 900; k++) { s.passo1s(); for (const t of s.trafegos) if (t.dono) donos.add(t.dono); }
+    for (const o of donos) expect(o).not.toMatch(/^(APP-SP|APP-RJ|ACC-CW|ACC-BS)$/);
+    expect([...donos].some(o => o.startsWith('APP-SP '))).toBe(true);
+    usarEspaco('padrao');
+  });
+});

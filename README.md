@@ -54,6 +54,7 @@ npm run bench:core -- 150     # tick do núcleo
 - Fichas eletrônicas de acompanhamento e avaliação para tablet (`ficha.html`): `docs/fichas_eletronicas.md`.
 - Cenários prontos FO-01 a FO-06, passos 1 a 3 da progressão (FO-06 com passo 4: pedidos de nível, desvio, direto e descida) (tráfego fixo que cria a situação de treino, métricas no painel e na ficha): `docs/cenarios_prontos.md`.
 - Espaço "Setorizado": APP-SP, ACC-CW e ACC-BS por setor, com frequências fictícias: `docs/setorizacao_frequencias.md`.
+- Espaço "AIP vigente": setores reais da AIP ENR 2.1 (A 23-2026) para APP-SP, APP-RJ, ACC-CW e ACC-BS: `docs/setorizacao_aip.md`.
 - Várias telas: cada setor de ACC/APP em outra janela/monitor ou, com `npm run servidor`, em outro computador da rede (réplica da tela do instrutor): `docs/varias_telas.md`.
 - Console com vários setores (APP-SP 2000: 6 setores; console único, alimentação, cruzamentos, finais ou o seu agrupamento): `docs/consoles_agrupados.md`.
 - Bloco básico ATM002 (proa, distância, rumo, velocidade, ETO, vídeo-mapa e rosa dos ventos, com N1/N2/N3 e evidência para a ficha): `basico.html`, `docs/bloco_basico_atm002.md`.

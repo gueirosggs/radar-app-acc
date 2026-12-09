@@ -20,12 +20,19 @@ Atualizado em 08/12/2026. Fontes completas das normas: `data/normas.json`.
 | Pistas em uso | SBSP 17R, SBGR 10L, SBKP 15, SBRJ 20L, SBGL 10 | `core/cenario.ts` `PISTAS_EM_USO` | ilustrativo (Fase 1) | projeto |
 | Paralelas como pista única | afastamento < 760 m | `data/airports.json` `_regra_paralelas` | ICAO Doc 4444 | norma |
 | Polígonos TMA/ACC, corredor, costa | ilustrativos | `data/airspace`, `data/coast.geojson`, `data/delegacao.json` | regra da Fase 1 | projeto |
-| Espaço aéreo selecionável | `padrao` · `setorizado` · `tma-sp-2000` | `cfg.espaco`, `ESPACOS` (`core/cenario.ts`); URL `?espaco=` | pedido do idealizador (08/12/2026) | projeto |
+| Espaço aéreo selecionável | `padrao` · `setorizado` · `aip-vigente` · `tma-sp-2000` | `cfg.espaco`, `ESPACOS` (`core/cenario.ts`); URL `?espaco=` | pedido do idealizador (08/12/2026) | projeto |
 | Setorizado: APP-SP | 1 final (20 NM no meio SBSP–SBGR, solo–7.000 ft); 2 norte / 3 sul (até FL145); 4 alto (FL145–FL195) | `tools/gerar_setorizacao_ilustrativa.py` | ilustrativo (projeto) | projeto |
 | Setorizado: ACC-CW e ACC-BS | divisão em 45°W (oeste/leste) e FL245 (baixo/alto): setores 1–4 | idem | ilustrativo (projeto) | projeto |
 | Corredor SP-RJ: eixo | 090/270°M (068/248°V com 22°W), centro no meio SBSP–SBRJ; 120 × 30 NM; 6.000 ft–FL195 | `tools/gerar_espaco_ilustrativo.py` (`EIXO_MAG`, `faixa`); `core/cenario.ts` `EIXO_CORREDOR` | decisão do usuário 08/12/2026 (paralelo à base da tela em norte magnético); **suposição de desenho: conferir AIP ENR 3 / ENRC** | a validar |
 | Ponte aérea: trilha | 5 NM à direita do eixo; entrada e saída a 25 NM do centro; cruzeiro 15.000 (090°M) / 16.000 ft (270°M); saída a 11.000 ft | `trilhaPonte`, `PONTE_ENTRADA_NM`, `novaPonte` | projeto; semicircular ICA 100-12 / Anexo 2 (conferir edição vigente) | projeto |
 | Setorizado: corredor SP-RJ | titular → ACC-CW 3; delegado ao APP-SP → APP-SP 2 | `ESPACOS[1].apelidos` | projeto | projeto |
+| AIP vigente: setores | TMA-SP 01–13, TMA-RJ 01–07, FIR Curitiba 05–11/17/18, FIR Brasília 01A/01B/02/03 (L/U em FL350), 04–09, 10A–C, 18 (47 setores) | `data/variantes/aip_vigente.geojson`, `tools/importar_setores_aip.py` | AIP Brasil ENR 2.1, AIRAC A 23-2026, vigente 26/11/2026 | conferir edição vigente |
+| AIP vigente: área de recorte | setor de FIR entra se tiver vértice em 26°30'S–19°S × 49°30'W–40°30'W | `CAIXA` (importador) | projeto (mesma caixa dos ACC ilustrativos) | projeto |
+| AIP vigente: piso da TMA | piso publicado em FT (5500/6500/1000 FT AMSL) → solo no simulador (CTR da AD 2.17 não importada); publicado em `piso_aip_ft` | importador | projeto | a conferir |
+| AIP vigente: prioridade | TMA: 60 + (25000 − teto)/1000 (setor embutido de teto mais baixo vence); ACC: 10 | importador | projeto (leitura da sobreposição) | a conferir com MODOP |
+| AIP vigente: excluídos | setores "F" (SP 02F/03F, RJ 03F/04F, CW 06F/18F) e BS 07A/07B (alternativas sobrepostas) | `EXCLUIR` (importador) | projeto | a conferir |
+| AIP vigente: UNL / GND | 60000 ft / 0 ft | importador | projeto (igual aos ACC ilustrativos) | projeto |
+| AIP vigente: frequências | fictícias (`frequencias_ilustrativas.json`), evitando as que aparecem no ENR 2.1 | importador | projeto | projeto |
 | Frequências por órgão/setor | fictícias, 118,000–136,975 MHz, canais de 25 kHz, sem 121,500 | `data/frequencias_ilustrativas.json`, `frequencia()` | Anexo 10 Vol. V (faixa; conferir edição vigente); valores de projeto | projeto |
 | TMA-SP 2000: contorno | corpo de 40 NM (meio SBSP–SBGR) + cabeça de 25 NM em 22°57'S 46°51'W; solo–FL195 | `tools/gerar_tma_sp_2000.py` | reconstrução ilustrativa ("boneco de neve"); trocar pela carta da época | a validar |
 | TMA-SP 2000: finais S4/S5 | 12 NM no aeródromo, solo–6.000 ft, cortadas pela mediatriz SBSP–SBGR | idem | reconstrução ilustrativa | a validar |
@@ -44,7 +51,7 @@ Atualizado em 08/12/2026. Fontes completas das normas: `data/normas.json`.
 | Rede: limites do servidor | mensagem ≤ 8 MiB; 40 conexões/sala; 5 s para entrar; ping 20 s; 5 chaves erradas/IP/min → bloqueio 60 s; fila > 16 MiB derruba cliente lento; sala `[A-Za-z0-9_-]{1,40}` | `LIMITES` em `tools/servidor_rede.ts` | projeto | projeto |
 | Rede: reconexão | 1 s, dobrando até 15 s; fila offline ≤ 1000 mensagens; lacuna de sequência → diário inteiro | `RECONEXAO_MAX_MS` em `core/espelho_rede.ts`; `ReplicaEspelho` | projeto | projeto |
 | Console agrupado | setores separados por " + "; passagem interna automática ao cruzar (`emS = 0`), registrada com `interno`; frequências acopladas "f1/f2" | `core/cenario.ts` `SEP_CONSOLE`, `setoresDoConsole`, `mesmoConsole`, `handoffAutomatico`, `estadoHandoff` | projeto (agrupamento de setores) | projeto |
-| Agrupamentos prontos | TMA-SP 2000: completo, alimentação (S1+S2), cruzamentos (S1+S2+S3), finais (S4+S5), IFR sem VFR; setorizado: órgão completo, ACC-CW baixo/alto | `ESPACOS[].agrupamentos` | projeto | a validar |
+| Agrupamentos prontos | TMA-SP 2000: completo, alimentação (S1+S2), cruzamentos (S1+S2+S3), finais (S4+S5), IFR sem VFR; setorizado: órgão completo, ACC-CW baixo/alto; AIP vigente: APP-SP completo, APP-SP baixos (09–12), APP-RJ completo, ACC-CW e ACC-BS na área | `ESPACOS[].agrupamentos` | projeto | a validar |
 | Consoles humanos | console do instrutor + consoles das telas de setor abertas; os demais são automáticos | `cfg.consolesHumanos`, `automatico()` | projeto | projeto |
 
 ## 2. Rotas, fixos e plano de voo
