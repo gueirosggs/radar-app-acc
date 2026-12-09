@@ -8,3 +8,28 @@ Depois, por turno (posições / na sala com rendição) e efetivo (EO ICA / EO c
 Sequência (ciclo P1 P2 P3 F F): turno 8,25 h ≤ 10; descanso ok; 4 dias seguidos ≤ 6; 7 folgas ≥ 4; 148,5 h/mês ≤ 150.
 Achado: ciclo T M N viola a Tab. 5 (7h45 de descanso entre M e N com a passagem).
 Bundle main: 207,86 kB → 214,87 kB. Testes 188 → 193.
+npm warn exec The following package was not found and will be installed: tsx@4.23.15
+/home/user/radar-app-acc/data/airspace/tma_sp.geojson:2
+ "type": "FeatureCollection",
+       ^
+
+SyntaxError: Unexpected token ':'
+    at wrapSafe (node:internal/modules/cjs/loader:1713:18)
+    at Module._compile (node:internal/modules/cjs/loader:1755:20)
+    at node:internal/modules/cjs/loader:1913:10
+    at Object.transformer (/root/.npm/_npx/fd45a72a545557e9/node_modules/tsx/dist/register-B1c7OH6V.cjs:22:1725)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at <anonymous> (/home/user/radar-app-acc/core/cenario.ts:27:19)
+
+Node.js v22.23.5
+
+## 09/12/2026 — regiões (1 supervisor/região no pico)
+Antes: ACC-BS sala pico 23, EO 117/143; ACC-CW 15, EO 68/85
+APP-SP sup/turno 3/3/1 sala 37/37/6 EO 165 203
+APP-RJ sup/turno 1/1/1 sala 10/10/4 EO 45 57
+ACC-BS sup/turno 3/3/1 sala 24/24/10 EO 122 148
+ACC-CW sup/turno 2/2/1 sala 16/16/6 EO 73 89

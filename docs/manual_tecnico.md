@@ -220,7 +220,7 @@ métricas são evidência, não critério de reprovação.
 ## 11. Pessoal com fadiga (ICA 63-33; conferir edição vigente)
 | Parâmetro | Valor | Onde | Fonte | Tipo |
 |---|---|---|---|---|
-| Composição no pico | controle + assistente por posição; supervisores ⌈controles/5⌉; chefe com 7+ posições | `composicao` (`core/efetivo.ts`) | idealizador, 09/12/2026 ("13 × 2 + 3 supervisores"); chefe: ICA 63-33 2.2.2.8.1 | idealizador/norma |
+| Composição no pico | controle + assistente por posição; supervisores = 1 por região no pico (APP-SP 3, ACC-BS 3, ACC-CW 2), senão ⌈controles/5⌉; chefe com 7+ posições | `composicao` (`core/efetivo.ts`) | idealizador, 09/12/2026 ("13 × 2 + 3 supervisores"); chefe: ICA 63-33 2.2.2.8.1 | idealizador/norma |
 | Posições no pico informadas | APP-SP 13 | `posicoes_pico_informadas` | idealizador | idealizador |
 | Classe do órgão | APP: >400 mil = 1; >200 mil = 2; >90 mil = 3; senão 4. ACC: >400 mil = 1; >200 mil = 2; senão 3 (movimento anual ≈ jan/2024 × 12) | `classeOrgao` | ICA 63-33 2.3, Tab. 1 | norma |
 | Rendição no turno | pessoas = ⌈(ctl+ass) × (ocupação máx + intervalo)/ocupação máx⌉; classes 1–2: 2 h + 30 min; 3–4: 3 h + 15 min; supervisor fora | `rendicao` | ICA 63-33 2.5.3.4.1 Tab. 4; 2.5.4.2.2 Tab. 6 | norma |

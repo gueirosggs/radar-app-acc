@@ -32,3 +32,13 @@ describe('sequência dos turnos', () => {
     expect(w.ok).toBe(false);
   });
 });
+
+describe('regiões do órgão', () => {
+  it('ACC-BS com 3 regiões: 3 supervisores no pico; ACC-CW com 2', async () => {
+    const { pessoalOrgao, composicao } = await import('../core/efetivo');
+    expect(pessoalOrgao('ACC-BS', 28).turnos[0].comp.supervisores).toBe(3);
+    expect(pessoalOrgao('ACC-CW', 18).turnos[0].comp.supervisores).toBe(2);
+    expect(composicao(2, 3, false).supervisores).toBe(1);
+    expect(composicao(13).supervisores).toBe(3);
+  });
+});

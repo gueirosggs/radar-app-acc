@@ -55,9 +55,11 @@ export function classeOrgao(orgao: string, movimentoAnual: number): number {
 
 export interface Composicao { controle: number; assistentes: number; supervisores: number; chefe: number; npo: number }
 /** Composição decidida pelo idealizador: controlador + assistente por posição; supervisores = ⌈controles/5⌉; chefe com 7+. */
-export function composicao(controle: number): Composicao {
+export function composicao(controle: number, regioes = 0, pico = false): Composicao {
   const c = cfg.composicao, assistentes = controle * c.assistente_por_controle;
-  const supervisores = controle ? Math.ceil(controle / c.controles_por_supervisor) : 0;
+  const porPosicao = controle ? Math.ceil(controle / c.controles_por_supervisor) : 0;
+  // regiões do órgão (idealizador): no pico, 1 supervisor por região; fora dele, ⌈controles/5⌉ sem passar das regiões
+  const supervisores = !controle ? 0 : regioes ? (pico ? regioes : Math.min(regioes, porPosicao)) : porPosicao;
   const base = controle + assistentes + supervisores, chefe = base >= c.chefe_min_posicoes_operacionais ? 1 : 0;
   return { controle, assistentes, supervisores, chefe, npo: base + chefe };
 }
@@ -86,7 +88,8 @@ export function pessoalOrgao(orgao: string, setoresMax: number): Pessoal {
   const turnos: Turno[] = cfg.turnos.map(t => {
     const frac = 'fracao_pico' in t ? (t as { fracao_pico: number }).fracao_pico : 1;
     const ctl = frac === 1 ? pico : Math.min(setoresMax, Math.max(1, Math.ceil(ef.ocupacao * frac / ef.nref)));
-    const comp = composicao(ctl), rod = rendicao(comp.controle + comp.assistentes, classe);
+    const nReg = ((cfg as { regioes?: Record<string, string[]> }).regioes?.[orgao] ?? []).length;
+    const comp = composicao(ctl, nReg, frac === 1), rod = rendicao(comp.controle + comp.assistentes, classe);
     const sala = rod + comp.supervisores + comp.chefe;
     return { id: t.id, ini: t.ini, fim: t.fim, dt: t.fim - t.ini + t.passagem_h, pcrcc: temPcrcc(t.ini, t.fim), comp, sala, rendicao: sala - comp.npo };
   });
