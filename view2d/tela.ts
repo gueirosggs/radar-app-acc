@@ -333,18 +333,23 @@ export class Tela2D {
       }
     }
     // Point Merge de SBGR (core/pms.ts): pernas de sequenciamento (arcos) e merge point. O nome do merge point
-    // fica sempre (é o fixo do "direto"); os demais rótulos seguem a escolha de rótulos (aeródromos).
+    // e os das pontas das pernas ficam sempre; os intermediários seguem a escolha de rótulos (aeródromos).
     if (this.sim.cfg.pms) {
-      const g = GEOMETRIA_PMS;
-      c.strokeStyle = t.mapa; c.fillStyle = t.mapa; c.lineWidth = 1; c.setLineDash([6, 3]);
+      const g = GEOMETRIA_PMS, cor = t.procedimento ?? t.esmaecido;
+      c.save(); c.strokeStyle = cor; c.fillStyle = cor; c.lineWidth = 2; c.setLineDash([8, 4]); c.font = '11px system-ui,sans-serif';
       for (const perna of [g.pernaA, g.pernaB]) {
         c.beginPath(); perna.forEach((p, k) => (k ? c.lineTo(this.sx(p.x, p.y), this.sy(p.x, p.y)) : c.moveTo(this.sx(p.x, p.y), this.sy(p.x, p.y)))); c.stroke();
-        if (rot.aerodromos) { const f = perna[perna.length - 1]; c.fillText(f.nome, this.sx(f.x, f.y) + 5, this.sy(f.x, f.y) - 4); }
+        perna.forEach((p, k) => {   // pontos da perna; nomes das pontas sempre, os intermediários com rótulos de aeródromos
+          const x = this.sx(p.x, p.y), y = this.sy(p.x, p.y);
+          c.fillRect(x - 2, y - 2, 4, 4);
+          if (k === 0 || k === perna.length - 1 || rot.aerodromos) c.fillText(p.nome, x + 5, y - 4);
+        });
       }
       c.setLineDash([]);
       const mx = this.sx(g.merge.x, g.merge.y), my = this.sy(g.merge.x, g.merge.y);
-      c.beginPath(); c.moveTo(mx, my - 6); c.lineTo(mx + 5, my + 4); c.lineTo(mx - 5, my + 4); c.closePath(); c.stroke();
-      c.fillText(g.merge.nome, mx + 7, my + 4);
+      c.beginPath(); c.moveTo(mx, my - 8); c.lineTo(mx + 7, my + 5); c.lineTo(mx - 7, my + 5); c.closePath(); c.stroke();
+      c.font = 'bold 12px system-ui,sans-serif'; c.fillText(g.merge.nome, mx + 9, my + 4);
+      c.restore();
     }
     // indicador de norte (canto superior direito): V = verdadeiro, M = magnético
     this.desenharNorte(c);

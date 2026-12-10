@@ -310,3 +310,5 @@ Geometria ILUSTRATIVA: o merge point real (SANPA) e as pernas da STAR estão nas
 | Aeronave vetorada ou em espera | sai do sequenciamento automático | decisão de projeto |
 | Chave | painel "Point Merge SBGR" (padrão ligado); vale para as chegadas geradas depois | decisão de projeto |
 | Medição | ver tests/ref/bench_pms.txt | medido |
+| Desenho na tela | pernas tracejadas, traço de 2 px, pontos marcados; nomes das pontas sempre, intermediários com rótulos de aeródromos; GRM1 em negrito | decisão de projeto |
+| Cor (Tema.procedimento) | sala iluminada #6e1a52 (3,9:1); STARS #ff6ad5 (8,3:1); SAGITARIO #ffa6e0 (4,6:1). Antes usava a cor do mapa: 1,54:1, 2,54:1 e 2,21:1 | WCAG 2.1, 1.4.11 (≥ 3:1 para elementos gráficos; conferir edição vigente); medido com razaoContraste |

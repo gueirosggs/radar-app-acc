@@ -24,6 +24,8 @@ export interface Tema {
   previsto: string;        // STCA previsto / esteira
   selecao: string;         // anel laranja da selecionada (prompt principal)
   regua: string; aneis: string;
+  /** Procedimentos desenhados (Point Merge): ≥ 3:1 sobre o fundo (WCAG 2.1, 1.4.11, contraste não textual; conferir edição vigente). Sem ele, usa esmaecido. */
+  procedimento?: string;
   /**
    * Caixas de estado atrás do indicativo (opcional). Quando existem, o estado é dado pela caixa e o texto
    * fica na cor da caixa ("texto"); sem caixas, o estado é dado pela cor do texto (alerta/previsto).
@@ -43,7 +45,7 @@ export const TEMAS: Record<string, Tema> = {
     // volumes: só segmentação (não é leitura) — tons escuros de matizes diferentes, ≈ 2,8–3,6:1
     volume: { 'APP-SP': '#2f5a3c', 'APP-RJ': '#2f5260', 'ACC-CW': '#4a3a66', 'ACC-BS': '#5a5420' },
     rotulo: '#000000', esmaecido: '#404040', alerta: '#6b0000', previsto: '#000000', selecao: '#7a3300',
-    regua: '#003f6b', aneis: '#8a8a8a',
+    regua: '#003f6b', aneis: '#8a8a8a', procedimento: '#6e1a52',
     caixas: {
       alerta: { fundo: '#c00000', texto: '#ffffff', pisca: true },     // 6,5:1
       cautela: { fundo: '#ffe61f', texto: '#000000', pisca: false },   // 16,6:1
@@ -55,13 +57,13 @@ export const TEMAS: Record<string, Tema> = {
     nome: 'STARS (inspirado)', fundo: '#000000', mapa: '#4a4f55', costa: '#3a6a8c',
     volume: { 'APP-SP': '#3d6b4f', 'APP-RJ': '#3d5f6b', 'ACC-CW': '#5a4f6e', 'ACC-BS': '#5c5c3a' },
     rotulo: '#ffffff', esmaecido: '#4f9a4f', alerta: '#ff3b30', previsto: '#ffd60a', selecao: '#ff8c00',
-    regua: '#00d0ff', aneis: '#2c3136',
+    regua: '#00d0ff', aneis: '#2c3136', procedimento: '#ff6ad5',
   },
   sagitario: {
     nome: 'SAGITARIO cinza (inspirado)', fundo: '#4a4f54', mapa: '#7d858c', costa: '#9bb3c4',
     volume: { 'APP-SP': '#6f8f78', 'APP-RJ': '#6f8a92', 'ACC-CW': '#857c96', 'ACC-BS': '#8c8a6a' },
     rotulo: '#ffffff', esmaecido: '#b9c0c6', alerta: '#ffb0a6', previsto: '#ffe14d', selecao: '#ffb347',
-    regua: '#7fe3ff', aneis: '#5b6167',
+    regua: '#7fe3ff', aneis: '#5b6167', procedimento: '#ffa6e0',
   },
 };
 /** Ponto de partida do tema personalizado (o operador troca fundo, rótulo e esmaecido). */
