@@ -356,3 +356,31 @@ Nomes sintéticos (com dígito), como os demais fixos: STAR reais com designador
 | GRM1 | SANPA | merge point |
 | GR10A–GR10B | GR283, LOMEN (IAF) | depois do merge point, pistas 10 |
 | GR28A–GR28C | GR253, GR254, UTKUG (IAF) | depois do merge point, pistas 28 |
+
+## 18. Painel do supervisor, F1 (core/supervisor.ts; ui/supervisor_ui.ts; detalhes em docs/supervisor_f1.md)
+Tudo é evidência para o supervisor decidir: nenhuma ação automática, nada de aprovação ou reprovação.
+
+| Parâmetro | Valor | Fonte | Onde |
+|---|---|---|---|
+| NRef/NPico por T | Tab. 17 (ACC), 18 (APP), 19 (APP finais), transcritas | MCA 100-26 (2025), Anexo IV — conferir no PDF e na edição vigente; valores declarados do órgão prevalecem | `data/capacidade_setor.json`, `capacidadePorT` |
+| T por tipo de setor | APP 10 min → 8/9; ACC 20 min → 15/19 | projeto (`data/efetivo_orgaos.json`), a substituir pelo T ou valor declarado de cada setor | `capacidadeSetor` |
+| Setores finais de APP | nenhum (lista vazia) | a informar pelo órgão | `SETORES_FINAIS` |
+| Capacidade de agrupamento | menor NRef e menor NPico dos setores | MCA 100-26, Anexo IV, NOTA ao 3.3.1 | `capacidadeConsole` |
+| Tempo máximo entre NRef e NPico | 19 min em 1 h | MCA 100-26 | `PARAM_SUPERVISOR.duracaoNPicoMin` |
+| Vermelho | carga agora > NRef | definição do idealizador (10/12/2026) | `nivelAlerta` |
+| Amarelo | agora ≥ NRef − 1, ou previsão > NRef no horizonte | projeto (margem) | `PARAM_SUPERVISOR.margemAmarelo` = 1 |
+| Horizonte da previsão | 20 min, de minuto em minuto | projeto | `PARAM_SUPERVISOR.horizonteMin` |
+| Previsão refeita | a cada 15 s de simulação | projeto (custo: `tests/ref/bench_supervisor.txt`) | `PREVISAO_CADA_S` |
+| Saturação (SAT) | acima do NPico, ou acima do NRef com mais de 19 min acima dele na hora | MCA 100-26 (XXIX, XXXV) | `MonitorCarga.avaliar` |
+| Minutos acima do NRef | amostra de 1 min, janela de 1 h, por console | MCA 100-26 (contagem da hora) | `MonitorCarga` |
+| Setor a abrir | maior soma (agora + máxima prevista); empate pelo nome | projeto | `MonitorCarga.avaliar` |
+| Configuração inicial | console do aluno como está; um console por órgão para o resto | projeto | `ConfiguracaoSetores` |
+| Abrir e fechar | só setores do mesmo órgão; console do aluno travado | ICA 100-22 (2023), 5.2.1.5 a 5.2.1.8 | `ConfiguracaoSetores` |
+| Códigos do LRO | 16 códigos (ABS, AGS, VRM, SAT, NRM, ATF, PSV, OCT, RAD, ADS, VHF, RED, CON, FPL, MET, RTN) | lista de projeto, a validar; modelo do órgão prevalece | `CODIGOS_LRO` |
+| Operador | código da escala: 2 a 6 letras e algarismos, com algarismo (um nome não passa) | regra F4 do projeto | `OPERADOR_OK` |
+| LRO automático | VRM ao entrar no vermelho; SAT ao entrar em saturação; NRM após 60 s até o NRef; console que fica ao abrir um setor herda o alerta | projeto (histerese) | `AlertasLRO` (`confirmaS` = 60) |
+| LRO por órgão | cada registro leva o órgão do local; supervisor e chefe veem e exportam o do seu órgão, o instrutor os 4; local = o órgão inteiro ou um setor dele | ICA 63-33 (2023), 1.3.43 (o livro é dos órgãos ATC) | `LRO.doOrgao`, `orgaoDoLocal` |
+| CSV do LRO | separador ";", UTF-8 com BOM; T+, órgão, código, descrição, local, operador, origem; arquivo `lro_<órgão>_<data>.csv` | projeto (Excel pt-BR) | `LRO.csv` |
+| Registros na tela | últimos 10 (o CSV leva todos) | projeto | `LRO_NA_TELA` |
+| Desempenho medido | avaliação 0,05 ms/s; previsão 1,3 ms (60 anv) a 6,1 ms (300 anv) a cada 15 s | medição | `tests/ref/bench_supervisor.txt` |
+

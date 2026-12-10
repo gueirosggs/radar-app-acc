@@ -987,7 +987,23 @@ export class Simulacao {
    * Posição prevista daqui a `t` s: pela rota (fixo a fixo, altitude interpolada até o nível do fixo) ou,
    * sob vetoração, em linha reta na proa atual com a razão vertical atual. GS constante (aproximação).
    */
-  private prever(tr: Trafego, t: number): { x: number; y: number; alt: number } {
+  private prever(tr: Trafego, t: number): { x: number; y: number; alt: number } { return this.preverOuFim(tr, t, false)!; }
+  /**
+   * Carga prevista por setor (posição supervisor, core/supervisor.ts): para cada minuto k = 1..passos, quantas
+   * aeronaves estarão em cada setor, pela posição prevista (rota ou proa, como no handoff). Só as aeronaves já no
+   * cenário: as que ainda vão entrar não contam (limite da F1). Quem termina a rota antes (pousou, saiu) sai da conta.
+   */
+  previsaoSetores(passos: number, passoS = 60): Map<string, number[]> {
+    const m = new Map<string, number[]>();
+    for (const tr of this.trafegos) for (let k = 1; k <= passos; k++) {
+      const p = this.preverOuFim(tr, k * passoS, true); if (!p) break;
+      const o = this.dono(p.x, p.y, p.alt)?.orgao; if (!o) continue;
+      const v = m.get(o) ?? new Array<number>(passos).fill(0); v[k - 1]++; m.set(o, v);
+    }
+    return m;
+  }
+  /** Como `prever`; com `fimNulo`, null se a rota termina antes de t (pouso ou saída do cenário). */
+  private preverOuFim(tr: Trafego, t: number, fimNulo: boolean): { x: number; y: number; alt: number } | null {
     const a = tr.a; let resto = a.gsKt / 3600 * t;
     if (tr.manual || tr.i >= tr.rota.length) {
       const dh = a.altAlvoFt - a.altFt, mh = a.razaoVerticalFpm / 60 * t;
@@ -999,7 +1015,7 @@ export class Simulacao {
       if (d >= resto) { const q = d > 0 ? resto / d : 0; return { x: x + (f.x - x) * q, y: y + (f.y - y) * q, alt: alt + (f.altFt - alt) * q }; }
       resto -= d; x = f.x; y = f.y; alt = f.altFt;
     }
-    return { x, y, alt };
+    return fimNulo ? null : { x, y, alt };
   }
 
   /** Próximo órgão: o setor geométrico atual, se ainda não tem o controle; senão o primeiro diferente na previsão. */

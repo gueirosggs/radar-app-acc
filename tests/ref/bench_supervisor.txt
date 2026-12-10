@@ -1,0 +1,42 @@
+Painel do supervisor F1 (core/supervisor.ts, ui/supervisor_ui.ts) — medição 10/12/2026
+Máquina: contêiner de desenvolvimento (Linux, Chromium headless do Playwright). Valores indicativos.
+
+ANTES: não havia painel do supervisor (só o "Quadro do órgão": contagem por setor, sem capacidade, alerta, previsão ou LRO).
+       Custo do supervisor antes = 0 ms (não existia). O desenho do radar não muda: o painel é HTML, fora do canvas.
+
+DEPOIS — núcleo (vite-node, espaço aip-vigente, 300 s de simulação antes de medir; 48 setores dos 4 órgãos):
+n=60 (em cena 60): previsaoSetores(20) mediana 1.30 ms p95 1.48 ms | avaliação 1 s (48 setores) mediana 0.046 ms p95 0.113 ms
+n=120 (em cena 120): previsaoSetores(20) mediana 2.29 ms p95 2.59 ms | avaliação 1 s (48 setores) mediana 0.045 ms p95 0.075 ms
+n=300 (em cena 300): previsaoSetores(20) mediana 6.06 ms p95 6.55 ms | avaliação 1 s (48 setores) mediana 0.058 ms p95 0.080 ms
+  previsaoSetores(20): previsão de 20 min, minuto a minuto, por setor (posição prevista → dono do volume).
+  Refeita a cada 15 s de simulação (PREVISAO_CADA_S, projeto); a avaliação (carga, nível, recomendação, alertas
+  do LRO) roda a cada 1 s de relógio. Pior caso medido: 6,1 ms a cada 15 s com 300 aeronaves (< 1 quadro de 16,7 ms).
+
+DEPOIS — no navegador (e2e, 60 aeronaves, preview do build):
+  tempos (ms): {"tick":0.125,"prev":1.640000000037253,"n":60}
+  tick = ciclo de 1 s com a previsão em cache; prev = previsaoSetores(20) no navegador.
+
+E2E (Playwright, script no scratchpad, fora do repositório; LRO por órgão incluído):
+  PASS ATCO: painel do supervisor escondido
+  PASS SUP APP-SP: visível, 1 console com os 13 setores (configuração mínima)
+  PASS console agrupado vermelho (18 > NRef 8) com recomendação de abrir APP-SP 09
+  PASS LRO automático: 1 VRM e 1 SAT do sistema
+  PASS abriu APP-SP 09: 2 consoles (12,1)
+  PASS LRO: ABS do supervisor SUP1 com o setor
+  PASS nome recusado: "operador: só o código da escala (ex.: C07), nunca o nome"
+  PASS registro manual com código da escala (c07 → C07)
+  PASS registro com local = o órgão inteiro (APP-SP)
+  PASS fechar (agrupar) de volta: 1 console, AGS com C07
+  PASS aberturas sem VRM/SAT repetidos (LRO: VRM SAT ABS RAD VHF AGS ABS ABS ABS ABS)
+  PASS log da simulação: 6 ações do supervisor (ABS/AGS) como evidência
+  PASS CSV do APP-SP: cabeçalho com órgão e 10 linhas = LRO do órgão
+  PASS CSV sem o nome recusado
+  PASS INSTR: 48 setores dos 4 órgãos
+  PASS console do aluno (APP-SP 05) travado e separado
+  PASS tabela marca o console do aluno
+  PASS INSTR vê o LRO dos 4 órgãos (APP-SP, ACC-BS)
+  PASS SUP ACC-BS vê só o LRO do ACC-BS (1 registro(s); níveis amarelo 14/15)
+  PASS sem erros na página (0) 
+
+Testes unitários: tests/supervisor.test.ts 16/16 (tabelas MCA 100-26, alerta, configuração, recomendação, regra dos 19 min,
+  saturação do momento, LRO só códigos, alertas com histerese e herança ao abrir setor, previsão por setor, LRO por órgão).

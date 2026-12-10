@@ -1,0 +1,9 @@
+{
+  "_fonte": "MCA 100-26 (DECEA, 2025), Anexo IV, Tabelas 17 (ACC), 18 (APP) e 19 (APP setores finais): pares NRef/NPico pelo tempo médio de permanência no setor (T, minutos). Transcrição do texto convertido do PDF (tabela é desenho no PDF): conferir no PDF publicado e na edição vigente. Os valores DECLARADOS do órgão (CDM de harmonização, MCA 100-26 art. 27) prevalecem sobre estes.",
+  "_uso": "linha [T_min_de, T_min_ate, NRef, NPico]; T acima do último intervalo usa a última linha; abaixo do primeiro, a primeira.",
+  "ACC": [[3,3,2,3],[4,4,3,4],[5,5,4,5],[6,6,5,6],[7,7,6,7],[8,8,6,8],[9,9,7,9],[10,10,8,10],[11,11,9,11],[12,12,9,12],[13,13,10,13],[14,14,11,14],[15,15,12,15],[16,16,13,16],[17,17,14,17],[18,19,14,18],[20,23,15,19],[24,30,16,20],[31,31,16,21],[32,41,17,21],[42,47,17,22],[48,59,18,22],[60,90,18,23],[91,142,18,24],[143,9999,18,25]],
+  "APP": [[3,3,2,3],[4,4,3,4],[5,5,4,5],[6,6,5,6],[7,7,5,7],[8,8,6,8],[9,9,7,8],[10,10,8,9],[11,11,8,10],[12,12,9,11],[13,13,10,12],[14,14,11,14],[15,15,11,14]],
+  "APP_FINAL": [[3,3,2,2],[4,4,2,3],[5,5,3,4],[6,6,4,5],[7,7,4,5],[8,8,5,6],[9,9,5,7],[10,10,6,8],[11,11,7,9],[12,12,7,9],[13,13,8,10],[14,14,8,11],[15,15,9,11]],
+  "duracao_max_npico_min": 19,
+  "_duracao_max_npico_min": "MCA 100-26, cap. 1 (definições XXIX e XXXV): NPico por no máximo 19 min em 1 h, contados a partir de quando o NRef é ultrapassado; NRef ultrapassado por mais de 19 min ou NPico superado → medidas ATFM; entre NRef e NPico por mais de 19 min = saturação. Conferir edição vigente."
+}

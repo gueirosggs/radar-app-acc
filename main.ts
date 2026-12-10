@@ -27,6 +27,7 @@ import { montarMenuContexto } from './ui/menu_contexto';
 import { MestreEspelho, ReplicaEspelho, canalNavegador, type CanalEspelho } from './core/espelho';
 import { canalRede, urlRedeMesmaOrigem } from './core/espelho_rede';
 import { montarSecaoTelas } from './ui/telas_setor';
+import { montarSecaoSupervisor } from './ui/supervisor_ui';
 import { ESPACO_ATIVO } from './core/cenario';
 
 function iniciarPseudopiloto() {
@@ -65,6 +66,7 @@ async function iniciarControlador() {
     trocarEspaco: id => novo({ espaco: id, operador: null }),
   };
   const painel = montarPainel(document.querySelector('#painel')!, () => sim, tela, ctl);
+  montarSecaoSupervisor(document.querySelector('#painel')!, () => sim);   // logo abaixo do Quadro do órgão (SUP, CHEFE, INSTR)
   // abre na visão geral: os 4 grandes centros (APP-SP, APP-RJ, ACC-BS, ACC-CW) inteiros na tela
   requestAnimationFrame(() => tela.enquadrar());
   const mestre = new MestrePiloto(() => sim);
