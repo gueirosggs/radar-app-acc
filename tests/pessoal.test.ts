@@ -29,6 +29,13 @@ describe('pessoal com fadiga (ICA 63-33)', () => {
 });
 
 describe('sequência dos turnos', () => {
+  it('APP-SP: noite sobe ao mínimo do MOP (11 ATCO na sala, MOP 10.2.3)', () => {
+    const p = pessoalOrgao('APP-SP', 13), n = p.turnos.find(t => t.id === 'N')!;
+    expect(n.sala).toBeGreaterThanOrEqual(11);
+    expect(n.ajusteMop).toBe(2);
+    expect([n.comp.controle, n.comp.assistentes, n.comp.coordenadores, n.comp.supervisores]).toEqual([4, 3, 1, 1]);
+    expect(p.verificacoes.filter(v => v.fonte.startsWith('MOP')).every(v => v.ok)).toBe(true);
+  });
   it('T → M → N viola o descanso de 8 h com a passagem de serviço', async () => {
     const { verificarCiclo, pessoalOrgao } = await import('../core/efetivo');
     const p = pessoalOrgao('ACC-BS', 28), m = new Map(p.turnos.map(t => [t.id, t])); // turnos 06-14/14-22/22-06

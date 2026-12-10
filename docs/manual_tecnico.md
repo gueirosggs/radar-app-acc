@@ -254,6 +254,7 @@ métricas são evidência, não critério de reprovação.
 | Turnos APP-RJ | M 06:00–13:35, T 13:20–20:45, P 21:35–06:15; ciclo M T P F F | MOP APP-RJ 2026 |
 | Mínimo por período APP-SP | 33 / 33 / 11 ATCO | MOP APP-SP 10.2.3 (verificação "× mínimo do MOP") |
 | Reforços (M2, M3, MR, T2–T4, TR) | ainda não modelados | — |
+| Piso do MOP por turno | turno com demanda estimada abaixo do mínimo abre controles até a sala alcançá-lo (limite: total de setores); a tela mostra "+n pelo mínimo do MOP". APP-SP noite: 2 → 4 controles, sala 5 → 12, EO 154/191 → 170/210 | MOP APP-SP 2026/01 10.2.3 (11 ATCO no período N); conferir edição vigente |
 
 ## 14. Áreas do sistema (portal.html; data/areas.json; core/areas.ts)
 | Área | Papéis que veem | Fonte |

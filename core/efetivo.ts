@@ -79,7 +79,11 @@ export function rendicao(rodiziaveis: number, classe: number): number {
 
 const temPcrcc = (ini: number, fim: number) => [0, 24].some(d => ini < F.pcrcc[1] + d && fim > F.pcrcc[0] + d);
 
-export interface Turno { id: string; ini: number; fim: number; dt: number; pcrcc: boolean; comp: Composicao; sala: number; rendicao: number }
+export interface Turno {
+  id: string; ini: number; fim: number; dt: number; pcrcc: boolean; comp: Composicao; sala: number; rendicao: number;
+  /** Controles acrescentados para a sala alcançar o mínimo do MOP (0 = a demanda estimada já bastava). */
+  ajusteMop?: number;
+}
 export interface Verificacao { regra: string; valor: string; limite: string; ok: boolean; fonte: string }
 export interface Pessoal {
   orgao: string; classe: number; movimentoAnual: number; picoControle: number; turnos: Turno[];
@@ -99,11 +103,17 @@ export function pessoalOrgao(orgao: string, setoresMax: number): Pessoal {
     semAssistente: X.setores_sem_assistente?.[orgao], setoresOrgao: setoresMax };
   const turnos: Turno[] = (X.turnos_orgao?.[orgao] ?? cfg.turnos).map(t => {
     const frac = 'fracao_pico' in t ? (t as { fracao_pico: number }).fracao_pico : 1;
-    const ctl = frac === 1 ? pico : Math.min(setoresMax, Math.max(1, Math.ceil(ef.ocupacao * frac / ef.nref)));
-    const comp = composicao(ctl, { ...opc, pico: frac === 1 });
-    const rod = rendicao(comp.controle + comp.assistentes + comp.coordenadores, classe);
-    const sala = rod + comp.supervisores + comp.chefe;
-    return { id: t.id, ini: t.ini, fim: t.fim, dt: t.fim - t.ini + t.passagem_h, pcrcc: temPcrcc(t.ini, t.fim), comp, sala, rendicao: sala - comp.npo };
+    const ctl0 = frac === 1 ? pico : Math.min(setoresMax, Math.max(1, Math.ceil(ef.ocupacao * frac / ef.nref)));
+    const montar = (ctl: number) => {
+      const comp = composicao(ctl, { ...opc, pico: frac === 1 });
+      return { comp, sala: rendicao(comp.controle + comp.assistentes + comp.coordenadores, classe) + comp.supervisores + comp.chefe };
+    };
+    // piso do MOP (ATCO na sala por período): abre setores até a sala alcançar o mínimo, sem passar do total de setores
+    const minimo = X.minimo_mop?.[orgao]?.[t.id] ?? 0;
+    let ctl = ctl0, m = montar(ctl);
+    while (m.sala < minimo && ctl < setoresMax) m = montar(++ctl);
+    const { comp, sala } = m;
+    return { id: t.id, ini: t.ini, fim: t.fim, dt: t.fim - t.ini + t.passagem_h, pcrcc: temPcrcc(t.ini, t.fim), comp, sala, rendicao: sala - comp.npo, ajusteMop: ctl - ctl0 };
   });
   const dias = F.dias_mes, base = tab(F.tab10_base_h, classe), fs = F.fator_seguranca;
   const nmh = turnos.reduce((s, t) => s + t.comp.npo * t.dt, 0) * dias;

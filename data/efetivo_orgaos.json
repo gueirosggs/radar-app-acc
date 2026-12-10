@@ -249,6 +249,6 @@
       "T": 33,
       "N": 11
     },
-    "_fonte": "MOP APP-SP 2026/01 10.2.3: mínimo de ATCO por período para a escala prevista."
+    "_fonte": "MOP APP-SP 2026/01 10.2.3: mínimo de ATCO por período para a escala prevista. Aplicado como piso: o turno com demanda estimada abaixo do mínimo abre setores até a sala alcançá-lo (APP-SP noite: 2 → 4 controles; sala 5 → 12)."
   }
 }

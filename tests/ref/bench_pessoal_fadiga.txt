@@ -46,3 +46,8 @@ APP-SP C+A/Coord/Sup/Chefe/Pos/Sala M:13+10/3/2/1/29/36 T:13+10/3/2/1/29/36 N:2+
 APP-RJ C+A/Coord/Sup/Chefe/Pos/Sala M:3+3/1/1/1/9/11 T:3+3/1/1/1/9/11 P:1+1/0/0/0/2/3 EO 44 55 h/mês 104.2
 ACC-BS C+A/Coord/Sup/Chefe/Pos/Sala M:8+8/2/3/1/22/27 T:8+8/2/3/1/22/27 N:3+3/1/1/1/9/11 EO 135 165 h/mês 97.5
 ACC-CW C+A/Coord/Sup/Chefe/Pos/Sala M:5+5/1/2/1/14/17 T:5+5/1/2/1/14/17 N:2+2/0/0/0/4/5 EO 75 92 h/mês 104.9
+
+10/12/2026 — noite pelo mínimo do MOP (APP-SP 2026/01 10.2.3: 11 ATCO no período N)
+antes:  APP-SP N 2+2, coord 0, sup 0, chefe 0, sala 5 (fora do mínimo); EO 154, com rendição 191
+depois: APP-SP N 4+3, coord 1, sup 1, chefe 1, sala 12 (+2 controles pelo piso); EO 170, com rendição 210; h/mês médias 97,3; todas as verificações dentro
+APP-RJ, ACC-BS e ACC-CW sem mínimo do MOP cadastrado: inalterados (44/55, 135/165, 75/92)
