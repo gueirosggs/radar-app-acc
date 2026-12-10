@@ -66,7 +66,11 @@ async function iniciarControlador() {
     trocarEspaco: id => novo({ espaco: id, operador: null }),
   };
   const painel = montarPainel(document.querySelector('#painel')!, () => sim, tela, ctl);
-  montarSecaoSupervisor(document.querySelector('#painel')!, () => sim);   // logo abaixo do Quadro do órgão (SUP, CHEFE, INSTR)
+  // logo abaixo do Quadro do órgão (supervisor, chefe, instrutor, coordenador, assistente); o mapa acompanha a região
+  // do coordenador e o console do assistente
+  montarSecaoSupervisor(document.querySelector('#painel')!, () => sim, (destaque, enquadrar) => {
+    tela.op.setoresFoco = destaque; if (enquadrar?.length) tela.enquadrar(enquadrar); tela.invalidarFundo();
+  });
   // abre na visão geral: os 4 grandes centros (APP-SP, APP-RJ, ACC-BS, ACC-CW) inteiros na tela
   requestAnimationFrame(() => tela.enquadrar());
   const mestre = new MestrePiloto(() => sim);

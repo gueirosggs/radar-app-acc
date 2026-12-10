@@ -989,17 +989,32 @@ export class Simulacao {
    */
   private prever(tr: Trafego, t: number): { x: number; y: number; alt: number } { return this.preverOuFim(tr, t, false)!; }
   /**
+   * Dono previsto (setor) de cada aeronave, minuto a minuto, pela posição prevista; null fora de setor ou depois do fim
+   * da rota (pouso ou saída do cenário). Base da previsão de carga e das entradas e saídas de cada console.
+   */
+  previsaoDonos(passos: number, passoS = 60): Map<string, (string | null)[]> {
+    const m = new Map<string, (string | null)[]>();
+    for (const tr of this.trafegos) {
+      const v = new Array<string | null>(passos).fill(null);
+      for (let k = 1; k <= passos; k++) {
+        const p = this.preverOuFim(tr, k * passoS, true); if (!p) break;
+        v[k - 1] = this.dono(p.x, p.y, p.alt)?.orgao ?? null;
+      }
+      m.set(tr.a.id, v);
+    }
+    return m;
+  }
+  /**
    * Carga prevista por setor (posição supervisor, core/supervisor.ts): para cada minuto k = 1..passos, quantas
    * aeronaves estarão em cada setor, pela posição prevista (rota ou proa, como no handoff). Só as aeronaves já no
    * cenário: as que ainda vão entrar não contam (limite da F1). Quem termina a rota antes (pousou, saiu) sai da conta.
    */
-  previsaoSetores(passos: number, passoS = 60): Map<string, number[]> {
+  previsaoSetores(passos: number, passoS = 60, donos = this.previsaoDonos(passos, passoS)): Map<string, number[]> {
     const m = new Map<string, number[]>();
-    for (const tr of this.trafegos) for (let k = 1; k <= passos; k++) {
-      const p = this.preverOuFim(tr, k * passoS, true); if (!p) break;
-      const o = this.dono(p.x, p.y, p.alt)?.orgao; if (!o) continue;
-      const v = m.get(o) ?? new Array<number>(passos).fill(0); v[k - 1]++; m.set(o, v);
-    }
+    for (const v of donos.values()) v.forEach((o, k) => {
+      if (!o) return;
+      const c = m.get(o) ?? new Array<number>(passos).fill(0); c[k]++; m.set(o, c);
+    });
     return m;
   }
   /** Como `prever`; com `fimNulo`, null se a rota termina antes de t (pouso ou saída do cenário). */

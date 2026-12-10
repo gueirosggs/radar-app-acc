@@ -40,3 +40,54 @@ E2E (Playwright, script no scratchpad, fora do repositório; LRO por órgão inc
 
 Testes unitários: tests/supervisor.test.ts 16/16 (tabelas MCA 100-26, alerta, configuração, recomendação, regra dos 19 min,
   saturação do momento, LRO só códigos, alertas com histerese e herança ao abrir setor, previsão por setor, LRO por órgão).
+
+==== F1b: Coordenador e Assistente — medição 10/12/2026 ====
+O que mudou no custo: a previsão passou a ser por aeronave (Simulacao.previsaoDonos) e a carga por setor é a soma
+dela (previsaoSetores com donos prontos). O tick calcula os donos uma vez a cada 15 s e reaproveita para a carga e
+para o tráfego relacionado do assistente.
+
+ANTES (F1, vite-node, mesmo método: aip-vigente, 300 s antes de medir, 30 repetições):
+  previsaoSetores(20) mediana 1.30 ms (60 anv) · 2.29 ms (120) · 6.06 ms (300)
+DEPOIS (F1b):
+  n=60 (em cena 60) ms: previsaoSetores(20) mediana 1.455 p95 2.549 | previsaoDonos(20) mediana 1.247 p95 1.364 | soma por setor (donos prontos) mediana 0.020 p95 0.026 | transicoesConsole (13 setores) mediana 0.019 p95 0.076
+  n=120 (em cena 120) ms: previsaoSetores(20) mediana 2.312 p95 2.384 | previsaoDonos(20) mediana 2.276 p95 2.343 | soma por setor (donos prontos) mediana 0.024 p95 0.031 | transicoesConsole (13 setores) mediana 0.030 p95 0.049
+  n=300 (em cena 300) ms: previsaoSetores(20) mediana 6.283 p95 6.979 | previsaoDonos(20) mediana 6.204 p95 6.956 | soma por setor (donos prontos) mediana 0.064 p95 0.093 | transicoesConsole (13 setores) mediana 0.088 p95 0.179
+  regioesCoordenacao (APP-SP, 13 consoles): 1ª vez com centroides 0.856 ms | depois (cache) mediana 0.010 p95 0.023 ms
+  Leitura: previsaoSetores igual ao antes (diferença dentro do ruído; p95 varia com o coletor de lixo). A soma por
+  setor com os donos prontos custa 0,02 a 0,06 ms; o tráfego relacionado (a cada 1 s, só para o assistente)
+  0,02 a 0,09 ms (com Set; antes do ajuste, com lista: 0,13 / 0,25 / 0,72 ms). Regiões: 0,9 ms só na 1ª vez
+  (centroides em cache), depois 0,01 ms.
+  tick no navegador (ms, previsão em cache, 60 aeronaves): ASSIST 0.135 · COORD 0.1 · SUP 0.195
+  F1 no mesmo build: tempos (ms): {"tick":0.09500000000698491,"prev":1.50999999998603,"n":60}
+
+E2E F1b (Playwright, script no scratchpad, fora do repositório): 29 PASS, 0 FAIL
+  PASS ASSIST: seção visível, cartão sim, tabela e LRO não, código AS1 (Assistente: o seu console, carga e coordenação)
+  PASS ASSIST sem console: linha de comando desligada e pede o console
+  PASS ASSIST com APP-SP 09: não controla (cfg.operador null), destaque do console APP-SP 09
+  PASS mapa: o console da configuração em destaque (13 setores) · APP-SP: você é assistente de APP-SP (13 setores) · previsão 
+  PASS tráfego relacionado: 20 transições em 20 min (Entram (3) · Saem (17))
+  PASS linha de comando recusa: "Assistente e coordenador não dão instrução a aeronave: coordenam e informam o supervisor"
+  PASS assistente: aviso de NRef e pedido de desagrupamento (ASSIST:AS1:NRef:pendente,ASSIST:AS1:APP-SP 09:pendente)
+  PASS aviso repetido recusado: "já há aviso pendente para APP-SP (13 setores): aguarde o supervisor"
+  PASS log da simulação: 2 ações do assistente (tipo sistema)
+  PASS COORD: região sim, LRO e cartão não, código CO1, sem console, sem instrução
+  PASS 1 posição ativa: região única e aviso do MOP (Órgão inteiro=1)
+  PASS coordenador vê os avisos da região, sem responder
+  PASS coordenador: aviso duplicado do mesmo console recusado ("já há aviso pendente para APP-SP (13 setores): agu")
+  PASS SUP: código SUP1, 3 botões (Ciente; Aprovar/Recusar), LRO visível
+  PASS ciente e aprovada: APP-SP 09 aberto (12,1)
+  PASS LRO: ABS com o código de quem aprovou; aviso não vira registro (VRM:13s:AUTO SAT:13s:AUTO ABS:APP-SP 09:SUP1)
+  PASS log: aprovação com quem propôs e quem aprovou
+  PASS coordenador: "Propor abrir APP-SP 05" pela recomendação
+  PASS supervisor recusa: nada muda na configuração
+  PASS configuração mudou antes da resposta: aviso superado (COORD:CO1:NRef:superado)
+  PASS SUP: 13 posições, coordenadores previstos 3
+  PASS LRO: regiões desagrupadas (DGR) automático (DGR:APP-SP:AUTO)
+  PASS COORD: 3 regiões (Leste=5,Sudoeste=4,Norte=4)
+  PASS tabela e mapa só da região Leste (5 linhas, 5 setores em destaque)
+  PASS troca de região: Norte, 4 consoles na tabela e no mapa
+  PASS agrupou para 5 posições: AGR no LRO (MOP 4.4.4)
+  PASS ASSIST em APP-SP 07 (aberto): destaque só dele, sem desagrupar
+  PASS ASSIST em APP-SP 06 (agrupado): destaque dos 9 setores do console e pedido de desagrupamento
+  PASS sem erros na página (0) 
+E2E F1 no mesmo build (regressão): 20 PASS, 0 FAIL

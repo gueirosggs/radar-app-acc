@@ -222,7 +222,7 @@ métricas são evidência, não critério de reprovação.
 | Mistura nos APP | 0,58 chegada / 0,25 partida / 0,17 ponte aérea | `mistura_app` | estimativa de projeto | projeto |
 | Aeródromos por APP | APP-SP: SBSP, SBGR, SBKP; APP-RJ: SBRJ, SBGL | `aerodromos` | AIP Brasil AD 2 (conferir edição vigente) | norma |
 | Sobrevoo por ACC | ponto aleatório dentro dos setores do órgão, proa aleatória, ±150 NM, FL330–390 semicircular | `novoSobrevooOrgao` | regra semicircular: ICA 100-12 (conferir edição vigente); demais, projeto | projeto |
-| Funções | Órgão primeiro, Função dentro dele: ATCO (console), Supervisor, Chefe de Equipe; Órgão = Todos só com Instrutor (visão dos 4). Os órgãos ficam em locais físicos diferentes; juntos aqui para o desenvolvimento | `CENARIOS` (`ui/painel.ts`) | definição de projeto | projeto |
+| Funções | Órgão primeiro, Função dentro dele: ATCO (console), Assistente, Coordenador, Supervisor, Chefe de Equipe; Órgão = Todos só com Instrutor (visão dos 4). Assistente e Coordenador não instruem (`ui/funcao.ts`). Os órgãos ficam em locais físicos diferentes; juntos aqui para o desenvolvimento | `CENARIOS` (`ui/painel.ts`) | definição de projeto | projeto |
 | Visão por função | ATCO/Supervisor/Chefe veem só o mapa e o quadro do próprio órgão; Instrutor vê os 4 | `aplicarFuncao`, `orgaosMapa`, `orgaoDestaque` (`view2d/tela.ts`) | definição de projeto | projeto |
 | Posições controle por órgão | ⌈ocupação / NRef⌉, entre 1 e o nº de setores; ocupação = demanda hora-pico × setores por voo × T / 3600 | `efetivoOrgao` (`core/efetivo.ts`) | MCA 100-26, Anexo IV, 2.1 (conferir edição vigente) | norma |
 | Setores por órgão (teto de posições) | APP-SP 13; APP-RJ 7; ACC-BS 28; ACC-CW 18 (órgão inteiro, não só a área do simulador) | `setores_orgao` (`data/efetivo_orgaos.json`) | AIP ENR 2.1, A 23-2026 (conferir edição vigente): APP-SP 13 (confirmado pelo idealizador); setores 'F' contados no setor que os trabalha | norma/idealizador |
@@ -376,11 +376,30 @@ Tudo é evidência para o supervisor decidir: nenhuma ação automática, nada d
 | Setor a abrir | maior soma (agora + máxima prevista); empate pelo nome | projeto | `MonitorCarga.avaliar` |
 | Configuração inicial | console do aluno como está; um console por órgão para o resto | projeto | `ConfiguracaoSetores` |
 | Abrir e fechar | só setores do mesmo órgão; console do aluno travado | ICA 100-22 (2023), 5.2.1.5 a 5.2.1.8 | `ConfiguracaoSetores` |
-| Códigos do LRO | 16 códigos (ABS, AGS, VRM, SAT, NRM, ATF, PSV, OCT, RAD, ADS, VHF, RED, CON, FPL, MET, RTN) | lista de projeto, a validar; modelo do órgão prevalece | `CODIGOS_LRO` |
+| Códigos do LRO | 18 códigos (ABS, AGS, AGR, DGR, VRM, SAT, NRM, ATF, PSV, OCT, RAD, ADS, VHF, RED, CON, FPL, MET, RTN) | lista de projeto, a validar; modelo do órgão prevalece | `CODIGOS_LRO` |
 | Operador | código da escala: 2 a 6 letras e algarismos, com algarismo (um nome não passa) | regra F4 do projeto | `OPERADOR_OK` |
 | LRO automático | VRM ao entrar no vermelho; SAT ao entrar em saturação; NRM após 60 s até o NRef; console que fica ao abrir um setor herda o alerta | projeto (histerese) | `AlertasLRO` (`confirmaS` = 60) |
 | LRO por órgão | cada registro leva o órgão do local; supervisor e chefe veem e exportam o do seu órgão, o instrutor os 4; local = o órgão inteiro ou um setor dele | ICA 63-33 (2023), 1.3.43 (o livro é dos órgãos ATC) | `LRO.doOrgao`, `orgaoDoLocal` |
 | CSV do LRO | separador ";", UTF-8 com BOM; T+, órgão, código, descrição, local, operador, origem; arquivo `lro_<órgão>_<data>.csv` | projeto (Excel pt-BR) | `LRO.csv` |
 | Registros na tela | últimos 10 (o CSV leva todos) | projeto | `LRO_NA_TELA` |
 | Desempenho medido | avaliação 0,05 ms/s; previsão 1,3 ms (60 anv) a 6,1 ms (300 anv) a cada 15 s | medição | `tests/ref/bench_supervisor.txt` |
+
+F1b, funções do órgão (Coordenador e Assistente; o Chefe de Equipe fica com as ações do Supervisor):
+
+| Parâmetro | Valor | Fonte | Onde |
+|---|---|---|---|
+| Posições por coordenador | 3 a 5 posições de controle ativas; abaixo de 3, nenhum coordenador previsto | MOP do APP-SP, 4.4.3 (documento do órgão, fora do repositório; nos ACC e no APP-RJ, a validar) | `POSICOES_POR_COORDENADOR`, `coordenadoresPrevistos` |
+| Regiões de coordenação | até 5 posições: o órgão inteiro; acima, ⌈n/5⌉ regiões em fatias contíguas de azimute (centro do console visto do centro do órgão), equilibradas, cortadas no maior vazio angular; nome pela direção média (8 rumos), numerado se repetir | projeto (as regiões do órgão não vão para o repositório) | `regioesCoordenacao`, `centroide` |
+| Centro do setor | centroide dos anéis dos volumes do setor, pesado pela área (sem área: média dos vértices) | projeto (geometria) | `centroide` |
+| Região do coordenador quando a configuração muda | a de mesmo nome; se sumiu, a que mais divide setores com a anterior | projeto | `escolherRegiao` (`ui/supervisor_ui.ts`) |
+| Avisos e propostas | aviso de NRef (assistente ou coordenador) → "ciente"; proposta de abrir setor → "aprovar" (abre e registra ABS com o código de quem aprovou) ou "recusar"; um pendente por console e tipo; pendente de console que sumiu → "superado" | MOP do APP-RJ (atribuições do assistente e do coordenador); ICA 100-22, 5.2.1.5 a 5.2.1.8 (decisão do supervisor) | `CaixaAvisos` |
+| Avisos no LRO | não entram (coordenação, não ocorrência); entram no log da simulação, tipo sistema | ICA 63-33 (2023), 1.3.43 (LRO = ocorrências do turno); decisão de projeto, a validar | `ui/supervisor_ui.ts` |
+| AGR / DGR automáticos | registro AUTO quando o número de regiões de coordenação de um órgão diminui (AGR) ou aumenta (DGR); a primeira avaliação e a configuração refeita só guardam a contagem | MOP do APP-SP, 4.4.4 ("o agrupamento de regiões de coordenação sempre deverá constar em LRO") | `RegioesLRO` |
+| Tráfego relacionado | primeira troca dentro ↔ fora do console de cada aeronave em 20 min, pela previsão por aeronave; troca entre setores do mesmo console não conta | MOP do APP-RJ (o assistente mantém atualizadas as informações do tráfego relacionado); projeto | `transicoesConsole`, `Simulacao.previsaoDonos` |
+| Lista de tráfego na tela | 8 entradas e 8 saídas (o resto em "+N") | projeto | `TRAFEGO_NA_TELA` |
+| Respondidos à vista | os 3 últimos (os pendentes, todos) | projeto | `RESPONDIDOS_NA_TELA` |
+| Código padrão por função | SUP1, CH1, IN1, CO1, AS1; cada função guarda o que foi digitado | projeto (regra F4: só código) | `FUNCOES` (`ui/supervisor_ui.ts`) |
+| Sem instrução | Assistente e Coordenador: linha de comando desligada; painel da aeronave e menu de alterações recusam | MOP do APP-RJ (atribuições: coordenam e informam) | `semInstrucao` (`ui/funcao.ts`) |
+| Assistente sem controle | o console escolhido fica em destaque (e caixas de handoff dele), mas `cfg.operador` fica vazio: as aeronaves seguem no automático | projeto | `ui/painel.ts` |
+| Desempenho medido | tick no navegador 0,10 a 0,20 ms por função; tráfego relacionado 0,02 ms (60 anv) a 0,09 ms (300 anv); regiões 0,9 ms na 1ª vez, depois 0,01 ms | medição | `tests/ref/bench_supervisor.txt` |
 

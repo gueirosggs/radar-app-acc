@@ -110,7 +110,7 @@ export class ConfiguracaoSetores {
     if (this.travado(c)) return { ok: false, texto: `${setor} está no console do aluno: mude pela tela do controlador` };
     if (c.length === 1) return { ok: false, texto: `${setor} já está aberto (console só dele)` };
     c.splice(c.indexOf(setor), 1); this.consoles.push([setor]);
-    return { ok: true, texto: `${setor} aberto; ${nomeConsole(c)} segue agrupado` };
+    return { ok: true, texto: `${setor} aberto; ${rotuloConsole(c)} segue agrupado` };
   }
   agrupar(setor: string, com: string): Resultado {
     const a = this.consoleDe(setor), b = this.consoleDe(com);
@@ -119,7 +119,7 @@ export class ConfiguracaoSetores {
     if (orgaoDe(setor) !== orgaoDe(com)) return { ok: false, texto: 'só se agrupam setores do mesmo órgão' };
     if (this.travado(a) || this.travado(b)) return { ok: false, texto: 'console do aluno: mude pela tela do controlador' };
     b.push(...a); this.consoles.splice(this.consoles.indexOf(a), 1);
-    return { ok: true, texto: `${nomeConsole(a)} agrupado com ${com}: ${nomeConsole(b)}` };
+    return { ok: true, texto: `${rotuloConsole(a)} agrupado com ${com}: ${rotuloConsole(b)}` };
   }
 }
 
@@ -189,6 +189,8 @@ export class MonitorCarga {
 export const CODIGOS_LRO: Record<string, string> = {
   ABS: 'Abertura de setor (desagrupamento)',
   AGS: 'Agrupamento de setores',
+  AGR: 'Regiões de coordenação agrupadas (MOP do APP-SP, 4.4.4)',
+  DGR: 'Regiões de coordenação desagrupadas',
   VRM: 'Carga acima do NRef (vermelho)',
   SAT: 'Saturação: NRef por mais de 19 min na hora ou acima do NPico',
   NRM: 'Carga normalizada (até o NRef por 1 min)',
@@ -270,5 +272,145 @@ export class AlertasLRO {
     }
     this.est = novo;
     return lro.registros.slice(n0);
+  }
+}
+
+// ---------------- funções do órgão: coordenador e assistente (F1b) ----------------
+/**
+ * Posições de controle ativas por posição coordenador: de 3 a 5 (MOP do APP-SP, 4.4.3 — documento do órgão, fora do
+ * repositório; conferir edição vigente). Com menos de 3 posições abertas o MOP não pede coordenador.
+ */
+export const POSICOES_POR_COORDENADOR = { min: 3, max: 5 };
+export interface Regiao { nome: string; consoles: string[][] }
+/** Coordenadores previstos para n posições de controle ativas: nenhum abaixo de 3; depois, 1 para cada até 5. */
+export const coordenadoresPrevistos = (n: number) => n < POSICOES_POR_COORDENADOR.min ? 0 : Math.ceil(n / POSICOES_POR_COORDENADOR.max);
+const RUMOS = ['Norte', 'Nordeste', 'Leste', 'Sudeste', 'Sul', 'Sudoeste', 'Oeste', 'Noroeste'];
+type Ponto = { x: number; y: number };
+/** Centroide dos anéis de um setor (média dos centroides de cada anel, pesada pela área); null sem anéis. */
+export function centroide(aneis: Ponto[][]): Ponto | null {
+  let a = 0, x = 0, y = 0, n = 0, mx = 0, my = 0;
+  for (const r of aneis) {
+    let ar = 0, cx = 0, cy = 0;
+    for (let i = 0; i < r.length; i++) {
+      const p = r[i], q = r[(i + 1) % r.length], k = p.x * q.y - q.x * p.y;
+      ar += k; cx += (p.x + q.x) * k; cy += (p.y + q.y) * k; mx += p.x; my += p.y; n++;
+    }
+    if (Math.abs(ar) > 1e-9) { a += Math.abs(ar) / 2; x += cx / (3 * ar) * Math.abs(ar) / 2; y += cy / (3 * ar) * Math.abs(ar) / 2; }
+  }
+  return a > 0 ? { x: x / a, y: y / a } : n ? { x: mx / n, y: my / n } : null;
+}
+
+/**
+ * Regiões de coordenação do órgão na configuração atual. Quantas: uma por 3 a 5 posições de controle ativas (MOP).
+ * Quais consoles em cada uma (critério de PROJETO, enquanto o órgão não informa as suas): consoles em ordem de
+ * azimute do centro deles a partir do centro do órgão, cortados em fatias contíguas de tamanho equilibrado, começando
+ * depois do maior vazio angular; nome pela direção média da fatia. `centro`: centro de um setor (x leste, y norte).
+ */
+export function regioesCoordenacao(consoles: string[][], centro: (setor: string) => Ponto | null): Regiao[] {
+  if (!consoles.length) return [];
+  const n = consoles.length, k = n <= POSICOES_POR_COORDENADOR.max ? 1 : Math.ceil(n / POSICOES_POR_COORDENADOR.max);
+  if (k === 1) return [{ nome: 'Órgão inteiro', consoles: [...consoles] }];
+  const media = (ps: Ponto[]) => ps.length ? { x: ps.reduce((t, p) => t + p.x, 0) / ps.length, y: ps.reduce((t, p) => t + p.y, 0) / ps.length } : { x: 0, y: 0 };
+  const cOrgao = media(consoles.flat().map(centro).filter((p): p is Ponto => !!p));
+  const az = consoles.map(c => { const p = media(c.map(centro).filter((q): q is Ponto => !!q)); return (Math.atan2(p.x - cOrgao.x, p.y - cOrgao.y) * 180 / Math.PI + 360) % 360; });
+  const ordem = consoles.map((_, i) => i).sort((a, b) => az[a] - az[b] || a - b);
+  let ini = 0, maior = -1;
+  for (let i = 0; i < n; i++) {
+    const vao = (az[ordem[(i + 1) % n]] - az[ordem[i]] + 360) % 360 || (n === 1 ? 360 : 0);
+    if (vao > maior) { maior = vao; ini = (i + 1) % n; }
+  }
+  const seq = [...ordem.slice(ini), ...ordem.slice(0, ini)], base = Math.floor(n / k), extra = n % k;
+  const regs: Regiao[] = []; let i = 0;
+  for (let r = 0; r < k; r++) {
+    const idx = seq.slice(i, i += base + (r < extra ? 1 : 0));
+    const vx = idx.reduce((t, j) => t + Math.sin(az[j] * Math.PI / 180), 0), vy = idx.reduce((t, j) => t + Math.cos(az[j] * Math.PI / 180), 0);
+    regs.push({ nome: RUMOS[Math.round(((Math.atan2(vx, vy) * 180 / Math.PI + 360) % 360) / 45) % 8], consoles: idx.map(j => consoles[j]) });
+  }
+  // direções repetidas: numera ("Sul 1", "Sul 2")
+  for (const r of regs) { const mesmos = regs.filter(x => x.nome === r.nome); if (mesmos.length > 1) mesmos.forEach((x, q) => { x.nome = `${x.nome.replace(/ \d+$/, '')} ${q + 1}`; }); }
+  return regs;
+}
+
+export type FuncaoAviso = 'ASSIST' | 'COORD';
+export const NOME_FUNCAO: Record<FuncaoAviso, string> = { ASSIST: 'assistente', COORD: 'coordenador' };
+export type EstadoAviso = 'pendente' | 'ciente' | 'aprovada' | 'recusada' | 'superado';
+/** Aviso de NR (assistente ou coordenador → supervisor) ou proposta de abrir setor (`abrir`). */
+export interface Aviso {
+  id: number; tS: number; funcao: FuncaoAviso; operador: string; orgao: string; console: string;
+  nAgora: number; prevMax: number; nref: number; minutosAteNRef: number | null; abrir: string | null;
+  estado: EstadoAviso; resposta?: { tS: number; operador: string };
+}
+
+/**
+ * Avisos e propostas para o supervisor. MOP do APP-RJ (documento do órgão): o assistente observa o NR do seu setor e
+ * informa o coordenador ou o supervisor quando ele pode ser excedido, ou providencia o desagrupamento; o coordenador
+ * observa o NR, informa o supervisor e participa do agrupamento e desagrupamento. Quem decide é o supervisor
+ * (ICA 100-22, 5.2.1.5 a 5.2.1.8). Avisos não vão ao LRO (não são ocorrência; a ocorrência — passar do NRef — já
+ * entra como VRM); a decisão do supervisor entra (ABS). Decisão de projeto, a validar.
+ */
+export class CaixaAvisos {
+  itens: Aviso[] = [];
+  private seq = 0;
+  enviar(tS: number, funcao: FuncaoAviso, operador: string, c: CargaConsole, abrir: string | null = null): Resultado {
+    const op = operador.trim().toUpperCase(), rot = rotuloConsole(c.setores);
+    if (!OPERADOR_OK.test(op)) return { ok: false, texto: 'operador: só o código da escala (ex.: A12), nunca o nome' };
+    if (abrir && c.setores.length < 2) return { ok: false, texto: `${rot} tem um setor só: não há o que desagrupar` };
+    if (abrir && !c.setores.includes(abrir)) return { ok: false, texto: `${abrir} não está em ${rot}` };
+    if (this.itens.some(a => a.estado === 'pendente' && a.console === c.nome && !!a.abrir === !!abrir))
+      return { ok: false, texto: `já há ${abrir ? 'proposta' : 'aviso'} pendente para ${rot}: aguarde o supervisor` };
+    this.itens.push({ id: ++this.seq, tS, funcao, operador: op, orgao: orgaoDoLocal(c.nome), console: c.nome, nAgora: c.nAgora,
+      prevMax: c.prevMax, nref: c.nref, minutosAteNRef: c.minutosAteNRef, abrir, estado: 'pendente' });
+    return { ok: true, texto: abrir ? `proposta de abrir ${abrir} enviada ao supervisor` : `aviso de NR enviado: ${rot} com ${c.nAgora} agora, NR ${c.nref}` };
+  }
+  /** Resposta do supervisor: aviso → "ciente"; proposta → "aprovada" ou "recusada". */
+  responder(id: number, tS: number, operador: string, decisao: 'ciente' | 'aprovada' | 'recusada'): Resultado {
+    const a = this.itens.find(x => x.id === id), op = operador.trim().toUpperCase();
+    if (!a) return { ok: false, texto: 'aviso não encontrado' };
+    if (!OPERADOR_OK.test(op)) return { ok: false, texto: 'operador: só o código da escala (ex.: SUP1), nunca o nome' };
+    if (a.estado !== 'pendente') return { ok: false, texto: `já respondido (${a.estado})` };
+    if ((a.abrir === null) !== (decisao === 'ciente')) return { ok: false, texto: a.abrir ? 'proposta: aprovar ou recusar' : 'aviso: só dar ciência' };
+    a.estado = decisao; a.resposta = { tS, operador: op };
+    return { ok: true, texto: `${a.abrir ? 'proposta' : 'aviso'} do ${NOME_FUNCAO[a.funcao]} ${a.operador}: ${decisao}` };
+  }
+  /** Pendentes dos órgãos dados cujo console não existe mais (a configuração mudou): superados. Devolve quantos. */
+  superar(tS: number, nomesAtuais: Set<string>, orgaos: string[]): number {
+    let n = 0;
+    for (const a of this.doOrgao(orgaos)) if (a.estado === 'pendente' && !nomesAtuais.has(a.console)) { a.estado = 'superado'; a.resposta = { tS, operador: 'AUTO' }; n++; }
+    return n;
+  }
+  doOrgao(orgaos: string[]): Aviso[] { return this.itens.filter(a => a.orgao.split('/').some(o => orgaos.includes(o))); }
+}
+
+export interface Transicao { id: string; min: number; de: string | null; para: string | null; entrada: boolean }
+/**
+ * Tráfego relacionado do console (coordenação do assistente): a primeira troca dentro ↔ fora do console de cada
+ * aeronave no horizonte. `agora`: quem controla cada aeronave agora (handoff); `donos`: Simulacao.previsaoDonos.
+ */
+export function transicoesConsole(setores: string[], agora: Map<string, string>, donos: Map<string, (string | null)[]>): Transicao[] {
+  const no = new Set(setores), dentro = (o: string | null) => o !== null && no.has(o), out: Transicao[] = [];
+  for (const [id, seq] of donos) {
+    let ant: string | null = agora.get(id) ?? null;
+    for (let k = 0; k < seq.length; k++) {
+      if (dentro(seq[k]) !== dentro(ant)) { out.push({ id, min: k + 1, de: ant, para: seq[k], entrada: dentro(seq[k]) }); break; }
+      ant = seq[k];
+    }
+  }
+  return out.sort((a, b) => a.min - b.min || a.id.localeCompare(b.id));
+}
+
+/**
+ * Agrupamento e desagrupamento de regiões de coordenação no LRO: "sempre deverá constar em LRO" (MOP do APP-SP, 4.4.4;
+ * documento do órgão). As regiões seguem as posições ativas (regioesCoordenacao); quando o número muda, registro
+ * automático AGR (agrupadas) ou DGR (desagrupadas), local = o órgão. A primeira avaliação só guarda a contagem.
+ */
+export class RegioesLRO {
+  private n = new Map<string, number>();
+  reiniciar() { this.n.clear(); }
+  avaliar(tS: number, porOrgao: Map<string, number>, lro: LRO) {
+    for (const [o, k] of porOrgao) {
+      const ant = this.n.get(o);
+      if (ant !== undefined && k !== ant) lro.auto(tS, k < ant ? 'AGR' : 'DGR', o);
+      this.n.set(o, k);
+    }
   }
 }

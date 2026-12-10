@@ -1,13 +1,15 @@
-# Posição supervisor — F1: setores, carga e LRO (análise, requisitos e roteiro de validação)
+# Posição supervisor — F1: setores, carga e LRO; F1b: coordenador e assistente (análise, requisitos e roteiro de validação)
 
 Situação: **protótipo para validação** (10/12/2026). Código: `core/supervisor.ts` (regras, sem desenho),
-`ui/supervisor_ui.ts` (tela), `data/capacidade_setor.json` (tabelas), `tests/supervisor.test.ts` (16 testes),
-medição em `tests/ref/bench_supervisor.txt`. Visão geral das fases em `docs/gerencia_supervisor.md`.
+`ui/supervisor_ui.ts` (tela), `ui/funcao.ts` (quem não instrui), `data/capacidade_setor.json` (tabelas),
+`tests/supervisor.test.ts` (16 testes) e `tests/supervisor_f1b.test.ts` (11 testes), medição em
+`tests/ref/bench_supervisor.txt`. Visão geral das fases em `docs/gerencia_supervisor.md`.
 
 Pedido do idealizador (10/12/2026): "um painel do supervisor para abrir e fechar setores, ver a carga de cada setor
 e registrar o LRO eletrônico só com códigos — indicar quando houver necessidade de abrir o setor, criar níveis de
 alerta: verde, amarelo e vermelho (acima do NRef)". E: "analise um sistema e o que ele precisa ter, podemos validar e
-testar juntos".
+testar juntos". Depois (F1b): "a separação por órgãos de controle (ACC ou APP): supervisor, coordenador, ATCO,
+assistente" e "mantém o Chefe de Equipe e implementa Coordenador e Assistente".
 
 Princípio do projeto mantido: **tudo é evidência para o supervisor decidir**. Nada abre ou fecha sozinho; nada é
 critério de aprovação ou reprovação.
@@ -15,7 +17,8 @@ critério de aprovação ou reprovação.
 ## 1. Onde fica e como abrir
 No painel do controlador (`index.html`), escolha **Órgão** e **Função = Supervisor** (ou Chefe de Equipe). Para os
 4 órgãos de uma vez, Órgão = Todos e Função = Instrutor. A seção "Supervisor: setores, carga e LRO" aparece logo
-abaixo do "Quadro do órgão".
+abaixo do "Quadro do órgão". Com **Função = Coordenador** ou **Assistente** (F1b) a mesma seção mostra o que cabe a
+cada função (seção 8).
 
 ## 2. O que o sistema precisa ter (análise)
 A decisão central do supervisor é **configurar os setores pela carga**: abrir quando a carga passa da capacidade e
@@ -73,9 +76,15 @@ na edição vigente.
 | `AlertasLRO.confirmaS` | 60 s | O NRM (carga normalizada) depois de 1 min até o NRef está bom? |
 | Configuração inicial | um console por órgão (mínima) | Começar na mínima, na máxima (todos abertos) ou num agrupamento do órgão? |
 | Escolha do setor a abrir | maior carga agora + máxima prevista | É o critério do supervisor? (alternativas: o setor de fronteira, o de maior previsão) |
-| Lista de códigos do LRO | 16 códigos (`CODIGOS_LRO`) | Quais faltam ou sobram? Qual o modelo de LRO do órgão? |
+| Lista de códigos do LRO | 18 códigos (`CODIGOS_LRO`; AGR e DGR na F1b) | Quais faltam ou sobram? Qual o modelo de LRO do órgão? |
 | Formato do código da escala | 2 a 6 letras e algarismos, com algarismo | É o código usado na escala do órgão? |
 | T de cada setor e setores finais | APP 10 min, ACC 20 min; nenhum final | Quais os valores declarados e quais setores são finais? |
+| `POSICOES_POR_COORDENADOR` (F1b) | 3 a 5 posições ativas por coordenador (MOP do APP-SP, 4.4.3) | Vale para o APP-RJ e para os ACC? Com menos de 3 posições, ninguém coordena? |
+| Divisão em regiões (F1b) | geométrica: consoles por azimute em fatias equilibradas, cortando no maior vazio | Quais são as regiões do órgão? (as do MOP ficam fora do repositório; ver seção 6) |
+| Avisos e propostas no LRO (F1b) | não entram (são coordenação); a decisão do supervisor entra (ABS) | O órgão quer o aviso do assistente ou do coordenador registrado no LRO? |
+| AGR e DGR automáticos (F1b) | registro quando muda o número de regiões (MOP do APP-SP, 4.4.4) | Basta o código, ou o órgão quer também quantas regiões ficaram? |
+| Código padrão por função (F1b) | SUP1, CH1, IN1, CO1, AS1 (editável; cada função guarda o seu) | Formato da escala de cada função? |
+| `TRAFEGO_NA_TELA` (F1b) | 8 entradas e 8 saídas à vista (o resto em "+N") | O assistente precisa ver mais? Ordem por minuto está boa? |
 
 ## 6. Limitações da F1
 - A previsão só conta as aeronaves já no cenário: chegadas e decolagens futuras não entram. Com plano de voo e AMAN
@@ -87,8 +96,20 @@ na edição vigente.
 - O LRO vale para o cenário em curso: cenário novo, LRO novo. Exporte o CSV antes de reiniciar.
 - A ação "Registrar no LRO" das contingências (`core/contingencia.ts`) ainda não escreve neste LRO: a ligação entra
   na F2, com o modelo de estados dos equipamentos (códigos RAD, ADS, VHF, RED, CON, FPL e RTN já existem).
-- Mudar a função, o órgão ou o console do aluno refaz a configuração. O estado dos alertas e os minutos na hora
+- Mudar o órgão, a área (Instrutor ↔ demais funções) ou o console do aluno refaz a configuração. Trocar entre
+  Supervisor, Chefe, Coordenador e Assistente do mesmo órgão não refaz. O estado dos alertas e os minutos na hora
   seguem pelo nome do console.
+- F1b: as funções estão juntas numa tela, para desenvolver (uma pessoa troca de função). Cada função em sua estação
+  depende das telas por setor (sala compartilhada), ainda não feitas.
+- F1b: as regiões de coordenação são geométricas, não as do órgão. As regiões do MOP do APP-SP não vão para o
+  repositório público; se o órgão quiser as suas, a lista entra num arquivo privado (fora do Git), como as
+  contingências.
+- F1b: o número de coordenadores (3 a 5 posições por coordenador) vem do MOP do APP-SP; nos ACC e no APP-RJ é a
+  validar.
+- F1b: o tráfego relacionado do assistente só vê as aeronaves já no cenário (mesma limitação da previsão) e a
+  primeira troca de cada uma no horizonte; o minuto é da previsão (refeita a cada 15 s).
+- F1b: o Chefe de Equipe faz o mesmo que o Supervisor nesta seção e vê também o efetivo; a hierarquia entre os dois
+  não é modelada.
 
 ## 7. Roteiro de validação e teste (para fazermos juntos)
 Preparação: abra o simulador e deixe 60 aeronaves (padrão). Anote em cada passo **OK** ou **ajustar** e o porquê.
@@ -109,25 +130,53 @@ Preparação: abra o simulador e deixe 60 aeronaves (padrão). Anote em cada pas
 | 10a | Instrutor registra RAD em "ACC-BS (órgão)"; depois Órgão ACC-BS, Função Supervisor | O supervisor do ACC-BS vê esse registro e não vê os do APP-SP | |
 | 11 | Novo cenário (Reiniciar) | Configuração e LRO recomeçam (aviso na tela) | |
 | 12 | Revisar a seção 5 | Decidir cada parâmetro de projeto | |
+| 13 | Novo cenário; Órgão APP-SP, Função Assistente | Linha de comando desligada; pede o console em "Setores" | |
+| 14 | Setores = APP-SP 09 | Cartão do console da configuração que tem o APP-SP 09 (no início, os 13): carga, nível, NRef; mapa com o console em destaque; "Entram" e "Saem" em 20 min | |
+| 15 | "Avisar NRef"; depois Desagrupar APP-SP 09 e "Pedir desagrupamento"; repetir "Avisar NRef" | Dois itens "aguardando o supervisor"; o repetido é recusado (já há aviso pendente) | |
+| 16 | Função Coordenador | 1 região ("Órgão inteiro") e o aviso do MOP com menos de 3 posições; vê os avisos sem responder; sem LRO | |
+| 17 | Função Supervisor; "Ciente" no aviso; "Aprovar" na proposta | APP-SP 09 aberto; ABS com SUP1 no LRO; o aviso não entra no LRO | |
+| 18 | Coordenador: "Propor abrir …" na recomendação; Supervisor: "Recusar" | Nada muda na configuração; a proposta fica "recusada" | |
+| 19 | Coordenador avisa um console; o Supervisor abre um setor desse console sem responder | O aviso fica "superado" (a configuração mudou antes da resposta) | |
+| 20 | Supervisor abre os 13 setores; Função Coordenador | 3 regiões (5, 4 e 4 consoles); a tabela e o mapa mostram só a região escolhida; trocar a região troca os dois; DGR no LRO | |
+| 21 | Supervisor agrupa de volta até 5 posições | AGR no LRO (regiões agrupadas) | |
+| 22 | Assistente num setor aberto sozinho e num agrupado | Aberto: sem "Pedir desagrupamento"; agrupado: destaque de todos os setores do console | |
 
-Testes automáticos já rodados: 16 unitários e 20 verificações no navegador (`tests/ref/bench_supervisor.txt`).
+Testes automáticos já rodados: 27 unitários (16 da F1 e 11 da F1b) e 49 verificações no navegador (20 da F1 e 29
+da F1b) (`tests/ref/bench_supervisor.txt`).
 
-## 8. Próximo passo proposto (F1b, a validar): as funções de cada órgão
-O idealizador lembrou (10/12/2026): a separação é por órgão de controle, ACC ou APP, e cada um tem supervisor,
-coordenador, ATCO e assistente. A F1 já separa por órgão: supervisor e chefe veem só o seu órgão, só se agrupam setores
-do mesmo órgão, a capacidade vem da tabela do ACC ou do APP e cada órgão tem o seu LRO. Faltam **Coordenador** e
-**Assistente** na lista de funções. Proposta derivada das atribuições nos MOP (documentos dos órgãos, fora do
-repositório):
+## 8. F1b: Coordenador e Assistente (implementado, a validar)
+Lembrete do idealizador (10/12/2026): a separação é por órgão de controle, ACC ou APP, e cada um tem supervisor,
+coordenador, ATCO e assistente; o Chefe de Equipe fica. Funções no painel: ATCO, Assistente, Coordenador,
+Supervisor, Chefe de Equipe e Instrutor. Atribuições derivadas dos MOP (documentos dos órgãos, fora do repositório):
 
-| Função | O que vê | O que faz | Base |
-|---|---|---|---|
-| Supervisor | todos os setores do órgão: carga, alerta, recomendação, LRO | abre e fecha setores; registra no LRO | ICA 100-22, 5.2.1.5 a 5.2.1.8; MOP |
-| Coordenador | os setores da sua região de coordenação, com carga e alerta | avisa o supervisor quando o NR pode ser excedido; participa do agrupamento e desagrupamento (o supervisor decide) | MOP APP-RJ (atribuições do coordenador); MOP APP-SP, 4.4.3 (uma posição coordenador para cada 3 a 5 posições de controle ativas) |
-| ATCO | o próprio console | controla | — |
-| Assistente | a carga do console em que trabalha (agora, prevista e NR) | avisa o coordenador ou o supervisor quando o NR pode ser excedido | MOP APP-RJ (atribuições do assistente) |
+| Função | O que vê | O que faz | Não faz | Base |
+|---|---|---|---|---|
+| Supervisor e Chefe de Equipe | todos os consoles do órgão: carga, alerta, recomendação; avisos e propostas; LRO; coordenadores previstos | abre e fecha setores; responde avisos (ciente) e propostas (aprovar abre o setor; recusar); registra no LRO | — | ICA 100-22, 5.2.1.5 a 5.2.1.8; MOP |
+| Coordenador | os consoles da sua região: carga, alerta, recomendação; os avisos da região | avisa o supervisor (NRef); propõe abrir setor | abrir ou fechar setor; instruir aeronave; LRO | MOP do APP-RJ (atribuições do coordenador); MOP do APP-SP, 4.4.3 |
+| ATCO | o próprio console | controla | — | — |
+| Assistente | o console em que trabalha (escolhido em "Setores"): carga, nível, NRef; o tráfego relacionado (entradas e saídas previstas em 20 min) | avisa o coordenador e o supervisor (NRef); pede desagrupamento | controlar ou instruir aeronave; LRO | MOP do APP-RJ (atribuições do assistente) |
 
-Perguntas para a validação: quais são as regiões de coordenação de cada órgão; e se o aviso do coordenador ou do
-assistente entra no LRO (código novo) ou só aparece no painel do supervisor.
+Regras implementadas (core/supervisor.ts):
+- **Regiões de coordenação**: uma região para cada 3 a 5 posições ativas (até 5 posições, o órgão inteiro; 6 a 10,
+  duas; 11 a 15, três). Consoles ordenados pelo azimute do centro deles a partir do centro do órgão, cortados em
+  fatias contíguas de tamanho equilibrado depois do maior vazio angular; nome pela direção média (Norte, Nordeste…).
+  As regiões acompanham a configuração: quando o supervisor abre ou fecha setores, o coordenador continua na região
+  que mais divide setores com a anterior, e o mapa mostra a região em destaque.
+- **Coordenadores previstos** no resumo do supervisor: nenhum abaixo de 3 posições; depois, 1 para cada até 5.
+- **Avisos e propostas**: um pendente por console e tipo; o aviso só recebe "ciente"; a proposta, "aprovar" ou
+  "recusar"; mudou o console antes da resposta, o pendente fica "superado". Tudo no log da simulação (tipo
+  sistema), com o código de quem fez; no LRO só a decisão (ABS) e, automático, AGR e DGR quando o número de
+  regiões muda ("o agrupamento de regiões de coordenação sempre deverá constar em LRO", MOP do APP-SP, 4.4.4).
+- **Tráfego relacionado**: a primeira troca dentro ↔ fora do console de cada aeronave no horizonte, pela previsão
+  por aeronave (`Simulacao.previsaoDonos`, a mesma que dá a carga prevista); passagem entre setores do mesmo console
+  não conta.
+- **Sem instrução**: assistente e coordenador não instruem (linha de comando desligada; painel da aeronave e menu
+  de alterações recusam com a mensagem). O assistente escolhe o console, que fica em destaque, mas as aeronaves
+  seguem no automático.
+
+Perguntas para a validação: as regiões de cada órgão; se o aviso entra no LRO; se o coordenador do ACC segue a
+mesma proporção; se o assistente precisa ver também as coordenações com órgãos adjacentes (hoje vê só entradas e
+saídas do console).
 
 ## 9. Fontes (conferir edição vigente)
 - DECEA, MCA 100-26, *Capacidade ATC* (2025): definições de NRef, NPico e saturação; regra dos 19 min;
@@ -138,4 +187,10 @@ assistente entra no LRO (código novo) ou só aparece no painel do supervisor.
 - DECEA, ICA 81-4, *Programa para Prevenção de Ocorrências de Incursão em Pista na Prestação dos Serviços de Tráfego
   Aéreo* (2026), cap. 1, XXVII: "Todas as Ocorrências de Tráfego Aéreo devem ser, obrigatoriamente, registradas em LRO".
 - ICAO Doc 9426, *Air Traffic Services Planning Manual*: setorização e carga de trabalho.
+- MOP do APP-SP (documento do órgão, fora do repositório): hierarquia supervisor, coordenador e operador; 4.4.3
+  (uma posição coordenador para cada conjunto de 3 a 5 posições controle ativas); 4.4.4 (agrupamento de regiões de
+  coordenação sempre em LRO).
+- MOP do APP-RJ (documento do órgão, fora do repositório): atribuições do coordenador (observar o NR e informar o
+  supervisor; participar do agrupamento e desagrupamento) e do assistente (observar o NR e informar o coordenador ou
+  o supervisor, ou providenciar o desagrupamento; coordenações com setores e órgãos adjacentes).
 - W3C, WCAG 2.1, critério 1.4.1 (uso da cor).
