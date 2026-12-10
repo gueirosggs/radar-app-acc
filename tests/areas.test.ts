@@ -7,7 +7,7 @@ describe('áreas do sistema', () => {
     for (const a of AREAS) {
       expect(a.fonte, a.id).toBeTruthy();
       for (const p of a.papeis) expect(ids.has(p), `${a.id}/${p}`).toBe(true);
-      for (const i of a.itens) if (i.link) expect(existsSync(i.link), i.link).toBe(true);
+      for (const i of a.itens) if (i.link) expect(existsSync(i.link.split('#')[0]), i.link).toBe(true);
     }
   });
   it('ATCO não vê evidências, administração nem pessoal; ADMIN vê tudo', () => {

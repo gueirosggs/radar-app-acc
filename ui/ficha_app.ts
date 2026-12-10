@@ -3,6 +3,8 @@
  * (localStorage), funciona sem rede depois de aberta e exporta JSON, CSV e impressão/PDF.
  * Lógica em training/fichas.ts; documento em docs/fichas_eletronicas.md.
  */
+import '@govbr-ds/core/dist/core-lite.min.css';
+import './ficha.css';
 import catalogo from '../training/exercicios_catalogo.json';
 import type { Catalogo, Competencia } from '../training/catalogo';
 import { COMPETENCIAS } from '../training/catalogo';

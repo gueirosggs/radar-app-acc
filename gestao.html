@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Gestão — Radar APP/ACC CRCEA-SE</title>
+<!-- Padrão Digital de Governo (gov.br DS 3.7, @govbr-ds/core, MIT): componentes br-header, br-card, br-tag, br-input,
+     br-footer; fonte Rawline (SIL OFL 1.1) embutida em public/fonts. Sem logotipo gov.br: protótipo, não sistema oficial. -->
+<style>
+@font-face{font-family:Rawline;src:url(./fonts/rawline/rawline-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Rawline;src:url(./fonts/rawline/rawline-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Rawline;src:url(./fonts/rawline/rawline-700.woff2) format("woff2");font-weight:700;font-display:swap}
+</style>
+</head>
+<body>
+<nav class="br-skiplink"><a class="br-item" href="#main" accesskey="1">Ir para o conteúdo <span aria-hidden="true">(1)</span></a></nav>
+<header class="br-header mb-4">
+  <div class="container-lg">
+    <div class="header-top">
+      <div class="header-logo"><span class="header-sign">CRCEA-SE · Radar APP/ACC (protótipo)</span></div>
+      <div class="header-actions"><a class="br-button secondary small mr-1" href="portal.html">Áreas</a><a class="br-button secondary small" href="index.html">Simulador</a></div>
+    </div>
+    <div class="header-bottom"><div class="header-menu"><div class="header-info"><div class="header-title">Gestão</div>
+      <div class="header-subtitle">Pessoal e escalas · Contingências</div></div></div></div>
+  </div>
+</header>
+<main class="container-lg" id="main">
+  <nav class="br-breadcrumb mb-3" aria-label="Seções"><ul class="crumb-list">
+    <li class="crumb"><a href="#pessoal">Pessoal e escalas</a></li>
+    <li class="crumb"><span class="sep" aria-hidden="true">·</span><a href="#contingencias">Contingências</a></li></ul></nav>
+  <section id="pessoal" class="mb-5" aria-labelledby="t-pessoal">
+    <h2 id="t-pessoal" class="text-up-03 text-weight-semi-bold">Pessoal e escalas</h2>
+    <div class="row"><div class="col-sm-6 col-lg-4 mb-3"><div class="br-input"><label for="orgao">Órgão</label><select id="orgao"></select></div></div></div>
+    <div id="pessoal-conteudo"></div>
+  </section>
+  <section id="contingencias" class="mb-5" aria-labelledby="t-cont">
+    <h2 id="t-cont" class="text-up-03 text-weight-semi-bold">Contingências e situações especiais</h2>
+    <p class="text-down-01">Catálogo genérico (Doc 4444 cap. 8.8.3 e 15; ICA 100-37 — conferir edição vigente). Procedimentos do MOP ficam no arquivo privado do servidor. Prazos são referências de medição, não limites normativos.</p>
+    <div id="cont-conteudo"></div>
+  </section>
+</main>
+<footer class="br-footer mt-5"><div class="container-lg py-3"><p class="text-down-01">Evidência para instrutor e chefia; nunca critério automático de reprovação. Layout: Padrão Digital de Governo (gov.br DS). Fonte Rawline sob SIL OFL 1.1.</p></div></footer>
+<script type="module" src="./ui/gestao_app.ts"></script>
+</body>
+</html>

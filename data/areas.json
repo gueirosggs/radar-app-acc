@@ -1,79 +1,293 @@
 {
   "_aviso": "Áreas do sistema (idealizador, 10/12/2026). Visibilidade por papel no artefato é só demonstração; no servidor do órgão o login aplica os papéis. Toda fonte: conferir edição vigente.",
   "papeis": [
-    { "id": "ATCO", "nome": "ATCO" },
-    { "id": "INSTR", "nome": "Instrutor" },
-    { "id": "SUP", "nome": "Supervisor / Coordenador" },
-    { "id": "CHEQ", "nome": "Chefe de Equipe" },
-    { "id": "CHEFE", "nome": "Chefe do órgão / Seção" },
-    { "id": "SGSO", "nome": "Segurança operacional" },
-    { "id": "ADMIN", "nome": "Administrador" }
+    {
+      "id": "ATCO",
+      "nome": "ATCO"
+    },
+    {
+      "id": "INSTR",
+      "nome": "Instrutor"
+    },
+    {
+      "id": "SUP",
+      "nome": "Supervisor / Coordenador"
+    },
+    {
+      "id": "CHEQ",
+      "nome": "Chefe de Equipe"
+    },
+    {
+      "id": "CHEFE",
+      "nome": "Chefe do órgão / Seção"
+    },
+    {
+      "id": "SGSO",
+      "nome": "Segurança operacional"
+    },
+    {
+      "id": "ADMIN",
+      "nome": "Administrador"
+    }
   ],
   "areas": [
-    { "id": "operacao", "nome": "Operação", "papeis": ["ATCO", "INSTR", "SUP", "CHEQ", "CHEFE", "ADMIN"],
+    {
+      "id": "operacao",
+      "nome": "Operação",
+      "papeis": [
+        "ATCO",
+        "INSTR",
+        "SUP",
+        "CHEQ",
+        "CHEFE",
+        "ADMIN"
+      ],
       "porque": "Visão da sala: setores abertos, agrupamentos, capacidade (NRef) e o registro do turno.",
       "fonte": "MCA 100-26 Anexo IV (capacidade); MOP do órgão (setorização, agrupamento, LRO)",
       "itens": [
-        { "nome": "Simulador radar APP/ACC", "estado": "pronto", "link": "index.html" },
-        { "nome": "Painel do órgão: setores, NRef, demanda", "estado": "pronto", "link": "index.html" },
-        { "nome": "LRO eletrônico (ocorrências do turno, agrupamentos, alterações)", "estado": "planejado" },
-        { "nome": "Briefing e passagem de serviço com checklist", "estado": "planejado" } ] },
-    { "id": "pessoal", "nome": "Pessoal e escalas", "papeis": ["SUP", "CHEQ", "CHEFE", "ADMIN"],
+        {
+          "nome": "Simulador radar APP/ACC",
+          "estado": "pronto",
+          "link": "index.html"
+        },
+        {
+          "nome": "Painel do órgão: setores, NRef, demanda",
+          "estado": "pronto",
+          "link": "index.html"
+        },
+        {
+          "nome": "LRO eletrônico (ocorrências do turno, agrupamentos, alterações)",
+          "estado": "planejado"
+        },
+        {
+          "nome": "Briefing e passagem de serviço com checklist",
+          "estado": "planejado"
+        }
+      ]
+    },
+    {
+      "id": "pessoal",
+      "nome": "Pessoal e escalas",
+      "papeis": [
+        "SUP",
+        "CHEQ",
+        "CHEFE",
+        "ADMIN"
+      ],
       "porque": "Quantas pessoas cada turno exige e se a sequência de turnos respeita a fadiga.",
       "fonte": "ICA 63-33 (Tab. 1–6 e 10); MOP APP-SP 10.2–10.3",
       "itens": [
-        { "nome": "Efetivo com fadiga (posições, rendição, ciclo)", "estado": "pronto", "link": "index.html" },
-        { "nome": "Escala mensal integrada ao sistema de escalas", "estado": "planejado" },
-        { "nome": "Relação diária de presença e trocas (aviso de 9 h)", "estado": "planejado" } ] },
-    { "id": "treinamento", "nome": "Treinamento", "papeis": ["ATCO", "INSTR", "SUP", "CHEQ", "CHEFE", "ADMIN"],
+        {
+          "nome": "Efetivo com fadiga (posições, rendição, ciclo)",
+          "estado": "pronto",
+          "link": "gestao.html#pessoal"
+        },
+        {
+          "nome": "Escala mensal integrada ao sistema de escalas",
+          "estado": "planejado"
+        },
+        {
+          "nome": "Relação diária de presença e trocas (aviso de 9 h)",
+          "estado": "planejado"
+        }
+      ]
+    },
+    {
+      "id": "treinamento",
+      "nome": "Treinamento",
+      "papeis": [
+        "ATCO",
+        "INSTR",
+        "SUP",
+        "CHEQ",
+        "CHEFE",
+        "ADMIN"
+      ],
       "porque": "Formação, estágio, reciclagem e avaliação por competência, com histórico por código.",
       "fonte": "ICA 100-18; Doc 9868 PANS-TRG; Doc 10056",
       "itens": [
-        { "nome": "Bloco básico ATM002", "estado": "pronto", "link": "basico.html" },
-        { "nome": "Ficha de instrução (tablet)", "estado": "pronto", "link": "ficha.html" },
-        { "nome": "Catálogo de exercícios (PF, FO, RC, IN)", "estado": "pronto", "link": "index.html" },
-        { "nome": "Estágio operacional (horas, sessões, intervenções por competência)", "estado": "planejado" },
-        { "nome": "Plano de reciclagem e vencimentos", "estado": "planejado" } ] },
-    { "id": "contingencias", "nome": "Contingências e situações especiais", "papeis": ["ATCO", "INSTR", "SUP", "CHEQ", "CHEFE", "ADMIN"],
+        {
+          "nome": "Bloco básico ATM002",
+          "estado": "pronto",
+          "link": "basico.html"
+        },
+        {
+          "nome": "Ficha de instrução (tablet)",
+          "estado": "pronto",
+          "link": "ficha.html"
+        },
+        {
+          "nome": "Catálogo de exercícios (PF, FO, RC, IN)",
+          "estado": "pronto",
+          "link": "index.html"
+        },
+        {
+          "nome": "Estágio operacional (horas, sessões, intervenções por competência)",
+          "estado": "planejado"
+        },
+        {
+          "nome": "Plano de reciclagem e vencimentos",
+          "estado": "planejado"
+        }
+      ]
+    },
+    {
+      "id": "contingencias",
+      "nome": "Contingências e situações especiais",
+      "papeis": [
+        "ATCO",
+        "INSTR",
+        "SUP",
+        "CHEQ",
+        "CHEFE",
+        "ADMIN"
+      ],
       "porque": "Treinar emergências e degradações, medir a resposta de cada função e guardar a evidência.",
       "fonte": "Doc 4444 cap. 8.8.3 e 15; ICA 100-37; MOP cap. 7–8 (arquivo privado)",
       "itens": [
-        { "nome": "Catálogo, registro das ações e métricas", "estado": "parcial" },
-        { "nome": "Disparo no simulador e tela do instrutor", "estado": "planejado" },
-        { "nome": "Procedimentos do MOP (arquivo privado no servidor)", "estado": "planejado" } ] },
-    { "id": "seguranca", "nome": "Segurança operacional", "papeis": ["SUP", "CHEQ", "CHEFE", "SGSO", "ADMIN"],
+        {
+          "nome": "Catálogo, registro das ações e métricas",
+          "estado": "parcial",
+          "link": "gestao.html#contingencias"
+        },
+        {
+          "nome": "Disparo no simulador e tela do instrutor",
+          "estado": "planejado"
+        },
+        {
+          "nome": "Procedimentos do MOP (arquivo privado no servidor)",
+          "estado": "planejado"
+        }
+      ]
+    },
+    {
+      "id": "seguranca",
+      "nome": "Segurança operacional",
+      "papeis": [
+        "SUP",
+        "CHEQ",
+        "CHEFE",
+        "SGSO",
+        "ADMIN"
+      ],
       "porque": "Notificar ocorrências, acompanhar indicadores e tratar riscos; ligar ocorrência a treino.",
       "fonte": "ICA 63-47; MOP (ficha de notificação de ocorrência obrigatória após toda ocorrência)",
       "itens": [
-        { "nome": "Notificação de ocorrência (sem nomes, por código)", "estado": "planejado" },
-        { "nome": "Indicadores de segurança com linha do tempo", "estado": "planejado" },
-        { "nome": "Registro de perigos e ações mitigadoras", "estado": "planejado" } ] },
-    { "id": "normas", "nome": "Normas e documentos", "papeis": ["ATCO", "INSTR", "SUP", "CHEQ", "CHEFE", "SGSO", "ADMIN"],
+        {
+          "nome": "Notificação de ocorrência (sem nomes, por código)",
+          "estado": "planejado"
+        },
+        {
+          "nome": "Indicadores de segurança com linha do tempo",
+          "estado": "planejado"
+        },
+        {
+          "nome": "Registro de perigos e ações mitigadoras",
+          "estado": "planejado"
+        }
+      ]
+    },
+    {
+      "id": "normas",
+      "nome": "Normas e documentos",
+      "papeis": [
+        "ATCO",
+        "INSTR",
+        "SUP",
+        "CHEQ",
+        "CHEFE",
+        "SGSO",
+        "ADMIN"
+      ],
       "porque": "Saber a edição em vigor de cada norma e do MOP, e registrar a ciência de cada ATCO nas mudanças.",
       "fonte": "data/normas.json; MOP 1.x (atualização pelo chefe do órgão)",
       "itens": [
-        { "nome": "Catálogo de normas com edição e status", "estado": "parcial" },
-        { "nome": "Versões do MOP e o que mudou", "estado": "planejado" },
-        { "nome": "Leitura obrigatória com registro de ciência", "estado": "planejado" } ] },
-    { "id": "evidencias", "nome": "Evidências e inspeções", "papeis": ["CHEQ", "CHEFE", "SGSO", "ADMIN"],
+        {
+          "nome": "Catálogo de normas com edição e status",
+          "estado": "parcial"
+        },
+        {
+          "nome": "Versões do MOP e o que mudou",
+          "estado": "planejado"
+        },
+        {
+          "nome": "Leitura obrigatória com registro de ciência",
+          "estado": "planejado"
+        }
+      ]
+    },
+    {
+      "id": "evidencias",
+      "nome": "Evidências e inspeções",
+      "papeis": [
+        "CHEQ",
+        "CHEFE",
+        "SGSO",
+        "ADMIN"
+      ],
       "porque": "Juntar, por período, o que a autoridade e as inspeções pedem, com prova de integridade.",
       "fonte": "ICA 100-18 (registros de treino); ICA 63-47; NSCA 10-2 (relatórios exportados)",
       "itens": [
-        { "nome": "Matriz contingência × ATCO (código) × último treino", "estado": "planejado" },
-        { "nome": "Pacote do período (PDF + CSV) com SHA-256", "estado": "planejado" },
-        { "nome": "Trilha de auditoria (quem viu, quem alterou)", "estado": "planejado" } ] },
-    { "id": "indicadores", "nome": "Indicadores (BI)", "papeis": ["SUP", "CHEQ", "CHEFE", "SGSO", "ADMIN"],
+        {
+          "nome": "Matriz contingência × ATCO (código) × último treino",
+          "estado": "planejado"
+        },
+        {
+          "nome": "Pacote do período (PDF + CSV) com SHA-256",
+          "estado": "planejado"
+        },
+        {
+          "nome": "Trilha de auditoria (quem viu, quem alterou)",
+          "estado": "planejado"
+        }
+      ]
+    },
+    {
+      "id": "indicadores",
+      "nome": "Indicadores (BI)",
+      "papeis": [
+        "SUP",
+        "CHEQ",
+        "CHEFE",
+        "SGSO",
+        "ADMIN"
+      ],
       "porque": "Um painel com histórico e linha do tempo: movimento × capacidade, efetivo, treinos, ocorrências.",
       "fonte": "decisão do idealizador (painéis com histórico e relatórios semanais)",
       "itens": [
-        { "nome": "Movimento e ocupação por órgão", "estado": "parcial", "link": "index.html" },
-        { "nome": "Relatório semanal registrado", "estado": "planejado" } ] },
-    { "id": "admin", "nome": "Administração", "papeis": ["ADMIN"],
+        {
+          "nome": "Movimento e ocupação por órgão",
+          "estado": "parcial",
+          "link": "index.html"
+        },
+        {
+          "nome": "Relatório semanal registrado",
+          "estado": "planejado"
+        }
+      ]
+    },
+    {
+      "id": "admin",
+      "nome": "Administração",
+      "papeis": [
+        "ADMIN"
+      ],
       "porque": "Usuários, papéis e órgão de cada um; login com recuperação de senha e confirmação; retenção de dados.",
       "fonte": "Lei 13.709/2018 (LGPD); regra do idealizador para todo login",
       "itens": [
-        { "nome": "Usuários e papéis por órgão", "estado": "planejado" },
-        { "nome": "Recuperar a senha e confirmar o login", "estado": "planejado" },
-        { "nome": "Retenção e exclusão de dados de desempenho", "estado": "planejado" } ] }
+        {
+          "nome": "Usuários e papéis por órgão",
+          "estado": "planejado"
+        },
+        {
+          "nome": "Recuperar a senha e confirmar o login",
+          "estado": "planejado"
+        },
+        {
+          "nome": "Retenção e exclusão de dados de desempenho",
+          "estado": "planejado"
+        }
+      ]
+    }
   ]
 }

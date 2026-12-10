@@ -278,3 +278,5 @@ demonstração; no servidor do órgão, o login aplica os papéis. Conferir edi�
 | Fonte | Rawline 400, 600 e 700 em woff2, embutida em public/fonts/rawline | SIL OFL 1.1 (metadados da fonte; derivada da Raleway) |
 | Estados | etiqueta com texto escrito, nunca só a cor (pronto verde, parcial amarelo, planejado cinza) | acessibilidade (WCAG 1.4.1) |
 | Logotipo gov.br | não usado: é um protótipo, não um sistema oficial | decisão de projeto |
+| Ficha (ficha.html) | CSS próprio em ui/ficha.css, importado depois do core-lite para prevalecer; botões em pílula, cartões com sombra, títulos peso 600; amarelo #ffcd07 com texto escuro (contraste) | gov.br DS (tokens de cor e tipografia) |
+| Gestão (gestao.html; ui/gestao_app.ts) | páginas #pessoal (br-table da composição por turno e das verificações, br-message de situação) e #contingencias (br-card por contingência, ações com papel, ordem e prazo) | gov.br DS; dados de core/efetivo.ts e core/contingencia.ts |
