@@ -18,7 +18,8 @@ import { Tela2D } from './view2d/tela';
 import { TEMAS } from './view2d/temas';
 import { montarPainel, type Controle } from './ui/painel';
 import { carregarOpenAP } from './core/desempenho';
-import { MestrePiloto, montarEstacao, montarSecaoPiloto, transporteCanal } from './ui/estacao_piloto';
+import { MestrePiloto, montarEstacao, montarSecaoPiloto, transporteEstacao } from './ui/estacao_piloto';
+import { obterSala } from './ui/sala';
 import { montarSecaoDemanda } from './ui/demanda_ui';
 import { montarSecaoFicha } from './ui/ficha_painel';
 import { montarSecaoRoteiro } from './ui/roteiro_ui';
@@ -30,10 +31,9 @@ import { ESPACO_ATIVO } from './core/cenario';
 
 function iniciarPseudopiloto() {
   document.title = 'Pseudopiloto — Radar APP e ACC';
-  const tr = transporteCanal();
   document.body.innerHTML = '<main class="pp-pagina"><h1>Estação do pseudopiloto <small>modo A</small></h1><div id="ppRaiz"></div></main>';
-  if (tr) montarEstacao(document.querySelector('#ppRaiz')!, tr);
-  else document.querySelector('#ppRaiz')!.textContent = 'Este navegador não oferece BroadcastChannel: use a estação dentro da tela do controlador ("Estação nesta página").';
+  // BroadcastChannel (mesmo navegador) e, no claude.ai, a sala do artefato (ui/sala.ts)
+  montarEstacao(document.querySelector('#ppRaiz')!, transporteEstacao());
 }
 
 
@@ -68,6 +68,7 @@ async function iniciarControlador() {
   // abre na visão geral: os 4 grandes centros (APP-SP, APP-RJ, ACC-BS, ACC-CW) inteiros na tela
   requestAnimationFrame(() => tela.enquadrar());
   const mestre = new MestrePiloto(() => sim);
+  void obterSala().then(s => { if (s) mestre.ligarSala(s); });
   montarSecaoPiloto(document.querySelector('#painel')!, mestre);
   montarSecaoDemanda(document.querySelector('#painel')!, d => novo({ demanda: d, roteiro: null }));
   // gancho para testes automatizados no navegador (Playwright): tela e simulação em uso

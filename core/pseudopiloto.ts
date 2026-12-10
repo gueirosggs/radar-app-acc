@@ -14,8 +14,10 @@
  * Transporte: a tela do controlador é a dona da simulação. A estação manda comandos e recebe o estado
  * (1 Hz). Duas formas, mesmo protocolo:
  *  - outra aba/janela do mesmo navegador: BroadcastChannel (`CANAL`);
+ *  - no claude.ai (artefato): sala do artefato, capacidade `room` (ui/sala.ts) — outra aba, janela, monitor
+ *    ou máquina com acesso de editor ao artefato;
  *  - na mesma página (painel do controlador): chamada direta.
- * Outra máquina exige um servidor (WebSocket) — fora da Fase 1.
+ * Fora do claude.ai, outra máquina exige um servidor (WebSocket) — fora da Fase 1.
  */
 import type { Simulacao } from './cenario';
 import { executar } from './comandos';

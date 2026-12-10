@@ -11,6 +11,7 @@
  * a estação fala sozinha cada pedido novo e confirma ao terminar a fala.
  */
 import { comFrequencia, type Simulacao } from '../core/cenario';
+import { obterSala, dividir, Juntador, EscolhaMestre, lerDoMestre, lerParaOMestre, ehParaMim, novoId, TOPICO_MESTRE, TOPICO_ESTACAO, BATIMENTO_MS, JANELA_MS, type Sala } from './sala';
 import { urlAba, posicaoDaUrl } from './abas';
 import { CANAL, Distribuidor, EXCEDENTE, montarEstado, receberComando, receberFalado, type Estado, type ParaEstacao, type ParaMestre } from '../core/pseudopiloto';
 
@@ -33,7 +34,12 @@ const fl = (ft: number) => String(Math.round(ft / 100)).padStart(3, '0');
 const tres = (n: number) => String(((n % 360) + 360) % 360).padStart(3, '0');
 const hhmmss = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map(v => String(v).padStart(2, '0')).join(':');
 
-export interface Transporte { enviar(m: ParaMestre): void; ouvir(cb: (m: ParaEstacao) => void): void }
+export interface Transporte {
+  enviar(m: ParaMestre): void;
+  ouvir(cb: (m: ParaEstacao) => void): void;
+  /** Situação da ligação, para o aviso de "aguardando" (diagnóstico na própria tela). */
+  situacao?(): string;
+}
 
 /** Transporte entre abas do mesmo navegador. Null se o navegador (ou o sandbox) não oferece BroadcastChannel. */
 export function transporteCanal(): Transporte | null {
@@ -43,20 +49,93 @@ export function transporteCanal(): Transporte | null {
   } catch { return null; }
 }
 
+/**
+ * Transporte da estação em outra aba: BroadcastChannel (mesmo navegador, servidor próprio) e, no claude.ai,
+ * a sala do artefato (ui/sala.ts), que chega quando `obterSala` responde. Ouve as duas; envia pela sala
+ * quando ela está conectada, senão pelo BroadcastChannel (nunca pelas duas: o comando não pode duplicar).
+ */
+export function transporteEstacao(salaP: Promise<Sala | null> = obterSala()): Transporte {
+  const bc = transporteCanal(), ouvintes: ((m: ParaEstacao) => void)[] = [], escolha = new EscolhaMestre();
+  let sala: Sala | null | undefined, junta = new Juntador(), erro: string | null = null, ouviu = false;
+  const entregar = (m: ParaEstacao) => { ouviu = true; for (const f of ouvintes) f(m); };
+  bc?.ouvir(entregar);
+  /** Envia pela sala, endereçado à tela do controlador escolhida. false = sala indisponível agora. */
+  const emitir = (m: ParaMestre): boolean => {
+    const s = sala; if (!s || !s.connected()) return false;
+    void s.emit(TOPICO_ESTACAO, { para: escolha.atual(performance.now()), m }).then(() => { erro = null; }, e => { erro = `envio recusado (${String((e as { code?: unknown } | null)?.code ?? 'erro')})`; });
+    return true;
+  };
+  void salaP.then(s => {
+    sala = s; if (!s) return;
+    s.on(TOPICO_MESTRE, msg => {
+      if (msg.sameTab) return;
+      const d = lerDoMestre(msg.data); if (!d) return;
+      const antes = escolha.id;
+      if (!escolha.aceitar(d.de, performance.now(), msg.isMe === true)) return;
+      if (escolha.id !== antes) junta = new Juntador();   // outra tela: a numeração das partes recomeça
+      if (d.p.tipo === 'estado-parte') { const e = junta.receber(d.p); if (e) entregar({ tipo: 'estado', estado: e }); }
+      else entregar(d.p);
+    }, e => { erro = `sala recusada (${e.code})`; });
+    const ola = () => { emitir({ tipo: 'ola' }); };
+    s.onConnection(c => { if (c) ola(); });
+    setInterval(ola, BATIMENTO_MS);
+  });
+  return {
+    enviar: m => { if (!emitir(m)) bc?.enviar(m); },
+    ouvir: cb => { ouvintes.push(cb); },
+    situacao: () => sala === undefined ? 'procurando a sala do artefato…'
+      : sala === null ? (bc ? 'sem sala do artefato: a tela do controlador precisa estar aberta neste mesmo navegador' : 'sem sala do artefato e sem BroadcastChannel: use "Estação nesta página" na tela do controlador')
+      : erro ? erro
+      : !sala.connected() ? 'sala do artefato sem conexão'
+      : ouviu ? 'sala conectada' : 'sala conectada, sem resposta: abra a tela do controlador (radar) em outra aba ou janela',
+  };
+}
+
 // ---------------- mestre (tela do controlador) ----------------
 export class MestrePiloto {
   readonly dist = new Distribuidor(2);
   estado: Estado;
   private locais: ((m: ParaEstacao) => void)[] = [];
   private canal: BroadcastChannel | null = null;
+  private sala: Sala | null = null;
+  private seq = 0;
+  /** Identidade desta tela na sala (uma por aba): as estações endereçam os comandos a ela. */
+  readonly id = novoId();
+  private ultimaEstacaoMs = -Infinity;
 
   constructor(private obterSim: () => Simulacao) {
     this.estado = montarEstado(obterSim(), this.dist);
     try { this.canal = new BroadcastChannel(CANAL); this.canal.onmessage = e => this.tratar(e.data as ParaMestre); } catch { this.canal = null; }
   }
-  get entreAbas() { return this.canal !== null; }
+  get entreAbas() { return this.canal !== null || this.sala !== null; }
 
-  private publicar(m: ParaEstacao) { this.canal?.postMessage(m); for (const f of this.locais) f(m); }
+  /** Liga a sala do artefato (claude.ai): estações em outra aba, janela ou máquina. Ver ui/sala.ts. */
+  ligarSala(sala: Sala) {
+    this.sala = sala;
+    sala.on(TOPICO_ESTACAO, msg => {
+      if (msg.sameTab) return;
+      const e = lerParaOMestre(msg.data); if (!e || !ehParaMim(e, this.id)) return;
+      this.ultimaEstacaoMs = performance.now();
+      this.tratar(e.m);
+    });
+  }
+  /** Situação da sala, para o painel do controlador. */
+  situacaoSala(): string {
+    if (!this.sala) return this.canal ? 'Ligação: abas do mesmo navegador (sem sala do artefato).' : 'Ligação: só nesta página.';
+    if (!this.sala.connected()) return 'Sala do artefato: sem conexão.';
+    const s = (performance.now() - this.ultimaEstacaoMs) / 1000;
+    return `Sala do artefato: conectada · ${s < JANELA_MS / 1000 ? `estação ouvida há ${Math.round(s)} s` : 'nenhuma estação em outra aba'}.`;
+  }
+
+  private publicar(m: ParaEstacao) {
+    this.canal?.postMessage(m);
+    // sala: só enquanto houver estação ouvindo (sem estação, nada é enviado)
+    if (this.sala?.connected() && performance.now() - this.ultimaEstacaoMs < JANELA_MS) {
+      const seq = ++this.seq;
+      for (const p of dividir(m, seq)) void this.sala.emit(TOPICO_MESTRE, { de: this.id, p }).catch(() => {});
+    }
+    for (const f of this.locais) f(m);
+  }
   /** Chamar ~1 vez por segundo: recalcula a distribuição e manda o estado às estações. */
   publicarEstado() { this.estado = montarEstado(this.obterSim(), this.dist); this.publicar({ tipo: 'estado', estado: this.estado }); }
   private tratar(m: ParaMestre) {
@@ -79,9 +158,12 @@ export function montarSecaoPiloto(painel: HTMLElement, mestre: MestrePiloto) {
     <div class="lin"><label for="nPP">Posições</label><span class="btns"><select id="nPP">${[1, 2, 3, 4, 5].map(n => `<option${n === mestre.dist.nPosicoes ? ' selected' : ''}>${n}</option>`).join('')}</select>
       ${mestre.entreAbas ? `<a class="botao" href="${urlAba('pseudopiloto')}" target="_blank" rel="noopener">Abrir estação em outra aba</a>` : ''}</span></div>
     <p class="fonte">Até 6 aeronaves por posição. O pseudopiloto pilota as aeronaves na frequência do console escolhido acima.</p>
+    <p class="fonte" id="ppSala"></p>
     <details id="ppLocal"><summary>Estação nesta página</summary><div id="ppRaiz"></div></details>`;
   const ref = painel.querySelector('#sel'); painel.insertBefore(s, ref);
   s.querySelector<HTMLSelectElement>('#nPP')!.addEventListener('change', e => { mestre.dist.nPosicoes = Number((e.target as HTMLSelectElement).value); mestre.publicarEstado(); });
+  const sit = s.querySelector<HTMLElement>('#ppSala')!, mostrarSit = () => { const t = mestre.situacaoSala(); if (sit.textContent !== t) sit.textContent = t; };
+  mostrarSit(); setInterval(mostrarSit, 1000);
   let montada = false;
   s.querySelector('#ppLocal')!.addEventListener('toggle', () => { if (!montada) { montada = true; montarEstacao(s.querySelector('#ppRaiz')!, mestre.local(), true); } });
 }
@@ -119,8 +201,8 @@ export function montarEstacao(raiz: HTMLElement, tr: Transporte, compacta = fals
 
   const minhas = () => (estado?.itens ?? []).filter(i => i.posicao === posicao || i.posicao === EXCEDENTE);
   function desenhar() {
-    if (!estado) { $('ppInfo').textContent = 'aguardando a tela do controlador…'; return; }
-    const pos = $<HTMLSelectElement>('ppPos'), opts = estado.posicoes.map(p => `<option${p === posicao ? ' selected' : ''}>${p}</option>`).join('');
+    if (!estado) { $('ppInfo').textContent = `aguardando a tela do controlador…${tr.situacao ? ' · ' + tr.situacao() : ''}`; return; }
+    const pos = $<HTMLSelectElement>('ppPos'), opts = estado.posicoes.map(p => `<option${p === posicao ? ' selected' : ''}>${esc(p)}</option>`).join('');
     if (pos.innerHTML !== opts) pos.innerHTML = opts;
     const lista = minhas();
     if (sel && !lista.some(i => i.id === sel)) sel = null;
