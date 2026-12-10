@@ -11,6 +11,7 @@
  * a estação fala sozinha cada pedido novo e confirma ao terminar a fala.
  */
 import { comFrequencia, type Simulacao } from '../core/cenario';
+import { urlAba, posicaoDaUrl } from './abas';
 import { CANAL, Distribuidor, EXCEDENTE, montarEstado, receberComando, receberFalado, type Estado, type ParaEstacao, type ParaMestre } from '../core/pseudopiloto';
 
 /** Síntese de voz do navegador (Web Speech API), voz pt-BR se houver. Null se o navegador não oferece. */
@@ -59,6 +60,8 @@ export class MestrePiloto {
   /** Chamar ~1 vez por segundo: recalcula a distribuição e manda o estado às estações. */
   publicarEstado() { this.estado = montarEstado(this.obterSim(), this.dist); this.publicar({ tipo: 'estado', estado: this.estado }); }
   private tratar(m: ParaMestre) {
+    // o canal é de todas as abas: outra tela de controlador publica 'estado'/'resposta' (ParaEstacao); ignorar
+    if (!m || (m.tipo !== 'ola' && m.tipo !== 'comando' && m.tipo !== 'falado')) return;
     if (m.tipo === 'ola') { this.publicarEstado(); return; }
     this.estado = montarEstado(this.obterSim(), this.dist);
     this.publicar(m.tipo === 'falado' ? receberFalado(this.obterSim(), this.estado, m) : receberComando(this.obterSim(), this.estado, m));
@@ -74,7 +77,7 @@ export function montarSecaoPiloto(painel: HTMLElement, mestre: MestrePiloto) {
   s.className = 'grp';
   s.innerHTML = `<h2>Pseudopiloto <small>modo A · ${mestre.entreAbas ? 'outra aba disponível' : 'só nesta página (navegador sem BroadcastChannel)'}</small></h2>
     <div class="lin"><label for="nPP">Posições</label><span class="btns"><select id="nPP">${[1, 2, 3, 4, 5].map(n => `<option${n === mestre.dist.nPosicoes ? ' selected' : ''}>${n}</option>`).join('')}</select>
-      ${mestre.entreAbas ? '<a class="botao" href="#pseudopiloto" target="_blank" rel="noopener">Abrir estação em outra aba</a>' : ''}</span></div>
+      ${mestre.entreAbas ? `<a class="botao" href="${urlAba('pseudopiloto')}" target="_blank" rel="noopener">Abrir estação em outra aba</a>` : ''}</span></div>
     <p class="fonte">Até 6 aeronaves por posição. O pseudopiloto pilota as aeronaves na frequência do console escolhido acima.</p>
     <details id="ppLocal"><summary>Estação nesta página</summary><div id="ppRaiz"></div></details>`;
   const ref = painel.querySelector('#sel'); painel.insertBefore(s, ref);
@@ -98,7 +101,7 @@ export function montarEstacao(raiz: HTMLElement, tr: Transporte, compacta = fals
     <h3>Meus comandos</h3><ol class="lst" id="ppHist"></ol></div>`;
   const $ = <T extends HTMLElement>(id: string) => raiz.querySelector<T>('#' + id)!;
   let estado: Estado | null = null, ultimoT = 0, sel: string | null = null, n = 0;
-  let posicao = new URLSearchParams(location.hash.split('?')[1] ?? '').get('pos') ?? 'P1';
+  let posicao = posicaoDaUrl(location.hash);
   const hist: { t: number; texto: string; ok?: boolean; resp?: string; n: number }[] = [];
   /** Pedidos já falados pela voz automática (número do pedido), para não repetir enquanto o estado não atualiza. */
   const jaFalados = new Set<number>();

@@ -115,6 +115,9 @@ Atualizado em 08/12/2026. Fontes completas das normas: `data/normas.json`.
 | Posições | 1 a 5 | `#nPP` | projeto | projeto |
 | Estado publicado | 1 Hz; "sem conexão" após 3 s | `main.ts`, `ui/estacao_piloto.ts` | projeto | projeto |
 | Canal | BroadcastChannel `radar-app-acc/pseudopiloto` | `CANAL` | mesma máquina; outra máquina exige WebSocket | projeto |
+| Link "Abrir estação em outra aba" | na moldura do artefato: `URL_ARTEFATO` + `#pseudopiloto`; fora dela: `#pseudopiloto` | `ui/abas.ts` `urlAba` | o servidor de artefatos só passa um "#nome" simples ao location.hash; aba fora do claude.ai não alcança o canal (partição de armazenamento) | projeto |
+| Posição na URL | `#pseudopiloto-p2` (aceita a forma antiga `#pseudopiloto?pos=P2`) | `ui/abas.ts` `posicaoDaUrl` | idem | projeto |
+| Mensagens de outra tela de controlador no canal | ignoradas (só `ola`, `comando`, `falado` são tratadas) | `MestrePiloto.tratar` | correção: duas telas abertas geravam erro a cada segundo | projeto |
 | Frase do pedido do piloto | "<órgão>, <indicativo>, solicita nível <FL> / desvio <graus> graus à direita|esquerda / direto <fixo> / descida, <motivo>" | `pedidoFala` (`core/fala.ts`) | modelo de projeto; MCA 100-16 (conferir edição vigente) | a validar |
 | Fixo falado | com algarismo: letra a letra (alfabeto fonético); sem: como palavra | `fixoFalado` (`core/fala.ts`) | Anexo 10 Vol. II (alfabeto); escolha de projeto | a validar |
 | Números falados | algarismo por algarismo, "meia" para o 6 | `digitos` | uso corrente na fonia brasileira; MCA 100-16 (conferir) | a validar |
