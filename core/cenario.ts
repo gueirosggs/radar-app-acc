@@ -27,7 +27,7 @@ import distribuicaoJson from '../data/distribuicao_orgaos.json';
 import tmaSp from '../data/airspace/tma_sp.geojson?raw';
 import tmaRj from '../data/airspace/tma_rj.geojson?raw';
 import corredor from '../data/airspace/corredor_ponte_aerea.geojson?raw';
-import { geometriaPms, proximaAutorizacao, distanciaAoMerge, type GeometriaPms, type SituacaoPms, PMS_PADRAO } from './pms';
+import { geometriaPms, rotaPms, sentidoPista, proximaAutorizacao, distanciaAoMerge, type GeometriaPms, type SituacaoPms, PMS_PADRAO } from './pms';
 import accCw from '../data/airspace/acc_cw.geojson?raw';
 import accBs from '../data/airspace/acc_bs.geojson?raw';
 import tmaSp2000 from '../data/variantes/tma_sp_2000.geojson?raw';
@@ -192,7 +192,9 @@ export const naFinal = (t: Ponto & { rumo: number }, d: number): Ponto =>
  *  - IF `I<aa><pista>` a 15 NM e fixo a 8 NM `F<aa><pista>`, para cada cabeceira dos 5 aeródromos;
  *  - ponte aérea na trilha do corredor: `PTE1E`/`PTE1`/`PTE1S` (SP→RJ: entrada, meio, saída) e `PTE2E`/`PTE2`/`PTE2S` (RJ→SP);
  *  - SID ilustrativa: fixo inicial `D<aa><pista>` a 8 NM da cabeceira no rumo de decolagem e portões de saída
- *    `S<aa><n>` a 45 NM, a −90°, −45°, 0°, +45°, +90° do rumo de decolagem da pista em uso.
+ *    `S<aa><n>` a 45 NM, a −90°, −45°, 0°, +45°, +90° do rumo de decolagem da pista em uso;
+ *  - Point Merge de SBGR (core/pms.ts): posições do PMS publicado, derivadas das cartas, com nomes sintéticos —
+ *    entradas `GRW1–4` e `GRN1–2`, arcos `GRA1–6` e `GRB1–6`, merge point `GRM1`, depois dele `GR10A–B` e `GR28A–C`.
  */
 export const PORTOES_AZ = [-60, -30, 0, 30, 60];
 export const SAIDAS_AZ = [-90, -45, 0, 45, 90];
@@ -241,10 +243,19 @@ for (const icao of Object.keys(PISTAS_EM_USO)) {
     FIXOS.set(nomeIF(icao, c.rwy), naFinal(t, 15)); FIXOS.set(nomeF8(icao, c.rwy), naFinal(t, 8)); FIXOS.set(nomeD(icao, c.rwy), naDecolagem(t, SID_NM.fixoD));
   }
 }
-/** Point Merge das chegadas de SBGR (core/pms.ts; AIC N 50/2024, 4.2.1.1 e 5): merge point e pernas na pista em uso. */
+/**
+ * Point Merge das chegadas de SBGR (core/pms.ts; AIC N 50/2024, 4.2.1.1 e 5): geometria do PMS publicado
+ * (merge point SANPA ao norte-noroeste de SBGR, arcos ao norte dele), derivada das cartas STAR. Os arcos não
+ * dependem da pista; o trecho depois do merge point segue o sentido de pouso da pista em uso.
+ */
 export const PMS_AERODROMO = 'SBGR';
-export const GEOMETRIA_PMS: GeometriaPms = geometriaPms(PMS_AERODROMO, cabeceira(PMS_AERODROMO, PISTAS_EM_USO[PMS_AERODROMO]));
-for (const f of [GEOMETRIA_PMS.merge, ...GEOMETRIA_PMS.pernaA, ...GEOMETRIA_PMS.pernaB]) FIXOS.set(f.nome, { x: f.x, y: f.y });
+export const GEOMETRIA_PMS: GeometriaPms = geometriaPms((lat, lon) => paraNM(PROJ_CRCEA_SE, lat, lon));
+/** Nomes dos pontos dos arcos: quem acabou de passar por um deles está na perna de sequenciamento. */
+const NOMES_PERNA_PMS = new Set([...GEOMETRIA_PMS.pernaA, ...GEOMETRIA_PMS.pernaB].map(p => p.nome));
+{
+  const g = GEOMETRIA_PMS;
+  for (const f of [g.merge, ...g.entradaA, ...g.pernaA, ...g.entradaB, ...g.pernaB, ...g.aposMerge['10'], ...g.aposMerge['28']]) FIXOS.set(f.nome, { x: f.x, y: f.y });
+}
 for (const [n, deSP] of [['PTE1', true], ['PTE2', false]] as const) {
   FIXOS.set(`${n}E`, trilhaPonte(deSP, -PONTE_ENTRADA_NM)); FIXOS.set(n, trilhaPonte(deSP, 0)); FIXOS.set(`${n}S`, trilhaPonte(deSP, PONTE_ENTRADA_NM));
 }
@@ -467,25 +478,31 @@ export class Simulacao {
     let r = this.rnd() * tot; for (const t of tab) if ((r -= t.p) < 0) return t; return tab[0];
   }
 
-  private rotaChegada(icao: string, entrada: Fixo[], pista = PISTAS_EM_USO[icao]): { rota: Fixo[]; thr: Ponto; pista: string } {
+  /** `comIF = false`: a entrada já termina num IAF perto da final (Point Merge: LOMEN/UTKUG) e segue direto ao fixo de 8 NM. */
+  private rotaChegada(icao: string, entrada: Fixo[], pista = PISTAS_EM_USO[icao], comIF = true): { rota: Fixo[]; thr: Ponto; pista: string } {
     const t = cabeceira(icao, pista);
     const IF = { ...naFinal(t, 15), nome: nomeIF(icao, pista) }, F8 = { ...naFinal(t, 8), nome: nomeF8(icao, pista) };
     // rampa de 3° ≈ 318 ft/NM: 15 NM ≈ 4.800 ft, 8 NM ≈ 2.500 ft acima da cabeceira
     return { pista, thr: t, rota: [...entrada,
       // restrições de velocidade ilustrativas: 180 kt no IF, 160 kt a 8 NM; na cabeceira, a de aproximação do tipo
-      { ...IF, altFt: t.elev + 4800, kt: 180 }, { ...F8, altFt: t.elev + 2500, kt: 160 }, { x: t.x, y: t.y, altFt: t.elev + 50, nome: `RW${pista}` }] };
+      ...(comIF ? [{ ...IF, altFt: t.elev + 4800, kt: 180 }] : []), { ...F8, altFt: t.elev + 2500, kt: 160 }, { x: t.x, y: t.y, altFt: t.elev + 50, nome: `RW${pista}` }] };
   }
 
   private novaChegada(icao: string, kFixo?: number): Base {
     const t = cabeceira(icao, PISTAS_EM_USO[icao]);
     // entrada por um dos 5 portões nomeados a 45 NM (−60° a +60° do prolongamento do eixo)
     let k = kFixo ?? Math.min(PORTOES_AZ.length - 1, Math.floor(this.rnd() * PORTOES_AZ.length));
-    const pms = this.cfg.pms && icao === PMS_AERODROMO;
-    // Point Merge: o portão do eixo (0°) não alimenta perna; vai ao portão de ±30° de um dos lados
-    if (pms && PORTOES_AZ[k] === 0) k += this.rnd() < 0.5 ? -1 : 1;
+    if (this.cfg.pms && icao === PMS_AERODROMO) {
+      // Point Merge (core/pms.ts): a chegada aparece no início da transição da STAR — fluxo oeste (MOLLE 1A) no
+      // arco externo, fluxo norte (VUNOX 1A/1C) no interno. O lado do portão sorteado escolhe o fluxo; o do
+      // eixo (0°) vai a um dos lados: metade para cada arco (decisão de projeto; o rateio real não é publicado).
+      if (PORTOES_AZ[k] === 0) k += this.rnd() < 0.5 ? -1 : 1;
+      const entrada = rotaPms(GEOMETRIA_PMS, PORTOES_AZ[k] < 0 ? 'A' : 'B', sentidoPista(PISTAS_EM_USO[icao]));
+      const { rota, thr, pista } = this.rotaChegada(icao, entrada, PISTAS_EM_USO[icao], false);
+      return { fluxo: 'chegada', rota, i: 0, destino: icao, pista, thr, dono: null, volume: null, manual: false };
+    }
     const e = { ...portao(icao, k), nome: nomePortao(icao, k), altFt: t.elev + 11000, kt: 250 };   // restrição de 250 kt na entrada (ilustrativa, típica de STAR)
-    const g = GEOMETRIA_PMS, perna = PORTOES_AZ[k] < 0 ? g.pernaA : g.pernaB;
-    const { rota, thr, pista } = this.rotaChegada(icao, pms ? [e, ...perna.map(p => ({ ...p })), { ...g.merge }] : [e]);
+    const { rota, thr, pista } = this.rotaChegada(icao, [e]);
     return { fluxo: 'chegada', rota, i: 0, destino: icao, pista, thr, dono: null, volume: null, manual: false };
   }
 
@@ -802,7 +819,7 @@ export class Simulacao {
     if (tr.i > iM) return { id: tr.a.id, estado: 'passou', distMergeNm: -d, entrouS: tr.pmsEntrouS ?? this.tS, automatico: auto };
     if (tr.manual || tr.espera) return { id: tr.a.id, estado: 'fora', distMergeNm: d, entrouS: tr.pmsEntrouS ?? this.tS, automatico: auto };
     if (tr.i === iM) return { id: tr.a.id, estado: 'direto', distMergeNm: d, entrouS: tr.pmsEntrouS ?? this.tS, automatico: auto };
-    const naPerna = tr.i > 1 && /^[A-Z]{2}[AB]\d+$/.test(tr.rota[tr.i - 1]?.nome ?? '');
+    const naPerna = tr.i > 0 && NOMES_PERNA_PMS.has(tr.rota[tr.i - 1]?.nome ?? '');
     if (naPerna && tr.pmsEntrouS === undefined) tr.pmsEntrouS = this.tS;
     return { id: tr.a.id, estado: naPerna ? 'perna' : 'fora', distMergeNm: d, entrouS: tr.pmsEntrouS ?? this.tS, automatico: auto };
   }

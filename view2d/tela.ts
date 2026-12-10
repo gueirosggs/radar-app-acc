@@ -7,7 +7,8 @@
  * Interação: roda = zoom no cursor; arrastar = pan; clique (alvo ou etiqueta) = seleciona; segundo clique na etiqueta da selecionada = gira a etiqueta; Shift+arrastar = régua;
  * botão direito = menu de alterações (onMenu); segundo clique na etiqueta da aeronave selecionada = gira a etiqueta (8 posições).
  */
-import { type Simulacao, type Trafego, VOLUMES, ESPACO_ATIVO, AERODROMOS, PISTAS_EM_USO, cabeceira, naFinal, frequencia, setoresDoConsole, GEOMETRIA_PMS } from '../core/cenario';
+import { type Simulacao, type Trafego, VOLUMES, ESPACO_ATIVO, AERODROMOS, PISTAS_EM_USO, cabeceira, naFinal, frequencia, setoresDoConsole, GEOMETRIA_PMS, PMS_AERODROMO } from '../core/cenario';
+import { sentidoPista, type PontoPms } from '../core/pms';
 import { PROJ_CRCEA_SE, paraNM } from '../core/projection';
 import { linhasEtiqueta } from '../core/etiqueta';
 import { rumo as rumoNM, norm360 } from '../core/geo';
@@ -332,19 +333,25 @@ export class Tela2D {
         for (const d of [5, 10, 15]) { const m = naFinal(th, d); c.fillRect(this.sx(m.x, m.y) - 1.5, this.sy(m.x, m.y) - 1.5, 3, 3); }
       }
     }
-    // Point Merge de SBGR (core/pms.ts): pernas de sequenciamento (arcos) e merge point. O nome do merge point
-    // e os das pontas das pernas ficam sempre; os intermediários seguem a escolha de rótulos (aeródromos).
+    // Point Merge de SBGR (core/pms.ts): transições de entrada, pernas publicadas do fim dos arcos ao merge point
+    // e trecho até o IAF da pista em uso em traço contínuo de 1 px; arcos de sequenciamento tracejados de 2 px.
+    // Nomes sempre: merge point, pontas dos arcos, início das entradas e IAF; os demais seguem os rótulos de aeródromos.
     if (this.sim.cfg.pms) {
-      const g = GEOMETRIA_PMS, cor = t.procedimento ?? t.esmaecido;
-      c.save(); c.strokeStyle = cor; c.fillStyle = cor; c.lineWidth = 2; c.setLineDash([8, 4]); c.font = '11px system-ui,sans-serif';
-      for (const perna of [g.pernaA, g.pernaB]) {
-        c.beginPath(); perna.forEach((p, k) => (k ? c.lineTo(this.sx(p.x, p.y), this.sy(p.x, p.y)) : c.moveTo(this.sx(p.x, p.y), this.sy(p.x, p.y)))); c.stroke();
-        perna.forEach((p, k) => {   // pontos da perna; nomes das pontas sempre, os intermediários com rótulos de aeródromos
-          const x = this.sx(p.x, p.y), y = this.sy(p.x, p.y);
-          c.fillRect(x - 2, y - 2, 4, 4);
-          if (k === 0 || k === perna.length - 1 || rot.aerodromos) c.fillText(p.nome, x + 5, y - 4);
-        });
-      }
+      const g = GEOMETRIA_PMS, cor = t.procedimento ?? t.esmaecido, apos = g.aposMerge[sentidoPista(PISTAS_EM_USO[PMS_AERODROMO])];
+      const linha = (v: { x: number; y: number }[]) => {
+        c.beginPath(); v.forEach((p, k) => (k ? c.lineTo(this.sx(p.x, p.y), this.sy(p.x, p.y)) : c.moveTo(this.sx(p.x, p.y), this.sy(p.x, p.y)))); c.stroke();
+      };
+      const pontos = (v: PontoPms[], sempre: (k: number) => boolean) => v.forEach((p, k) => {
+        const x = this.sx(p.x, p.y), y = this.sy(p.x, p.y);
+        c.fillRect(x - 2, y - 2, 4, 4);
+        if (sempre(k) || rot.aerodromos) c.fillText(p.nome, x + 5, y - 4);
+      });
+      c.save(); c.strokeStyle = cor; c.fillStyle = cor; c.font = '11px system-ui,sans-serif'; c.lineWidth = 1;
+      linha([...g.entradaA, g.pernaA[0]]); linha([...g.entradaB, g.pernaB[0]]);
+      linha([g.pernaA[g.pernaA.length - 1], g.merge]); linha([g.pernaB[g.pernaB.length - 1], g.merge]); linha([g.merge, ...apos]);
+      pontos(g.entradaA, k => k === 0); pontos(g.entradaB, k => k === 0); pontos(apos, k => k === apos.length - 1);
+      c.lineWidth = 2; c.setLineDash([8, 4]);
+      for (const perna of [g.pernaA, g.pernaB]) { linha(perna); pontos(perna, k => k === 0 || k === perna.length - 1); }
       c.setLineDash([]);
       const mx = this.sx(g.merge.x, g.merge.y), my = this.sy(g.merge.x, g.merge.y);
       c.beginPath(); c.moveTo(mx, my - 8); c.lineTo(mx + 7, my + 5); c.lineTo(mx - 7, my + 5); c.closePath(); c.stroke();

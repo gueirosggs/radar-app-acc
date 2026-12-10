@@ -1,6 +1,15 @@
-# Point Merge SBGR — antes x depois (npx vite-node tests/bench_pms.ts 2 7), 2026-12-10
+# Point Merge SBGR — antes x depois (npx vite-node tests/bench_pms.ts 2 7)
 # Valor INDICATIVO do simulador; todos os setores automáticos; stca = soma de pares x segundo com chegada de SBGR.
+#
+# 2026-12-10 (1) — geometria ILUSTRATIVA antiga: merge point 25 NM a oeste de SBGR no eixo da pista, arcos de 18 NM (sobre a área de SBSP)
 Point Merge SBGR — n=60, seed=7, 2 h simuladas, todos os setores automáticos
 antes (pms desligado): {"pousos":32,"milhasMedias":"45.4","intervaloPousoMin":8,"intervaloPousoMedio":"217","passagensMerge":0,"intervaloMergeMin":null,"stcaParSegundoComSbgr":4379}
 depois (pms ligado):   {"pousos":29,"milhasMedias":"58.6","intervaloPousoMin":60,"intervaloPousoMedio":"221","passagensMerge":30,"intervaloMergeMin":94,"stcaParSegundoComSbgr":3118}
 # Tela: 60,3 quadros/s com o PMS desenhado (fundo em cache), sem erros de página.
+#
+# 2026-12-10 (2) — geometria do PMS publicado (SANPA), derivada das cartas STAR (AIRAC AMDT 2609A1); a linha "desligado" não muda
+Point Merge SBGR — n=60, seed=7, 2 h simuladas, todos os setores automáticos
+antes (pms desligado): {"pousos":32,"milhasMedias":"45.4","intervaloPousoMin":8,"intervaloPousoMedio":"217","passagensMerge":0,"intervaloMergeMin":null,"stcaParSegundoComSbgr":4379}
+depois (pms ligado):   {"pousos":25,"milhasMedias":"70.9","intervaloPousoMin":124,"intervaloPousoMedio":"271","passagensMerge":26,"intervaloMergeMin":130,"stcaParSegundoComSbgr":2335}
+# Leitura: a chegada aparece mais longe (MOLLE ou GR259) e voa arcos de 25,8/22,8 NM, então voa mais milhas e, com n fixo,
+# pousa menos em 2 h. Intervalo mínimo de pouso 124 s: 7 NM de espaçamento no merge point a 230 kt dão ≈ 110 s.

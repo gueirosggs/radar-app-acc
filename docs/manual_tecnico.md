@@ -305,21 +305,44 @@ demonstração; no servidor do órgão, o login aplica os papéis. Conferir edi�
 ## 17. Point Merge das chegadas de SBGR (core/pms.ts)
 Fonte operacional: AIC N 50/2024 (TMA-SP NEO; republica a AIC N 16/21; vigência 20 MAIO 2021), itens 4.2.1.1, 5.1 e 5.2 — conferir edição vigente.
 Método: EUROCONTROL, *Point Merge Integration of Arrival Flows Enabling Extensive RNAV Application and Continuous Descent — OSED* (2010).
-Geometria ILUSTRATIVA: o merge point real (SANPA) e as pernas da STAR estão nas cartas da AIP e nas figuras da AIC, não digitalizadas. Nomes sintéticos (com dígito).
 
+Geometria: a do PMS publicado (merge point SANPA), DERIVADA das cartas da AIP Brasil, AIRAC AMDT 2609A1 (03 SEP 26): STAR RNAV MOLLE 1A, VUNOX 1A, VUNOX 1C e SANPA 1A; IAC RNP Y RWY 10R — conferir edição vigente. As cartas não trazem coordenadas em texto. Cada ponto sai do encadeamento de rumo magnético e distância impressos nas cartas, a partir de BUXUK e VUNOX (ENR 4.4), com a VAR 22°W (2025) das cartas. Erro estimado ≤ 0,7 NM (fechamentos abaixo). **Não serve para navegação.** As cartas ficam fora do repositório.
+
+Correção de 10/12/2026, apontada pelo idealizador: antes, o merge point ficava 25 NM a oeste de SBGR, no prolongamento do eixo da pista em uso, com arcos de 18 NM sobre a área de SBSP (geometria ilustrativa). Agora o SANPA fica a 14,5 NM e 342° verdadeiros do ARP de SBGR, com os arcos ao norte dele, a ≥ 25,9 NM de SBSP.
+
+### 17.1 Parâmetros
 | Parâmetro | Valor | Fonte |
 |---|---|---|
-| Aeródromo | SBGR (pista em uso de PISTAS_EM_USO) | AIC N 50/2024, 4.2.1.1: o setor T6 sequencia as chegadas de SBGR com Point Merge |
-| Nomes | merge GRM1; pernas GRA1–GRA7 e GRB1–GRB7 | decisão de projeto (sintéticos, como os demais fixos) |
-| Merge point | 25 NM da cabeceira, no prolongamento do eixo | valor de projeto |
-| Pernas | arcos de raio 18 NM centrados no merge point, de 80° a 20° do prolongamento do eixo, um de cada lado, pontos a cada 10° | princípio da equidistância (EUROCONTROL 2010); valores de projeto |
-| Altitudes (acima da cabeceira) | perna A 9.000 ft; perna B 8.000 ft (1.000 ft abaixo); merge point 7.000 ft | separação vertical entre pernas (EUROCONTROL 2010); valores de projeto |
-| Velocidades | 250 kt nas pernas; 230 kt no merge point | AIC N 50/2024, 5.2.2 (compulsórias) |
-| Entrada | portões de ±30° e ±60°; o do eixo (0°) vai a um dos lados | decisão de projeto |
-| Instrução | "D GRM1" (direto ao merge point) encurta; sem instrução, a aeronave voa a perna toda e segue ao merge point | AIC N 50/2024, 5.1.3 e 5.2.1 |
+| Aeródromo | SBGR | AIC N 50/2024, 4.2.1.1: o setor T6 sequencia as chegadas de SBGR com Point Merge |
+| Variação magnética | 22°W (rumo verdadeiro = magnético − 22°) | VAR 22°W 2025 impressa nas cartas; conferir edição vigente |
+| Âncoras | BUXUK 23°45′50″S 047°48′57″W; VUNOX 22°19′04″S 046°12′48″W; ZARES 22°45′59″S 047°57′17″W (só para conferir) | AIP Brasil, ENR 4.4 (A 21-2026); conferir edição vigente |
+| Cálculo | problema direto na esfera de raio médio (3.440,065 NM); depois, a projeção do simulador (PROJ_CRCEA_SE) | decisão de projeto |
+| Merge point (GRM1 = SANPA) | GR262 + 232°M 29,4 NM; 230 kt. Janelas publicadas: 8.000 ft–FL090 (fluxo externo) e FL090–FL100 (interno); o simulador usa o centro, 8.500 e 9.500 ft (1.000 ft entre fluxos) | SANPA 1A, MOLLE 1A, VUNOX 1C; AIC 5.2.2; centro da janela = decisão de projeto |
+| Arco externo (A) | 6 pontos, FL140, 250 kt, voado de oeste para leste; raio medido 25,6–25,9 NM (publicado 25,8) | MOLLE 1A; AIC 5.2.2 |
+| Arco interno (B) | 6 pontos, FL150, 250 kt, voado de leste para oeste; raio medido 22,7–22,9 NM (publicado 22,8) | VUNOX 1C e 1A; AIC 5.2.2 |
+| Entrada do fluxo oeste | a chegada aparece em GRW1 (MOLLE) a FL190 e 250 kt; GR249 FL190; GR076 FL160; GR077 FL140 e 250 kt | MOLLE 1A. FL190 em MOLLE = decisão de projeto: fica entre FL230 (GR072) e FL190 (GR249), abaixo do teto da TMA-SP (FL195) |
+| Entrada do fluxo norte | a chegada aparece em GRN1 (GR259) a FL180 e 250 kt; GR262 FL160 | VUNOX 1C; 250 kt na entrada = decisão de projeto, como nos portões |
+| Depois do merge point (pistas 10) | GR283 8.000 ft → LOMEN (IAF) 6.000 ft e 180 kt → fixo de 8 NM → cabeceira, sem o IF de 15 NM | MOLLE 1A, VUNOX 1A, IAC RNP Y RWY 10R; 180 kt = decisão de projeto, como no IF |
+| Depois do merge point (pistas 28) | GR253 8.000 ft → GR254 7.000 ft → UTKUG (IAF) 6.000 ft e 180 kt → 8 NM → cabeceira | VUNOX 1C; GR253 e GR254 sem altitude publicada: 8.000 e 7.000 ft = decisão de projeto |
+| Fluxo de cada chegada | lado do portão sorteado: −60° e −30° → fluxo oeste (A); +30° e +60° → fluxo norte (B); o do eixo (0°) vai a um dos lados. Metade para cada arco | decisão de projeto; o rateio real não é publicado |
+| Fechamentos | SANPA pela SANPA 1A × pelo fim de cada arco: 0,17 NM; MOLLE por BUXUK × por ZARES: 0,64 NM; LOMEN + 146°M 5,4 NM (LOMEN → GR202 → LUTPO, IAC RNP Y RWY 10R) cai a 0,10 NM do prolongamento da 10R, a 7,8 NM da cabeceira | medido (tests/pms.test.ts) |
+| Instrução | "D GRM1" (direto ao merge point) encurta; sem instrução, a aeronave voa o arco todo e segue ao merge point | AIC N 50/2024, 5.1.3 e 5.2.1 |
 | Sequenciador automático | só em setor sem humano: autoriza a que entrou primeiro na perna quando a última autorizada está ≥ 7 NM mais perto do merge point | valor de projeto; não é critério de avaliação |
 | Aeronave vetorada ou em espera | sai do sequenciamento automático | decisão de projeto |
 | Chave | painel "Point Merge SBGR" (padrão ligado); vale para as chegadas geradas depois | decisão de projeto |
 | Medição | ver tests/ref/bench_pms.txt | medido |
-| Desenho na tela | pernas tracejadas, traço de 2 px, pontos marcados; nomes das pontas sempre, intermediários com rótulos de aeródromos; GRM1 em negrito | decisão de projeto |
+| Desenho na tela | entradas, pernas publicadas do fim dos arcos ao merge point e trecho até o IAF da pista em uso: traço contínuo de 1 px; arcos tracejados de 2 px. Nomes sempre: merge point, pontas dos arcos, início das entradas e IAF; os demais com os rótulos de aeródromos; GRM1 em negrito | decisão de projeto |
 | Cor (Tema.procedimento) | sala iluminada #6e1a52 (3,9:1); STARS #ff6ad5 (8,3:1); SAGITARIO #ffa6e0 (4,6:1). Antes usava a cor do mapa: 1,54:1, 2,54:1 e 2,21:1 | WCAG 2.1, 1.4.11 (≥ 3:1 para elementos gráficos; conferir edição vigente); medido com razaoContraste |
+
+### 17.2 Correspondência dos nomes
+Nomes sintéticos (com dígito), como os demais fixos: STAR reais com designadores ficam para a Fase 2 (decisão do idealizador, 08/12/2026).
+
+| Simulador | Designador real (carta) | Papel |
+|---|---|---|
+| GRW1–GRW4 | MOLLE, GR249, GR076, GR077 | entrada do fluxo oeste |
+| GRA1–GRA6 | GR252, GR272, GR273, GR274, GR276, GR277 | arco externo |
+| GRN1–GRN2 | GR259, GR262 | entrada do fluxo norte |
+| GRB1–GRB6 | GR263, GR264, GR266, GR267, GR268, GR271 | arco interno |
+| GRM1 | SANPA | merge point |
+| GR10A–GR10B | GR283, LOMEN (IAF) | depois do merge point, pistas 10 |
+| GR28A–GR28C | GR253, GR254, UTKUG (IAF) | depois do merge point, pistas 28 |
