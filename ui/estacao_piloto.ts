@@ -9,11 +9,17 @@
  * frase (`core/fala.ts`). O pseudopiloto fala na frequência (ou usa "Ouvir", síntese de voz do navegador em
  * pt-BR) e confirma em "Falado"; só então o pedido entra na linha do tempo do controlador. Com "Voz automática",
  * a estação fala sozinha cada pedido novo e confirma ao terminar a fala.
+ *
+ * Escopo (estação em outra aba ou janela): as aeronaves no mapa, as minhas em destaque com etiqueta clicável
+ * (view2d/escopo_piloto.ts). Dois modos, pelo console da tela do controlador:
+ *  - modo manual (há console humano): o pseudopiloto pilota as aeronaves da frequência desse console;
+ *  - modo simulado (sem console): todas voam no automático; a estação só mostra o movimento.
  */
-import { comFrequencia, type Simulacao } from '../core/cenario';
+import { comFrequencia, setoresDoConsole, type Simulacao } from '../core/cenario';
 import { obterSala, dividir, Juntador, EscolhaMestre, lerDoMestre, lerParaOMestre, ehParaMim, novoId, TOPICO_MESTRE, TOPICO_ESTACAO, BATIMENTO_MS, JANELA_MS, type Sala } from './sala';
 import { urlAba, posicaoDaUrl } from './abas';
 import { CANAL, Distribuidor, EXCEDENTE, montarEstado, receberComando, receberFalado, type Estado, type ParaEstacao, type ParaMestre } from '../core/pseudopiloto';
+import { EscopoPiloto, type Marca } from '../view2d/escopo_piloto';
 
 /** Síntese de voz do navegador (Web Speech API), voz pt-BR se houver. Null se o navegador não oferece. */
 function falar(texto: string, aoFim?: () => void): boolean {
@@ -26,6 +32,11 @@ function falar(texto: string, aoFim?: () => void): boolean {
   if (aoFim) { u.onend = aoFim; u.onerror = aoFim; }
   ss.speak(u);
   return true;
+}
+/** Console curto: até 2 setores, com a frequência; agrupamento maior, "APP-SP (13 setores agrupados)" (a lista inteira não cabe na linha). */
+function nomeConsole(op: string): string {
+  const ss = setoresDoConsole(op); if (ss.length <= 2) return comFrequencia(op);
+  return `${[...new Set(ss.map(x => x.split(' ')[0]))].join(' + ')} (${ss.length} setores agrupados)`;
 }
 const vozDisponivel = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
 
@@ -174,14 +185,19 @@ export function montarSecaoPiloto(painel: HTMLElement, mestre: MestrePiloto) {
  * conexão (a tela do controlador fechou ou está em outro navegador).
  */
 export function montarEstacao(raiz: HTMLElement, tr: Transporte, compacta = false) {
-  raiz.innerHTML = `<div class="pp${compacta ? ' compacta' : ''}">
+  const lado = `<form id="ppCmd" class="cmd" autocomplete="off"><input id="ppTxt" spellcheck="false" aria-label="Comando do pseudopiloto" placeholder="P270D · N150 · V250 · D GSP3 · E ISP17R · R · S4512"><button>Executar</button></form>
+    <p class="fonte" id="ppRes">Clique na etiqueta da aeronave (no mapa ou na lista) ou escreva o indicativo antes do comando. Enter executa; ↑/↓ troca a aeronave.</p>
+    <div class="pp-lista" id="ppLista"></div>
+    <h3>Meus comandos</h3><ol class="lst" id="ppHist"></ol>`;
+  raiz.innerHTML = `<div class="pp${compacta ? ' compacta' : ' pp-com-escopo'}">
     <div class="pp-topo"><label>Posição <select id="ppPos"></select></label><span id="ppInfo" class="fonte"></span>
       <label class="fonte" title="${vozDisponivel() ? 'Fala sozinha cada pedido novo (voz do navegador, pt-BR) e confirma ao terminar' : 'Este navegador não tem síntese de voz'}"><input type="checkbox" id="ppVoz"${vozDisponivel() ? '' : ' disabled'}> Voz automática</label></div>
-    <form id="ppCmd" class="cmd" autocomplete="off"><input id="ppTxt" spellcheck="false" aria-label="Comando do pseudopiloto" placeholder="P270D · N150 · V250 · D GSP3 · E ISP17R · R · S4512"><button>Executar</button></form>
-    <p class="fonte" id="ppRes">Clique numa aeronave (ou escreva o indicativo antes do comando). Enter executa; ↑/↓ troca a aeronave.</p>
-    <div class="pp-lista" id="ppLista"></div>
-    <h3>Meus comandos</h3><ol class="lst" id="ppHist"></ol></div>`;
+    <p class="pp-modo" id="ppModo" hidden></p>
+    ${compacta ? lado : `<div class="pp-corpo"><div class="pp-esc"><canvas id="ppEsc" aria-label="Escopo do pseudopiloto: aeronaves no mapa; clique na etiqueta para escolher"></canvas>
+      <div class="pp-esc-bt"><button type="button" id="ppFit">Enquadrar as minhas</button><span class="fonte">roda = zoom · arrastar = mover · duplo clique = enquadrar · clique de novo na etiqueta escolhida = gira a etiqueta</span></div></div>
+      <div class="pp-lado">${lado}</div></div>`}</div>`;
   const $ = <T extends HTMLElement>(id: string) => raiz.querySelector<T>('#' + id)!;
+  const escopo = compacta ? null : new EscopoPiloto($<HTMLCanvasElement>('ppEsc'));
   let estado: Estado | null = null, ultimoT = 0, sel: string | null = null, n = 0;
   let posicao = posicaoDaUrl(location.hash);
   const hist: { t: number; texto: string; ok?: boolean; resp?: string; n: number }[] = [];
@@ -200,6 +216,28 @@ export function montarEstacao(raiz: HTMLElement, tr: Transporte, compacta = fals
   }
 
   const minhas = () => (estado?.itens ?? []).filter(i => i.posicao === posicao || i.posicao === EXCEDENTE);
+  /** Todas as aeronaves para o escopo, com o papel de cada uma para esta posição. */
+  const marcas = (): Marca[] => {
+    const porId = new Map((estado?.itens ?? []).map(i => [i.id, i] as const));
+    return (estado?.alvos ?? []).map(a => {
+      const it = porId.get(a.id);
+      return { a, it, papel: !it ? 'auto' : it.posicao === posicao || it.posicao === EXCEDENTE ? 'minha' : 'outra' };
+    });
+  };
+  /** Escolhe a aeronave (mapa, lista ou teclado). Só as minhas: as outras dizem por quê. */
+  function escolher(id: string, origem: 'mapa' | 'lista') {
+    const m = marcas().find(k => k.a.id === id);
+    if (origem === 'mapa' && m && m.papel !== 'minha') {
+      $('ppRes').textContent = !estado?.operador ? `${id}: modo simulado — voa no automático; sem console humano não há aeronave para pilotar.`
+        : m.papel === 'outra' ? `${id} é da posição ${m.it!.posicao}: só ela comanda.` : `${id} não está na frequência de ${estado.operador}: segue no automático.`;
+      $('ppRes').classList.remove('erro'); return;
+    }
+    sel = id; desenhar(); if (origem === 'lista') escopo?.mostrar(id); $('ppTxt').focus();
+  }
+  if (escopo) {
+    escopo.aoClicar = id => escolher(id, 'mapa');
+    $('ppFit').addEventListener('click', () => { escopo.enquadrar(); escopo.desenhar(); });
+  }
   function desenhar() {
     if (!estado) { $('ppInfo').textContent = `aguardando a tela do controlador…${tr.situacao ? ' · ' + tr.situacao() : ''}`; return; }
     const pos = $<HTMLSelectElement>('ppPos'), opts = estado.posicoes.map(p => `<option${p === posicao ? ' selected' : ''}>${esc(p)}</option>`).join('');
@@ -207,8 +245,16 @@ export function montarEstacao(raiz: HTMLElement, tr: Transporte, compacta = fals
     const lista = minhas();
     if (sel && !lista.some(i => i.id === sel)) sel = null;
     const semConexao = performance.now() - ultimoT > 3000;
-    $('ppInfo').innerHTML = `${esc(estado.operador ? comFrequencia(estado.operador) : 'sem console escolhido')} · T+${hhmmss(estado.tS)} · ${lista.filter(i => i.posicao !== EXCEDENTE).length}/6${lista.some(i => i.posicao === EXCEDENTE) ? ' · <b>há excedentes</b>' : ''}${semConexao ? ' · <b class="erro">sem conexão</b>' : ''}`;
-    $('ppLista').innerHTML = !estado.operador ? '<p class="vazio">Na tela do controlador, escolha a posição (console). O pseudopiloto pilota as aeronaves na frequência desse console.</p>'
+    $('ppInfo').innerHTML = `${esc(estado.operador ? nomeConsole(estado.operador) : 'sem console escolhido')} · T+${hhmmss(estado.tS)} · ${lista.filter(i => i.posicao !== EXCEDENTE).length}/6${lista.some(i => i.posicao === EXCEDENTE) ? ' · <b>há excedentes</b>' : ''}${semConexao ? ' · <b class="erro">sem conexão</b>' : ''}`;
+    // modo: manual com console humano (o pseudopiloto pilota); simulado sem console (tudo no automático)
+    const modo = $('ppModo'), simulado = !estado.operador;
+    const tModo = simulado ? `<b>Modo simulado</b> — sem console humano, as ${estado.alvos.length} aeronaves voam no automático (plano de voo).${escopo ? ' O mapa mostra o movimento.' : ''} Para pilotar, escolha o console na tela do controlador (modo manual).`
+      : `<b>Modo manual</b> — posição ${esc(posicao)}: você pilota as aeronaves dela na frequência de ${esc(nomeConsole(estado.operador!))}.${escopo ? ' Clique na etiqueta preta e digite o comando.' : ''} As demais seguem no automático.`;
+    if (modo.innerHTML !== tModo) modo.innerHTML = tModo;
+    modo.hidden = false; modo.classList.toggle('simulado', simulado);
+    const txt = $<HTMLInputElement>('ppTxt'); txt.disabled = simulado; $<HTMLButtonElement>('ppCmd').querySelector('button')!.disabled = simulado;
+    if (escopo) { escopo.sel = sel; escopo.posicao = posicao; escopo.atualizar(estado.tS, marcas(), estado.declW, estado.espaco); }
+    $('ppLista').innerHTML = !estado.operador ? `<p class="vazio">Sem console escolhido na tela do controlador: nenhuma aeronave para pilotar.${escopo ? ' Veja o movimento no mapa.' : ''}</p>`
       : !lista.length ? '<p class="vazio">Nenhuma aeronave na frequência para esta posição.</p>'
       : lista.map(i => `<div class="pp-anv${i.id === sel ? ' sel' : ''}${i.posicao === EXCEDENTE ? ' exc' : ''}" data-id="${esc(i.id)}">
         <b>${esc(i.id)}</b><span>${esc(i.tipo)}/${esc(i.esteira)}</span><span>${esc(i.ssr)}</span>
@@ -239,13 +285,13 @@ export function montarEstacao(raiz: HTMLElement, tr: Transporte, compacta = fals
       if (b.dataset.ouvir) falar(p.falado); else { jaFalados.add(p.n); confirmarFala(id, p); }
       return;
     }
-    const d = (e.target as HTMLElement).closest<HTMLElement>('[data-id]'); if (d) { sel = d.dataset.id!; desenhar(); $('ppTxt').focus(); } });
+    const d = (e.target as HTMLElement).closest<HTMLElement>('[data-id]'); if (d) escolher(d.dataset.id!, 'lista'); });
   $('ppTxt').addEventListener('keydown', e => {
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
     e.preventDefault();
     const l = minhas(); if (!l.length) return;
     const k = l.findIndex(i => i.id === sel), d = e.key === 'ArrowDown' ? 1 : -1;
-    sel = l[(k + d + l.length) % l.length].id; desenhar();
+    sel = l[(k + d + l.length) % l.length].id; desenhar(); if (escopo && sel) { escopo.mostrar(sel); escopo.desenhar(); }
   });
   $('ppCmd').addEventListener('submit', e => {
     e.preventDefault();

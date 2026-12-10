@@ -1,7 +1,8 @@
 /** Estação do pseudopiloto, modo A (core/pseudopiloto.ts) e razão de curva por exercício. */
 import { describe, expect, it } from 'vitest';
 import { Simulacao } from '../core/cenario';
-import { AERONAVES_POR_PILOTO, Distribuidor, EXCEDENTE, montarEstado, receberComando } from '../core/pseudopiloto';
+import { AERONAVES_POR_PILOTO, Distribuidor, EXCEDENTE, montarEstado, receberComando, type ItemPiloto } from '../core/pseudopiloto';
+import { linhasMarca } from '../view2d/escopo_piloto';
 import { razaoCurvaPadrao } from '../core/atmosfera';
 
 const ids = (n: number) => Array.from({ length: n }, (_, k) => `SIM${100 + k}`);
@@ -58,5 +59,34 @@ describe('razão de curva por exercício', () => {
   it('o cenário aplica o modo escolhido', () => {
     const s = new Simulacao({ n: 20, seed: 3, curva: 'padrao' }); s.passo1s();
     for (const t of s.trafegos) expect(t.a.razaoCurvaGrausS).toBe(t.a.altFt <= 14000 ? 3 : 1.5);
+  });
+});
+
+describe('escopo da estação: modo simulado e manual', () => {
+  it('modo simulado (sem console): nenhuma aeronave para pilotar, todas vão como alvo, com posição, FL e proa', () => {
+    const s = new Simulacao({ n: 30, seed: 7 }); s.passo1s();
+    const e = montarEstado(s, new Distribuidor());
+    expect(e.itens).toEqual([]);
+    expect(e.alvos.map(a => a.id)).toEqual(s.trafegos.map(t => t.a.id));
+    for (const a of e.alvos) {
+      const t = s.trafegos.find(x => x.a.id === a.id)!;
+      expect(Math.abs(a.x - t.a.x)).toBeLessThanOrEqual(0.05); expect(Math.abs(a.y - t.a.y)).toBeLessThanOrEqual(0.05);
+      expect(a.fl).toBe(Math.round(t.a.altFt / 100)); expect(a.rumo).toBeGreaterThanOrEqual(0); expect(a.rumo).toBeLessThan(360);
+    }
+    expect(e.declW).toBe(s.cfg.declinacaoW); expect(e.espaco).toBe(s.cfg.espaco);
+  });
+  it('modo manual: as da frequência também estão nos alvos (o escopo as acha pelo indicativo)', () => {
+    const s = new Simulacao({ n: 60, seed: 7, operador: 'APP-SP' }), e = montarEstado(s, new Distribuidor(2)), ids = new Set(e.alvos.map(a => a.id));
+    expect(e.itens.length).toBeGreaterThan(0);
+    for (const i of e.itens) expect(ids.has(i.id)).toBe(true);
+  });
+  it('etiqueta: minha com nível autorizado, proa instruída e IAS; demais com nível e GS/10; de outra posição leva a posição', () => {
+    const a = { id: 'SIM101', x: 0, y: 0, fl: 120, gs: 287, rumo: 90 };
+    const it: ItemPiloto = { id: 'SIM101', tipo: 'A320', esteira: 'M', ssr: '4512', posicao: 'P1', altFt: 12040, cfl: 90, vsFpm: -1500, proa: 270, proaAlvo: 300,
+      casKt: 250, mach: 0.45, gsKt: 287, modo: 'vetorada', proximoFixo: null, destino: 'SBGR', origem: null, pista: '10L', instruida: null, pedido: null };
+    expect(linhasMarca({ a, papel: 'minha', it })).toEqual(['SIM101', '120↓090', 'P270→300 250']);
+    expect(linhasMarca({ a, papel: 'minha', it: { ...it, cfl: 120, vsFpm: 0, proaAlvo: 270, posicao: EXCEDENTE } })).toEqual(['SIM101 EXC', '120 ', 'P270 250']);
+    expect(linhasMarca({ a, papel: 'outra', it: { ...it, posicao: 'P2' } })).toEqual(['SIM101 P2', '120 29']);
+    expect(linhasMarca({ a, papel: 'auto' })).toEqual(['SIM101', '120 29']);
   });
 });

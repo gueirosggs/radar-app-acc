@@ -132,6 +132,16 @@ Atualizado em 08/12/2026. Fontes completas das normas: `data/normas.json`.
 | Letras do indicativo | alfabeto fonético OACI | `indicativoFalado` | OACI Anexo 10, Vol. II | norma |
 | Nome de chamada | APP-SP "Controle São Paulo", APP-RJ "Controle Rio", ACC-CW "Centro Curitiba", ACC-BS "Centro Brasília" | `CHAMADA` | ilustrativo; conferir na AIP | a validar |
 | Voz | Web Speech API, `lang` pt-BR, velocidade 1,05 | `falar` (`ui/estacao_piloto.ts`) | projeto | projeto |
+| Modo da estação | manual com console humano (pilota as da frequência); simulado sem console (só mostra o movimento automático; comando desligado) | `montarEstacao` | pedido do idealizador (10/12/2026) | decisão |
+| Aeronaves no escopo | todas do cenário (`alvos`): posição 0,1 NM, FL, GS, proa verdadeira; até 300 | `montarEstado`, `MAX_ALVOS` | projeto; 300 = mesmo teto da lista (`MAX_ITENS`) | projeto |
+| Alvos na sala | lista `[id, x, y, FL, GS, proa]` (40 % menos bytes que o objeto); validados (indicativo, ±2000 NM, FL 0–999, GS 0–2000, proa 0–360) | `AlvoFio`, `sanearAlvo` | contrato `room`: 4 KiB por mensagem | projeto |
+| Rotação do escopo | norte magnético no alto (declinação do cenário, `declW`), como a tela do controlador | `EscopoPiloto` | mesma imagem para pseudopiloto e controlador | projeto |
+| Rastro | 1 posição a cada 5 s, as 5 últimas | `RASTRO_S`, `RASTRO_N` | ≈ varredura de 4,5 s da tela do controlador; projeto | projeto |
+| Linha de projeção | 1 min de voo (GS) | `PROJECAO_MIN` | padrão da tela do controlador (`projecaoMin: 1`) | projeto |
+| Etiqueta (minha) | indicativo (+ EXC; caixa "cautela" se há pedido a falar) · FL ↑↓ FL autorizado · P proa (→ instruída) IAS | `linhasMarca` | projeto, a validar com os pseudopilotos | a validar |
+| Etiqueta (demais) | indicativo (+ posição, se outra posição da frequência) · FL e GS/10 | `linhasMarca` | projeto | a validar |
+| Escolha pelo mapa | clique na etiqueta ou a até 12 px do alvo; só as minhas são escolhidas, as outras explicam por quê | `aeronaveEm`, `escolher` | evita comando que a tela do controlador recusaria | projeto |
+| Enquadramento | na primeira vez e quando a posição passa a ter aeronaves; mínimo 20 NM | `enquadrar` | projeto | projeto |
 
 ## 6. Demanda (VRA/SIROS)
 | Parâmetro | Valor | Código | Fonte | Situação |

@@ -7,9 +7,41 @@ Código: `core/pseudopiloto.ts` (distribuição, estado, validação), `ui/estac
 1. Na página do controlador, escolha o console (APP-SP, ACC-xx…).
 2. Na seção **Pseudopiloto** do painel, escolha o número de posições (1 a 5).
 3. Clique em **Abrir estação** (abre `…/#pseudopiloto` em outra aba) ou expanda **Estação nesta página**.
-4. Na estação, escolha a posição (P1, P2…). Aparecem as aeronaves dela.
-5. Clique numa aeronave (ou ↑/↓) e digite o comando: `P270D N150`. Com outra aeronave, digite o indicativo
-   antes: `SIM110 V250`. Gramática completa: `docs/plano_de_voo.md`, seção 2.
+4. Na estação, escolha a posição (P1, P2…). Aparecem as aeronaves dela, no mapa (escopo) e na lista.
+5. Clique na etiqueta da aeronave no mapa (ou na lista, ou ↑/↓) e digite o comando: `P270D N150`. Com outra
+   aeronave, digite o indicativo antes: `SIM110 V250`. Gramática completa: `docs/plano_de_voo.md`, seção 2.
+
+## Escopo da estação: modo manual e modo simulado (10/12/2026)
+Pedido do idealizador: "o piloto precisa se ver, ver as etiquetas que deve clicar e dar os comandos"; "mostra as
+movimentações automáticas quando no modo simulado; no modo manual preciso visualizar pra dar os comandos".
+
+| Modo | Quando | O que a estação mostra | Comando |
+|---|---|---|---|
+| **Manual** | há console humano na tela do controlador | todas as aeronaves no mapa; as **minhas** (desta posição e excedentes) em preto, etiqueta de 3 linhas, clicável | ligado: clique na etiqueta, digite, Enter |
+| **Simulado** | sem console humano (todos os setores no automático) | todas as aeronaves no mapa, esmaecidas: o movimento automático | desligado (não há aeronave para pilotar) |
+
+- Etiqueta das minhas: indicativo (`EXC` se excedente; caixa amarela se há pedido a falar) · nível atual, ↑/↓ e
+  nível autorizado · proa magnética (→ proa instruída) e IAS. Demais: indicativo (com a posição, se de outra
+  posição da mesma frequência) · nível e GS/10.
+- Mesma imagem da tela do controlador: norte magnético no alto (declinação do cenário), linha de projeção de 1 min,
+  rastro, cores do tema "Sala iluminada" e contorno dos setores do espaço em uso.
+- Clique na etiqueta de aeronave que não é minha: a estação diz por quê (outra posição, fora da frequência ou modo
+  simulado) e não a escolhe — o comando seria recusado pela tela do controlador.
+- Roda = zoom no cursor; arrastar = mover; duplo clique ou "Enquadrar as minhas" = enquadra as minhas; novo
+  clique na etiqueta escolhida = gira a etiqueta (8 posições, para desfazer sobreposição). O escopo enquadra
+  sozinho quando a posição passa a ter aeronaves (simulado → manual).
+- "Estação nesta página" (dentro do painel do controlador) fica sem escopo: o radar do controlador está ao lado.
+- Prática de simuladores de pesquisa: a posição de pseudopiloto reproduz a tela do controlador e recebe comandos de
+  proa, nível e velocidade (NASA Ames, MACS — Prevot, 2002; ATCARS, FAA). Referência de prática, não norma.
+
+| Medição (antes × depois) | Valor |
+|---|---|
+| Estado por segundo, 60 aeronaves, sem console | 120 B → 2.172 B na sala (1 mensagem) |
+| Estado por segundo, 60 aeronaves, APP-SP com 13 setores (16 na frequência) | 2 → 2 mensagens; 6.912 B |
+| Estado por segundo, 300 aeronaves (máximo) | 3 mensagens; 10.519 B |
+| Desenho do escopo (Chromium, 1500×900) | 3,5 ms com o fundo; 0,16 ms só os alvos; 1 vez por segundo e ao mover |
+
+Arquivo: `tests/ref/bench_pseudopiloto_escopo.txt`.
 
 ## Regras
 | Regra | Valor | Origem |
@@ -33,8 +65,9 @@ Código: `core/pseudopiloto.ts` (distribuição, estado, validação), `ui/estac
 ## Limites conhecidos
 - **Outra máquina:** BroadcastChannel não sai do navegador. Para pseudopiloto em outro computador é preciso um
   servidor WebSocket (Fase 2), com a mesma mensagem.
-- **Artefato publicado:** a página roda numa moldura isolada; a aba nova pode não compartilhar o canal. Use a
-  estação dentro da página (`Estação nesta página`).
+- **Artefato publicado:** a página roda numa moldura isolada; abas do artefato não se encontram pelo
+  BroadcastChannel. A ligação vai pela sala do artefato (capacidade `room`, `ui/sala.ts`); sem ela, use a estação
+  dentro da página (`Estação nesta página`).
 - Voz só para os pedidos do piloto (seção abaixo), pela síntese do navegador. O controlador fala na sala ou no rádio real. Modos B (texto com IA) e C (voz) ficam para os passos 6 e 8
   do estudo.
 

@@ -46,7 +46,7 @@ export interface OpcoesTela {
 /** Mapa padrão da área do CRCEA-SE: APP-SP, APP-RJ, ACC-BS e ACC-CW (pedido do idealizador, 09/12/2026). */
 export const ORGAOS_MAPA = ['APP-SP', 'APP-RJ', 'ACC-BS', 'ACC-CW'];
 
-const COSTA = (JSON.parse(coastRaw).features[0].geometry.coordinates as number[][]).map(([lon, lat]) => paraNM(PROJ_CRCEA_SE, lat, lon));
+export const COSTA = (JSON.parse(coastRaw).features[0].geometry.coordinates as number[][]).map(([lon, lat]) => paraNM(PROJ_CRCEA_SE, lat, lon));
 
 /**
  * Centro (centroide de área) da parte de um polígono de tela dentro do retângulo [x0,x1]×[y0,y1]

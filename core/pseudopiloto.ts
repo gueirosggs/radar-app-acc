@@ -37,7 +37,18 @@ export interface ItemPiloto {
   /** Pedido do piloto pronto para falar (roteiros FO-06-3/4): número, resumo, frase escrita e forma falada. */
   pedido: (Fala & { n: number; resumo: string; prontoS: number }) | null;
 }
-export interface Estado { tS: number; operador: string | null; posicoes: string[]; itens: ItemPiloto[] }
+/**
+ * Aeronave no escopo da estação (todas as do cenário, não só as da frequência): posição em NM na projeção do
+ * CRCEA-SE (0,1 NM), nível de voo, velocidade no solo (kt) e proa verdadeira (graus). Sem console humano
+ * ("modo simulado"), é só isso que a estação recebe: ela mostra o movimento automático.
+ */
+export interface Alvo { id: string; x: number; y: number; fl: number; gs: number; rumo: number }
+/**
+ * Estado para as estações. `alvos`: todas as aeronaves, para o escopo; `itens`: as da frequência do console, com a
+ * posição dona. `declW` (declinação, graus W) gira o escopo com o norte magnético no alto, como a tela do
+ * controlador; `espaco` = id do espaço aéreo em uso (contorno dos setores).
+ */
+export interface Estado { tS: number; operador: string | null; posicoes: string[]; itens: ItemPiloto[]; alvos: Alvo[]; declW: number; espaco: string }
 
 export type ParaMestre =
   | { tipo: 'comando'; posicao: string; texto: string; selecionada: string | null; n: number }
@@ -88,7 +99,9 @@ export function montarEstado(sim: Simulacao, dist: Distribuidor): Estado {
       pedido: (p => p ? { ...pedidoFala(op, a.id, p, p.motivo), n: p.n, resumo: descreverPedido(p), prontoS: p.pedidoS } : null)(aFalar.find(p => p.id === a.id)),
     };
   });
-  return { tS: sim.tS, operador: op, posicoes: dist.posicoes, itens };
+  const d1 = (v: number) => Math.round(v * 10) / 10;
+  const alvos = sim.trafegos.map((t): Alvo => ({ id: t.a.id, x: d1(t.a.x), y: d1(t.a.y), fl: Math.round(t.a.altFt / 100), gs: Math.round(t.a.gsKt), rumo: Math.round(((t.a.proa % 360) + 360) % 360) % 360 }));
+  return { tS: sim.tS, operador: op, posicoes: dist.posicoes, itens, alvos, declW: sim.cfg.declinacaoW, espaco: sim.cfg.espaco };
 }
 
 /**

@@ -17,7 +17,7 @@
  * pessoa tem preferência) e só troca se ela se calar por `SILENCIO_MS`. Comando sem destinatário é recusado.
  * O que chega pela sala é dado de outra janela, nunca marcação nem instrução: tudo é validado e saneado aqui.
  */
-import type { ParaEstacao, ParaMestre, Estado, ItemPiloto } from '../core/pseudopiloto';
+import type { ParaEstacao, ParaMestre, Estado, ItemPiloto, Alvo } from '../core/pseudopiloto';
 
 export const TOPICO_MESTRE = 'pp.mestre';
 export const TOPICO_ESTACAO = 'pp.estacao';
@@ -31,7 +31,7 @@ export const BATIMENTO_MS = 5000;
 export const JANELA_MS = 20000;
 /** Espera pelo `window.claude` (o contrato avisa que ele pode aparecer depois do primeiro script). */
 export const ESPERA_SALA_MS = 20000;
-const MAX_PARTES = 64, MAX_ITENS = 300;
+const MAX_PARTES = 64, MAX_ITENS = 300, MAX_ALVOS = 300;
 
 /** O que a sala entrega (parte usada do contrato). */
 export interface MsgSala { data?: unknown; sameTab: boolean; isMe?: boolean }
@@ -56,20 +56,30 @@ export const novoId = () => Math.random().toString(36).slice(2, 10) + Date.now()
 const bytes = (o: unknown) => new TextEncoder().encode(JSON.stringify(o)).length;
 
 // ---------------- estado em partes (≤ 4 KiB cada) ----------------
-/** Parte de um estado grande. Só a parte 0 leva `operador` e `posicoes`; a estação junta as `de` partes de mesmo `seq`. */
-export interface ParteEstado { tipo: 'estado-parte'; seq: number; k: number; de: number; tS: number; operador: string | null; posicoes: string[]; itens: ItemPiloto[] }
+/**
+ * Parte de um estado grande. Só a parte 0 leva `operador`, `posicoes`, `declW` e `espaco`; a estação junta as `de`
+ * partes de mesmo `seq`. Alvos vão como lista [id, x, y, FL, GS, proa] (40 % menos bytes que o objeto).
+ */
+export type AlvoFio = [string, number, number, number, number, number];
+export interface ParteEstado { tipo: 'estado-parte'; seq: number; k: number; de: number; tS: number; operador: string | null; posicoes: string[]; itens: ItemPiloto[]; alvos: AlvoFio[]; declW: number; espaco: string }
 
 /** Divide para caber no limite: o estado vai em partes (aeronaves repartidas); o resto vai inteiro. */
 export function dividir(m: ParaEstacao, seq: number, limite = LIMITE_BYTES): (ParaEstacao | ParteEstado)[] {
   if (m.tipo !== 'estado' || bytes(m) <= limite) return [m];
-  const { tS, operador, posicoes, itens } = m.estado;
-  const nova = (k: number): ParteEstado => ({ tipo: 'estado-parte', seq, k, de: MAX_PARTES, tS, operador: k ? null : operador, posicoes: k ? [] : posicoes, itens: [] });
+  const { tS, operador, posicoes, itens, alvos, declW, espaco } = m.estado;
+  const nova = (k: number): ParteEstado => ({ tipo: 'estado-parte', seq, k, de: MAX_PARTES, tS, operador: k ? null : operador, posicoes: k ? [] : posicoes, itens: [], alvos: [], declW: k ? 0 : declW, espaco: k ? '' : espaco });
   const partes = [nova(0)];
   let tam = bytes(partes[0]);
+  const cheia = (b: number) => { const u = partes[partes.length - 1]; return (u.itens.length + u.alvos.length) > 0 && tam + b > limite; };
   for (const it of itens) {
     const b = bytes(it) + 1;   // + vírgula
-    if (partes[partes.length - 1].itens.length && tam + b > limite) { partes.push(nova(partes.length)); tam = bytes(partes[partes.length - 1]); }
+    if (cheia(b)) { partes.push(nova(partes.length)); tam = bytes(partes[partes.length - 1]); }
     partes[partes.length - 1].itens.push(it); tam += b;
+  }
+  for (const a of alvos) {
+    const f: AlvoFio = [a.id, a.x, a.y, a.fl, a.gs, a.rumo], b = bytes(f) + 1;
+    if (cheia(b)) { partes.push(nova(partes.length)); tam = bytes(partes[partes.length - 1]); }
+    partes[partes.length - 1].alvos.push(f); tam += b;
   }
   for (const p of partes) p.de = partes.length;
   return partes;
@@ -85,7 +95,8 @@ export class Juntador {
     const b = this.partes.get(0);
     if (!b || this.partes.size < p.de) return null;
     const ordem = [...this.partes.keys()].sort((a, c) => a - c);
-    return { tS: b.tS, operador: b.operador, posicoes: b.posicoes, itens: ordem.flatMap(k => this.partes.get(k)!.itens) };
+    return { tS: b.tS, operador: b.operador, posicoes: b.posicoes, itens: ordem.flatMap(k => this.partes.get(k)!.itens),
+      alvos: ordem.flatMap(k => this.partes.get(k)!.alvos).map(([id, x, y, fl, gs, rumo]) => ({ id, x, y, fl, gs, rumo })), declW: b.declW, espaco: b.espaco };
   }
 }
 
@@ -111,12 +122,24 @@ function sanearItem(v: unknown): ItemPiloto | null {
     pedido: p ? { texto: txt(p.texto, 400), falado: txt(p.falado, 800), n: num(p.n), resumo: txt(p.resumo, 120), prontoS: num(p.prontoS) } : null,
   };
 }
+/** Alvo como objeto (estado inteiro) ou lista (parte). Fora da área (±2000 NM) ou com indicativo inválido = descartar. */
+function sanearAlvo(v: unknown): Alvo | null {
+  const a = Array.isArray(v) ? { id: v[0], x: v[1], y: v[2], fl: v[3], gs: v[4], rumo: v[5] } : obj(v);
+  if (!a || typeof a.id !== 'string' || !ID_OK.test(a.id)) return null;
+  const x = num(a.x), y = num(a.y), lim = (n: number, mx: number) => Math.min(mx, Math.max(0, n));
+  if (Math.abs(x) > 2000 || Math.abs(y) > 2000) return null;
+  return { id: a.id, x, y, fl: lim(num(a.fl), 999), gs: lim(num(a.gs), 2000), rumo: ((num(a.rumo) % 360) + 360) % 360 };
+}
+const ESPACO_OK = /^[a-z0-9-]{1,24}$/;
 function sanearEstado(v: unknown): Estado | null {
   const e = obj(v); if (!e) return null;
+  const espaco = txt(e.espaco, 24);
   return {
     tS: num(e.tS), operador: txtN(e.operador, 2000),
     posicoes: Array.isArray(e.posicoes) ? e.posicoes.slice(0, 12).map(p => txt(p, 6)).filter(p => POS_OK.test(p)) : [],
     itens: Array.isArray(e.itens) ? e.itens.slice(0, MAX_ITENS).map(sanearItem).filter((i): i is ItemPiloto => i !== null) : [],
+    alvos: Array.isArray(e.alvos) ? e.alvos.slice(0, MAX_ALVOS).map(sanearAlvo).filter((a): a is Alvo => a !== null) : [],
+    declW: Math.max(-40, Math.min(40, num(e.declW))), espaco: ESPACO_OK.test(espaco) ? espaco : '',
   };
 }
 
@@ -128,7 +151,7 @@ export function lerDoMestre(d: unknown): DoMestre | null {
   if (p.tipo === 'estado-parte') {
     const k = num(p.k), de = num(p.de), e = sanearEstado(p);
     if (!e || !Number.isInteger(k) || !Number.isInteger(de) || de < 1 || de > MAX_PARTES || k < 0 || k >= de) return null;
-    return { de: o.de, p: { tipo: 'estado-parte', seq: num(p.seq), k, de, ...e } };
+    return { de: o.de, p: { tipo: 'estado-parte', seq: num(p.seq), k, de, ...e, alvos: e.alvos.map(a => [a.id, a.x, a.y, a.fl, a.gs, a.rumo] as AlvoFio) } };
   }
   if (p.tipo === 'resposta') {
     const posicao = txt(p.posicao, 6); if (!POS_OK.test(posicao)) return null;

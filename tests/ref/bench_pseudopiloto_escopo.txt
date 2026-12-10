@@ -1,0 +1,17 @@
+Escopo da estação do pseudopiloto — medição antes × depois (10/12/2026)
+Ambiente: container Linux, Node 22, Chromium (Playwright), vite preview; cenário seed 7, espaço aip-vigente.
+Script de medição de bytes: vite-node (montarEstado + dividir), estado após 600 s de simulação.
+
+Estado publicado por segundo (BroadcastChannel = objeto; sala = partes ≤ 3.800 B, alvos em lista):
+  sem console (modo simulado), 60 aeronaves:   antes 120 B, 1 msg      | depois 3.956 B objeto; sala 2.172 B, 1 msg
+  APP-SP 13 setores (manual), 60 aer., 16 freq: antes 4.733 B, 2 msgs   | depois 8.570 B objeto; sala 6.912 B, 2 msgs
+  sem console, 300 aeronaves (teto):           antes 120 B, 1 msg      | depois 19.251 B objeto; sala 10.519 B, 3 msgs
+  Limite do contrato room: 4 KiB por mensagem, "alguns por segundo" → dentro do limite.
+
+Desenho do escopo (Chromium, janela 1500×900, dpr 1, 60 aeronaves):
+  antes: sem escopo (só lista)
+  depois: 3,50 ms com o fundo refeito; 0,16 ms só os alvos (fundo em cache); 1 desenho por estado (1 Hz) e ao mover/zoom
+Teste de ponta a ponta (controlador + estação em abas do mesmo navegador):
+  modo simulado: 60 de 60 aeronaves no escopo; comando desligado; clique numa automática explica o motivo
+  modo manual (APP-SP 13 setores, P1): 12 minhas, 6 de P2, 42 automáticas; clique na etiqueta escolhe a aeronave
+  (lista marcada, foco no comando); "N090" mudou o CFL de 150 para 90 na simulação; 0 erros de página.
