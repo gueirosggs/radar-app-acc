@@ -1,16 +1,12 @@
 {
-  "_fonte": "Prompt principal (núcleo e regras): o corredor da ponte aérea (Tubulão) pertence ao ACC-CW, com fases de delegação. Datas e documentos conferidos em fontes públicas em 10/12/2026 (ver fonte de cada fase); conferir edição vigente.",
-  "_titular": "SEM FONTE PÚBLICA: nenhuma AIC, AIP ou NOTAM público achado diz que o ACC-CW é o titular. A AIC N 50/2024 fala em 'transferir o setor' para o APP-RJ, não em delegar. Conferir na Carta de Acordo Operacional ACC-CW / COPM-2 / APP-SP / APP-RJ (CIRCEA 100-104, acesso interno).",
+  "_fonte": "Prompt principal (núcleo e regras): o corredor da ponte aérea pertence ao ACC-CW; fases de delegação com datas a informar.",
   "_premissa": "Na fase com dois APPs, cada aeronave fica com o APP mais próximo. Confirmar com a OPG.",
   "volume": "Corredor SP-RJ",
   "titular": "ACC-CW",
   "fases": [
-    {"fase": "1", "descricao": "Delegado a APP-SP e APP-RJ (sem fonte pública)", "inicio": null, "fim": null, "delegado": ["APP-SP", "APP-RJ"],
-     "fonte": "SEM FONTE PÚBLICA: fase do prompt principal, não achada em AIC, AIP ou NOTAM público. Confirmar com a OPG."},
-    {"fase": "2", "descricao": "APP-SP (até 19/05/2021)", "inicio": null, "fim": "2021-05-19", "delegado": ["APP-SP"],
-     "fonte": "DECEA, matéria 'SRPV-SP mostra seu trabalho no Aeroporto de Congonhas': o controle em rota na ponte aérea é feito pelo APP-SP. Início sem fonte; fim pela vigência da AIC N 16/21."},
-    {"fase": "3", "descricao": "APP-RJ (vigente desde 20/05/2021)", "inicio": "2021-05-20", "fim": null, "delegado": ["APP-RJ"],
-     "fonte": "AIC N 16/21, republicada pela AIC N 50/2024 (TMA-SP NEO), item 3.5.1: 'foi necessário transferir o setor responsável pela Ponte Aérea Rio-São Paulo (Tubulão) para o APP-RJ'; item 6.1: vigência 20 MAIO 2021 00:00 UTC; item 3.5.3: limite coincidente com as áreas SBR 431 e SBR 434."}
+    {"fase": "1", "descricao": "Delegado a APP-SP e APP-RJ", "inicio": null, "fim": null, "delegado": ["APP-SP", "APP-RJ"]},
+    {"fase": "2", "descricao": "Delegado ao APP-SP", "inicio": null, "fim": null, "delegado": ["APP-SP"]},
+    {"fase": "3", "descricao": "Delegado ao APP-RJ (vigente)", "inicio": null, "fim": null, "delegado": ["APP-RJ"]}
   ],
   "fase_vigente": "3"
 }
