@@ -254,3 +254,18 @@ métricas são evidência, não critério de reprovação.
 | Turnos APP-RJ | M 06:00–13:35, T 13:20–20:45, P 21:35–06:15; ciclo M T P F F | MOP APP-RJ 2026 |
 | Mínimo por período APP-SP | 33 / 33 / 11 ATCO | MOP APP-SP 10.2.3 (verificação "× mínimo do MOP") |
 | Reforços (M2, M3, MR, T2–T4, TR) | ainda não modelados | — |
+
+## 14. Áreas do sistema (portal.html; data/areas.json; core/areas.ts)
+| Área | Papéis que veem | Fonte |
+|---|---|---|
+| Operação | ATCO, Instrutor, Supervisor/Coordenador, Chefe de Equipe, Chefe, Admin | MCA 100-26 Anexo IV; MOP |
+| Pessoal e escalas | Supervisor/Coordenador, Chefe de Equipe, Chefe, Admin | ICA 63-33; MOP 10.2–10.3 |
+| Treinamento | ATCO, Instrutor, Supervisor/Coordenador, Chefe de Equipe, Chefe, Admin | ICA 100-18; Doc 9868; Doc 10056 |
+| Contingências | ATCO, Instrutor, Supervisor/Coordenador, Chefe de Equipe, Chefe, Admin | Doc 4444 cap. 8.8.3 e 15; ICA 100-37; MOP cap. 7–8 |
+| Segurança operacional | Supervisor/Coordenador, Chefe de Equipe, Chefe, Segurança operacional, Admin | ICA 63-47; MOP |
+| Normas e documentos | todos | data/normas.json; MOP |
+| Evidências e inspeções | Chefe de Equipe, Chefe, Segurança operacional, Admin | ICA 100-18; ICA 63-47; NSCA 10-2 |
+| Indicadores (BI) | Supervisor/Coordenador, Chefe de Equipe, Chefe, Segurança operacional, Admin | decisão do idealizador |
+| Administração | Admin | LGPD (Lei 13.709/2018) |
+Cada item tem estado (pronto, parcial ou planejado) e link quando já existe. No artefato, o seletor de papel é só
+demonstração; no servidor do órgão, o login aplica os papéis. Conferir edição vigente das fontes.

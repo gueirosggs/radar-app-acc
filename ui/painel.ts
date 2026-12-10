@@ -17,12 +17,12 @@ const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt
 const velTxt = (tr: Trafego) => tr.velInstruida?.mach !== undefined ? `M${tr.velInstruida.mach.toFixed(2).replace('.', ',')}` : `${Math.round(tr.velInstruida!.casKt!)} kt`;
 const hhmmss = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map(v => String(v).padStart(2, '0')).join(':');
 /**
- * Cenários de exercício. TWR fica desabilitado até a integração do módulo de torre; Básico Radar abre basico.html.
+ * Cenários de exercício. TWR fica desabilitado até a integração do módulo de torre; Básico Radar abre basico.html; Áreas do sistema abre portal.html.
  * O seletor do corredor SP-RJ saiu do painel: a delegação por fase (data/delegacao.json) só existe nas
  * setorizações ilustrativas e segue na fase vigente do arquivo.
  */
 const CENARIOS: [string, string, boolean][] = [['ATCO', 'ATCO (console)', false], ['SUP', 'Supervisor', false], ['CHEFE', 'Chefe de Equipe', false],
-  ['INSTR', 'Instrutor (visão geral dos 4 órgãos)', false], ['TWR', 'TWR (integração futura)', true], ['BASICO', 'Básico Radar (ATM002) ↗', false]];
+  ['INSTR', 'Instrutor (visão geral dos 4 órgãos)', false], ['TWR', 'TWR (integração futura)', true], ['BASICO', 'Básico Radar (ATM002) ↗', false], ['AREAS', 'Áreas do sistema ↗', false]];
 const ROT: Record<TipoEvento, string> = { transferencia: 'Limite de setor', handoff: 'Handoff/TOC', coordenacao: 'Coordenação', stca: 'STCA', esteira: 'Esteira', instrucao: 'Instrução', sistema: 'Sistema' };
 
 /** Resumo dos comandos da linha (dica ao passar o mouse). Gramática em core/comandos.ts. */
@@ -202,6 +202,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   let cenarioAnterior = sel('cenario').value;
   sel('cenario').addEventListener('change', () => {
     if (sel('cenario').value === 'BASICO') { sel('cenario').value = cenarioAnterior; window.open('./basico.html', '_blank', 'noopener'); return; }
+    if (sel('cenario').value === 'AREAS') { sel('cenario').value = cenarioAnterior; window.open('./portal.html', '_blank', 'noopener'); return; }
     cenarioAnterior = sel('cenario').value;
     obterSim().cfg.operador = null; preencherConsoles(); sel('console').dispatchEvent(new Event('change'));
     aplicarFuncao();
