@@ -32,7 +32,7 @@ export function dentroPoligono(x: number, y: number, aneis: { x: number; y: numb
   return dentro;
 }
 
-export interface Delegacao { fase: string; descricao: string; inicio: string | null; fim: string | null; delegado: string[] }
+export interface Delegacao { fase: string; descricao: string; inicio: string | null; fim: string | null; delegado: string[]; fonte?: string }
 
 /**
  * Setor dono. Volume `delegavel` (corredor da ponte aérea, do ACC-CW) passa ao APP da fase escolhida
