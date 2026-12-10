@@ -2,3 +2,7 @@ node_modules/
 dist/
 __pycache__/
 deploy/ambiente
+
+# procedimentos do órgão (MOP) — nunca no repositório público
+privado/
+public/privado/

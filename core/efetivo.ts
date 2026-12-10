@@ -53,18 +53,25 @@ export function classeOrgao(orgao: string, movimentoAnual: number): number {
   return lim.find(([m]) => movimentoAnual > m)![1];
 }
 
-export interface Composicao { controle: number; assistentes: number; supervisores: number; chefe: number; npo: number }
-/** Composição decidida pelo idealizador: controlador + assistente por posição; supervisores = ⌈controles/5⌉; chefe com 7+. */
-export function composicao(controle: number, regioes = 0, pico = false): Composicao {
-  const c = cfg.composicao, assistentes = controle * c.assistente_por_controle;
-  const porPosicao = controle ? Math.ceil(controle / c.controles_por_supervisor) : 0;
-  // regiões do órgão (idealizador): no pico, 1 supervisor por região; fora dele, ⌈controles/5⌉ sem passar das regiões
-  const supervisores = !controle ? 0 : regioes ? (pico ? regioes : Math.min(regioes, porPosicao)) : porPosicao;
-  const base = controle + assistentes + supervisores, chefe = base >= c.chefe_min_posicoes_operacionais ? 1 : 0;
-  return { controle, assistentes, supervisores, chefe, npo: base + chefe };
+export interface Composicao { controle: number; assistentes: number; coordenadores: number; supervisores: number; chefe: number; npo: number }
+export interface OpcoesComposicao { regioes?: number; pico?: boolean; supervisoresPico?: number; semAssistente?: number; setoresOrgao?: number }
+/**
+ * Composição por turno. Assistente: 1 por posição controle, menos os setores sem assistente do MOP (proporcional ao
+ * que está aberto). Coordenador: 1 por conjunto de 3 até 5 posições controle (MOP APP-SP 4.4.3; ICA 63-33 2.2.2.6.1).
+ * Supervisor: só com 3+ posições controle (MOP 4.2.2; ICA 63-33 2.2.2.7.1); no pico, o mínimo do MOP ou 1 por
+ * região (ACC); fora do pico, 1. Chefe com 7+ posições operacionais (ICA 63-33 2.2.2.8.1). Conferir edição vigente.
+ */
+export function composicao(controle: number, o: OpcoesComposicao = {}): Composicao {
+  const c = cfg.composicao;
+  const semAss = o.semAssistente && o.setoresOrgao ? Math.round(o.semAssistente * Math.min(1, controle / o.setoresOrgao)) : 0;
+  const assistentes = Math.max(0, controle * c.assistente_por_controle - semAss);
+  const coordenadores = controle >= c.min_controles_coordenador ? Math.ceil(controle / c.controles_por_coordenador) : 0;
+  const supPico = Math.max(1, o.supervisoresPico ?? 0, o.regioes ?? 0);
+  const supervisores = controle < c.min_controles_supervisor ? 0 : o.pico ? supPico : 1;
+  const base = controle + assistentes + coordenadores + supervisores, chefe = base >= c.chefe_min_posicoes_operacionais ? 1 : 0;
+  return { controle, assistentes, coordenadores, supervisores, chefe, npo: base + chefe };
 }
 
-/** Pessoas na sala para manter as posições com o rodízio da Tab. 4 e o intervalo da Tab. 6 (supervisor fora do rodízio). */
 export function rendicao(rodiziaveis: number, classe: number): number {
   const o = tab(F.tab4_ocupacao_max_h, classe), p = tab(F.tab6_intervalo_h, classe);
   return Math.ceil(Math.round(rodiziaveis * (o + p) / o * 1e6) / 1e6);
@@ -85,11 +92,16 @@ export function pessoalOrgao(orgao: string, setoresMax: number): Pessoal {
   const movimentoAnual = ef.movimentoMes * cfg.movimento_anual_fator, classe = classeOrgao(orgao, movimentoAnual);
   const informado = (cfg.posicoes_pico_informadas as Record<string, number>)[orgao] ?? 0;
   const pico = Math.min(setoresMax, Math.max(ef.controle, informado));
-  const turnos: Turno[] = cfg.turnos.map(t => {
+  const X = cfg as unknown as { regioes?: Record<string, string[]>; supervisores_pico?: Record<string, number>;
+    setores_sem_assistente?: Record<string, number>; turnos_orgao?: Record<string, typeof cfg.turnos>;
+    ciclo_orgao?: Record<string, string[]>; minimo_mop?: Record<string, Record<string, number>> };
+  const opc = { regioes: (X.regioes?.[orgao] ?? []).length, supervisoresPico: X.supervisores_pico?.[orgao],
+    semAssistente: X.setores_sem_assistente?.[orgao], setoresOrgao: setoresMax };
+  const turnos: Turno[] = (X.turnos_orgao?.[orgao] ?? cfg.turnos).map(t => {
     const frac = 'fracao_pico' in t ? (t as { fracao_pico: number }).fracao_pico : 1;
     const ctl = frac === 1 ? pico : Math.min(setoresMax, Math.max(1, Math.ceil(ef.ocupacao * frac / ef.nref)));
-    const nReg = ((cfg as { regioes?: Record<string, string[]> }).regioes?.[orgao] ?? []).length;
-    const comp = composicao(ctl, nReg, frac === 1), rod = rendicao(comp.controle + comp.assistentes, classe);
+    const comp = composicao(ctl, { ...opc, pico: frac === 1 });
+    const rod = rendicao(comp.controle + comp.assistentes + comp.coordenadores, classe);
     const sala = rod + comp.supervisores + comp.chefe;
     return { id: t.id, ini: t.ini, fim: t.fim, dt: t.fim - t.ini + t.passagem_h, pcrcc: temPcrcc(t.ini, t.fim), comp, sala, rendicao: sala - comp.npo };
   });
@@ -98,9 +110,12 @@ export function pessoalOrgao(orgao: string, setoresMax: number): Pessoal {
   const nmhRendicao = turnos.reduce((s, t) => s + t.sala * t.dt, 0) * dias;
   const eb = nmh / base, ebRendicao = nmhRendicao / base;
   const eo = Math.ceil(eb * (1 + fs) - 1e-9), eoRendicao = Math.ceil(ebRendicao * (1 + fs) - 1e-9);
-  const ciclo = cfg.ciclo, porId = new Map(turnos.map(t => [t.id, t]));
+  const ciclo = X.ciclo_orgao?.[orgao] ?? cfg.ciclo, porId = new Map(turnos.map(t => [t.id, t]));
   return { orgao, classe, movimentoAnual, picoControle: pico, turnos, nmh, nmhRendicao, base, eb, eo, ebRendicao, eoRendicao,
-    horasMesPorAtco: nmhRendicao / eoRendicao, ciclo, verificacoes: verificarCiclo(ciclo, porId, classe, nmhRendicao / eoRendicao) };
+    horasMesPorAtco: nmhRendicao / eoRendicao, ciclo, verificacoes: [...verificarCiclo(ciclo, porId, classe, nmhRendicao / eoRendicao),
+      ...Object.entries(X.minimo_mop?.[orgao] ?? {}).map(([id, min]) => { const t = porId.get(id); return {
+        regra: `Pessoal na sala no turno ${id} × mínimo do MOP`, valor: `${t?.sala ?? 0} no modelo`, limite: `${min} no MOP`,
+        ok: (t?.sala ?? 0) >= min, fonte: 'MOP APP-SP 2026/01 10.2.3' }; })] };
 }
 
 /** Fadiga na sequência dos turnos: aplica o ciclo de cada ATCO e confere as regras da ICA 63-33. */

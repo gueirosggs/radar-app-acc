@@ -234,3 +234,23 @@ métricas são evidência, não critério de reprovação.
 | Efetivo com rendição | NMH com as pessoas na sala (posições + rendidores) | idem | extensão do projeto (mostra o custo da rendição; a ICA calcula pelo NPO) | projeto |
 | Turnos | M 06–14, T 14–22, N 22–06, +15 min de passagem; madrugada com 30 % da demanda de pico | `turnos` | idealizador (09/12/2026, provisório); passagem e madrugada: estimativa do projeto | idealizador/projeto |
 | Ciclo | M T N F F | `ciclo` | idealizador (09/12/2026, provisório); T M N viola a Tab. 5 com a passagem (7h45 < 8 h) | idealizador |
+
+## 12. Contingências (core/contingencia.ts; detalhes em docs/contingencias.md)
+| Parâmetro | Valor | Fonte |
+|---|---|---|
+| Catálogo | 10 situações (CT-EMG, CT-COM, CT-ILI, CT-DES, CT-CMB, CT-RDP, CT-RDT, CT-FRQ, CT-ENE, CT-GNS) | Doc 4444 cap. 8.8.3 e 15; ICA 100-37 — conferir edição vigente |
+| Prazos de referência por ação | 15 a 180 s | escolha de projeto para medir; não são limites normativos |
+| Procedimentos do órgão | `privado/contingencias.json` (fora do Git e do artefato) | MOP (confidencial) |
+| Integridade da evidência | SHA-256 do registro | decisão de projeto |
+
+## 13. Composição pelo MOP (10/12/2026)
+| Parâmetro | Valor | Fonte |
+|---|---|---|
+| Setores APP-SP | 13 | AIP ENR 2.1 e idealizador (o MOP traz 14, com T14 = TMA-SP 2) |
+| Coordenador | 1 por conjunto de 3 até 5 posições controle; só com 3 ou mais | MOP APP-SP 4.4.3; ICA 63-33 2.2.2.6.1 |
+| Supervisor | só com 3 ou mais posições controle; no pico, mínimo de 2 na APP-SP, 1 por região nos ACC; fora do pico, 1 | MOP APP-SP 4.2.2 e 10.2.4 a; ICA 63-33 2.2.2.7.1 |
+| Setores sem assistente | APP-SP: 3 (T9, T10, T11) | MOP APP-SP |
+| Turnos APP-SP | M 05:30–13:45, T 13:30–21:15, N 21:00–05:45 (briefing de 15 min dentro do turno) | MOP APP-SP 10.3.1.1 |
+| Turnos APP-RJ | M 06:00–13:35, T 13:20–20:45, P 21:35–06:15; ciclo M T P F F | MOP APP-RJ 2026 |
+| Mínimo por período APP-SP | 33 / 33 / 11 ATCO | MOP APP-SP 10.2.3 (verificação "× mínimo do MOP") |
+| Reforços (M2, M3, MR, T2–T4, TR) | ainda não modelados | — |

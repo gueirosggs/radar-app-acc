@@ -38,3 +38,11 @@ APP-SP sup/turno 3/3/1 sala 37/37/6 EO 165 203
 APP-RJ sup/turno 1/1/1 sala 10/10/4 EO 45 57
 ACC-BS sup/turno 3/3/1 sala 24/24/10 EO 122 148
 ACC-CW sup/turno 2/2/1 sala 16/16/6 EO 73 89
+
+## 10/12/2026 — MOP: coordenador separado, 13 setores, sem ASS T9–T11, turnos do MOP
+Antes: APP-SP sala 37 EO 165/203; APP-RJ 10 EO 45/57; ACC-BS 24 EO 122/148; ACC-CW 16 EO 73/89
+APP-SP C+A/Coord/Sup/Chefe/Pos/Sala M:13+10/3/2/1/29/36 T:13+10/3/2/1/29/36 N:2+2/0/0/0/4/5 EO 154 191 h/mês 97.3
+   ✗ Pessoal na sala no turno N × mínimo do MOP 5 no modelo 11 no MOP
+APP-RJ C+A/Coord/Sup/Chefe/Pos/Sala M:3+3/1/1/1/9/11 T:3+3/1/1/1/9/11 P:1+1/0/0/0/2/3 EO 44 55 h/mês 104.2
+ACC-BS C+A/Coord/Sup/Chefe/Pos/Sala M:8+8/2/3/1/22/27 T:8+8/2/3/1/22/27 N:3+3/1/1/1/9/11 EO 135 165 h/mês 97.5
+ACC-CW C+A/Coord/Sup/Chefe/Pos/Sala M:5+5/1/2/1/14/17 T:5+5/1/2/1/14/17 N:2+2/0/0/0/4/5 EO 75 92 h/mês 104.9

@@ -42,8 +42,11 @@
   "_posicoes_pico_informadas": "Posições controle abertas no pico informadas pelo idealizador (09/12/2026: APP-SP '13 x 2 + 3 supervisores'). Prevalece sobre a estimativa por demanda quando maior. Demais órgãos: a informar.",
   "composicao": {
     "assistente_por_controle": 1,
-    "controles_por_supervisor": 5,
-    "chefe_min_posicoes_operacionais": 7
+    "chefe_min_posicoes_operacionais": 7,
+    "controles_por_coordenador": 5,
+    "min_controles_coordenador": 3,
+    "min_controles_supervisor": 3,
+    "_fonte": "Coordenador: 1 por conjunto de 3 até 5 posições controle (MOP APP-SP 2026/01 4.4.3; ICA 63-33 2.2.2.6.1, 3+). Supervisor: ativado com 3+ posições controle (MOP 4.2.2; ICA 63-33 2.2.2.7.1); nos ACC, 1 por região no pico (idealizador). Chefe com 7+ posições operacionais (ICA 63-33 2.2.2.8.1). Conferir edição vigente."
   },
   "_composicao": "Decisão do idealizador (09/12/2026): cada posição = controlador + assistente; supervisores = arredondar para cima (controles / 5) — 13 posições -> 3 supervisores. Chefe de equipe com 7+ posições operacionais (ICA 63-33, 2.2.2.8.1). Coordenador não entra (decisão do idealizador; a ICA 63-33, 2.2.2.6.1 prevê coordenador com 3+ posições controle — conferir no MODOP).",
   "fadiga": {
@@ -173,5 +176,79 @@
       "Sul"
     ]
   },
-  "_regioes": "Regiões dos ACC, informadas pelo idealizador (09/12/2026): no pico, 1 supervisor por região; fora do pico, ⌈controles/5⌉ limitado ao nº de regiões. APP-SP e APP-RJ não têm regiões, só setores: supervisores = ⌈controles/5⌉ (APP-SP 13 -> 3)."
+  "_regioes": "Regiões dos ACC (idealizador, 09/12/2026): 1 supervisor por região no pico. APP-SP e APP-RJ não têm regiões, só setores.",
+  "supervisores_pico": {
+    "APP-SP": 2,
+    "_fonte": "MOP APP-SP 2026/01 10.2.4 a: mínimo 2 supervisores nos turnos diurnos e 1 no noturno."
+  },
+  "setores_sem_assistente": {
+    "APP-SP": 3,
+    "_fonte": "MOP APP-SP 2026/01: assistente não previsto em T9, T10 e T11 (decisão do idealizador de usar o MOP, 10/12/2026)."
+  },
+  "turnos_orgao": {
+    "APP-SP": [
+      {
+        "id": "M",
+        "ini": 5.5,
+        "fim": 13.75,
+        "passagem_h": 0,
+        "carga": "pico"
+      },
+      {
+        "id": "T",
+        "ini": 13.5,
+        "fim": 21.25,
+        "passagem_h": 0,
+        "carga": "pico"
+      },
+      {
+        "id": "N",
+        "ini": 21,
+        "fim": 29.75,
+        "passagem_h": 0,
+        "fracao_pico": 0.3
+      }
+    ],
+    "APP-RJ": [
+      {
+        "id": "M",
+        "ini": 6,
+        "fim": 13.583333333333334,
+        "passagem_h": 0,
+        "carga": "pico"
+      },
+      {
+        "id": "T",
+        "ini": 13.333333333333334,
+        "fim": 20.75,
+        "passagem_h": 0,
+        "carga": "pico"
+      },
+      {
+        "id": "P",
+        "ini": 21.583333333333332,
+        "fim": 30.25,
+        "passagem_h": 0,
+        "fracao_pico": 0.3
+      }
+    ],
+    "_fonte": "Turnos principais dos MOP (APP-SP 2026/01 10.3.1.1: M1 05:30–13:45, T1 13:30–21:15, N1 21:00–05:45, briefing de 15 min dentro do turno; APP-RJ 2026: M 06:00–13:35, T 13:20–20:45, P 21:35–06:15). Reforços (M2, M3, MR, T2–T4, TR, M1/M2/R/R1 do RJ) ainda não modelados. ACC: turnos do idealizador (06-14, 14-22, 22-06)."
+  },
+  "ciclo_orgao": {
+    "APP-RJ": [
+      "M",
+      "T",
+      "P",
+      "F",
+      "F"
+    ]
+  },
+  "minimo_mop": {
+    "APP-SP": {
+      "M": 33,
+      "T": 33,
+      "N": 11
+    },
+    "_fonte": "MOP APP-SP 2026/01 10.2.3: mínimo de ATCO por período para a escala prevista."
+  }
 }
