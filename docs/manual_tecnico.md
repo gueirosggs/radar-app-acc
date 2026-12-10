@@ -280,3 +280,12 @@ demonstração; no servidor do órgão, o login aplica os papéis. Conferir edi�
 | Logotipo gov.br | não usado: é um protótipo, não um sistema oficial | decisão de projeto |
 | Ficha (ficha.html) | CSS próprio em ui/ficha.css, importado depois do core-lite para prevalecer; botões em pílula, cartões com sombra, títulos peso 600; amarelo #ffcd07 com texto escuro (contraste) | gov.br DS (tokens de cor e tipografia) |
 | Gestão (gestao.html; ui/gestao_app.ts) | páginas #pessoal (br-table da composição por turno e das verificações, br-message de situação) e #contingencias (br-card por contingência, ações com papel, ordem e prazo) | gov.br DS; dados de core/efetivo.ts e core/contingencia.ts |
+
+## 16. Rótulos do mapa (declutter; view2d/rotulos.ts)
+| Parâmetro | Valor | Fonte |
+|---|---|---|
+| Pode ocultar | nomes de setores, APP e ACC; faixa de níveis e frequência; ICAO dos aeródromos; números dos anéis | FAA AC 25-11A: tela poluída é excesso de símbolos e informação desnecessária à tarefa (conferir edição vigente) |
+| Nunca oculta | alvos, etiquetas das aeronaves, contornos dos setores, pistas e eixo da final, indicador de norte, aviso de protótipo | FAA CAMI, cartas configuráveis: elementos mínimos não podem sair (rosap.ntl.bts.gov, dot 64926) |
+| Só essencial | oculta os quatro de uma vez; o mesmo botão (Mostrar rótulos) volta à escolha anterior | decisão de projeto |
+| Persistência | localStorage, chave radar.rotulos.v1; valor inválido volta a tudo visível | decisão de projeto |
+| Medição | 60,3 quadros/s antes e depois (fundo em cache); ver tests/ref/bench_rotulos.txt | medido |

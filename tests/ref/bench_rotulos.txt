@@ -1,0 +1,5 @@
+Rótulos do mapa (declutter) — 10/12/2026, Chromium headless 1600x900, visão geral 4 órgãos, 60 aeronaves, semente 7
+antes (todos os rótulos):  60,3 quadros/s; textos de fundo: nomes e faixas de ~45 setores, ICAO dos aeródromos, números dos anéis
+depois (só essencial):     60,3 quadros/s; fundo só com contornos, costa, pistas, eixos da final, norte e aviso
+Persistência: escolha salva em localStorage (radar.rotulos.v1) e relida ao recarregar; "Mostrar rótulos" restaura a escolha anterior.
+Leitura: o fundo é desenhado fora da tela e só redesenha quando a vista muda, por isso não há ganho de quadros; o ganho é de legibilidade (sobreposição de nomes com etiquetas nas TMA).

@@ -12,6 +12,7 @@ import type { TipoEvento } from '../core/events';
 import type { AcaoHandoff } from '../core/handoff';
 import { TEMAS, relatorioContraste, temaPersonalizado } from '../view2d/temas';
 import { ORGAOS_MAPA, type Tela2D } from '../view2d/tela';
+import { type Rotulos, ROTULOS_NOMES, ROTULOS_TODOS, ROTULOS_ESSENCIAL, lerRotulos, salvarRotulos, soEssencial } from '../view2d/rotulos';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const velTxt = (tr: Trafego) => tr.velInstruida?.mach !== undefined ? `M${tr.velInstruida.mach.toFixed(2).replace('.', ',')}` : `${Math.round(tr.velInstruida!.casKt!)} kt`;
@@ -74,6 +75,8 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
     <div class="lin"><label for="curva">Curva</label><select id="curva"><option value="desempenho">desempenho (25° de inclinação)</option><option value="padrao">razão padrão (ATM002: 3°/s até 14.000 ft)</option></select></div>
     <div class="lin"><label for="norteM">Norte</label><label class="chk" title="Gira a imagem pela declinação (22°W na área) para o norte magnético ficar no alto, como as proas e rumos falados. Desmarcado: norte verdadeiro no alto."><input type="checkbox" id="norteM"> magnético no alto (gira 22°)</label></div>
     <div class="lin"><label for="ext">Etiqueta</label><label class="chk"><input type="checkbox" id="ext"> estendida (CFL, ↑↓, tipo/esteira)</label></div>
+    <div class="lin soma" id="rotulos" role="group" aria-label="Rótulos do mapa"><span>Rótulos</span>${(Object.keys(ROTULOS_NOMES) as (keyof Rotulos)[]).map(k => `<label class="chk"><input type="checkbox" data-rot="${k}"> ${ROTULOS_NOMES[k]}</label>`).join('')}
+      <button id="rotEss" type="button" aria-pressed="false" title="Oculta todos os textos do mapa de fundo. Alvos, etiquetas, contornos, pistas, norte e aviso continuam">Só essencial</button></div>
   </section>
   <section class="grp">
     <div class="lin"><label for="vel">Tempo</label><span class="btns">
@@ -297,6 +300,22 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   $<HTMLInputElement>('norteM').checked = !!tela.op.norteMagnetico;
   $<HTMLInputElement>('norteM').addEventListener('change', e => { tela.op.norteMagnetico = (e.target as HTMLInputElement).checked; tela.invalidarFundo(); });
   $<HTMLInputElement>('ext').addEventListener('change', e => { tela.op.estendida = (e.target as HTMLInputElement).checked; });
+  // rótulos do mapa (declutter): a escolha fica salva no navegador
+  tela.op.rotulos = lerRotulos(globalThis.localStorage ?? null);
+  const caixasRot = [...$('rotulos').querySelectorAll<HTMLInputElement>('input[data-rot]')];
+  let antesEss: Rotulos = { ...ROTULOS_TODOS };
+  const mostrarRot = () => {
+    const r = tela.op.rotulos!; caixasRot.forEach(i => { i.checked = r[i.dataset.rot as keyof Rotulos]; });
+    $('rotEss').setAttribute('aria-pressed', String(soEssencial(r))); $('rotEss').textContent = soEssencial(r) ? 'Mostrar rótulos' : 'Só essencial';
+  };
+  const aplicarRot = (r: Rotulos) => { tela.op.rotulos = r; salvarRotulos(globalThis.localStorage ?? null, r); mostrarRot(); tela.invalidarFundo(); };
+  caixasRot.forEach(i => i.addEventListener('change', () => aplicarRot({ ...tela.op.rotulos!, [i.dataset.rot!]: i.checked })));
+  $('rotEss').addEventListener('click', () => {
+    const r = tela.op.rotulos!;
+    if (soEssencial(r)) aplicarRot(soEssencial(antesEss) ? { ...ROTULOS_TODOS } : antesEss);
+    else { antesEss = { ...r }; aplicarRot({ ...ROTULOS_ESSENCIAL }); }
+  });
+  mostrarRot();
   sel('vel').addEventListener('change', () => { ctl.velocidade = Number(sel('vel').value); });
   $('pausa').addEventListener('click', () => { ctl.pausado = !ctl.pausado; $('pausa').textContent = ctl.pausado ? 'Continuar' : 'Pausar'; });
   $('reini').addEventListener('click', () => { ctl.reiniciar(Number(sel('nAnv').value), Number($<HTMLInputElement>('seed').value) || 7); });

@@ -13,6 +13,7 @@ import { linhasEtiqueta } from '../core/etiqueta';
 import { rumo as rumoNM, norm360 } from '../core/geo';
 import coastRaw from '../data/coast.geojson?raw';
 import { type Tema, type EstadoCaixa, piscaAceso } from './temas';
+import { type Rotulos, ROTULOS_TODOS } from './rotulos';
 
 export interface OpcoesTela {
   tema: Tema;
@@ -37,6 +38,8 @@ export interface OpcoesTela {
   orgaoDestaque?: string | null;
   /** Submapa: setores em destaque (contorno grosso e preenchimento leve). null = nenhum. */
   setoresFoco?: string[] | null;
+  /** Rótulos do mapa de fundo que aparecem (view2d/rotulos.ts). Padrão: todos. */
+  rotulos?: Rotulos;
 }
 
 /** Mapa padrão da área do CRCEA-SE: APP-SP, APP-RJ, ACC-BS e ACC-CW (pedido do idealizador, 09/12/2026). */
@@ -246,6 +249,7 @@ export class Tela2D {
     const c = this.fundo.getContext('2d')!, t = this.op.tema;
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     c.fillStyle = t.fundo; c.fillRect(0, 0, this.W, this.H);
+    const rot = this.op.rotulos ?? ROTULOS_TODOS;
     // anéis de distância
     const ca = AERODROMOS.find(a => a.icao === this.op.centroAneis);
     if (ca && this.op.aneisNm > 0) {
@@ -253,7 +257,7 @@ export class Tela2D {
       c.strokeStyle = t.aneis; c.lineWidth = 1; c.fillStyle = t.mapa; c.font = '11px ui-monospace,Menlo,Consolas,monospace';
       for (let r = this.op.aneisNm; r <= 300; r += this.op.aneisNm) {
         c.beginPath(); c.arc(this.sx(p.x, p.y), this.sy(p.x, p.y), r * this.esc, 0, Math.PI * 2); c.stroke();
-        if (r * this.esc > 30) c.fillText(String(r), this.sx(p.x, p.y) + 3, this.sy(p.x, p.y) - r * this.esc - 3);
+        if (rot.aneis && r * this.esc > 30) c.fillText(String(r), this.sx(p.x, p.y) + 3, this.sy(p.x, p.y) - r * this.esc - 3);
       }
     }
     // costa
@@ -281,7 +285,7 @@ export class Tela2D {
       }
       for (const anel of v.aneis) { c.beginPath(); anel.forEach((p, i) => (i ? c.lineTo(this.sx(p.x, p.y), this.sy(p.x, p.y)) : c.moveTo(this.sx(p.x, p.y), this.sy(p.x, p.y)))); c.closePath(); c.stroke(); }
       c.globalAlpha = 1; c.lineWidth = 1.4;
-      if (fora) continue;
+      if (fora || !rot.setores) continue;
       const a = v.aneis[0], ax = a.map(p => this.sx(p.x, p.y)), ay = a.map(p => this.sy(p.x, p.y));
       if (v.props.orgao.startsWith('APP') || v.props.delegavel) {
         c.fillStyle = cor(v.props.orgao); c.font = '12px system-ui,sans-serif';
@@ -289,7 +293,7 @@ export class Tela2D {
         const lx = ax.reduce((s, x) => s + x, 0) / ax.length - 40; let ly = Math.min(...ay) + 16;
         while (rotulos.some(r => Math.abs(r.x - lx) < 120 && Math.abs(r.y - ly) < 14)) ly += 14;
         rotulos.push({ x: lx, y: ly });
-        c.fillText(`${v.props.nome} ${Math.round(v.props.piso_ft / 100).toString().padStart(3, '0')}–${Math.round(v.props.teto_ft / 100)}`, lx, ly);
+        c.fillText(rot.niveis ? `${v.props.nome} ${Math.round(v.props.piso_ft / 100).toString().padStart(3, '0')}–${Math.round(v.props.teto_ft / 100)}` : v.props.nome, lx, ly);
       } else if (v.props.orgao.startsWith('ACC')) acc.push({ v, ax, ay });
     }
     // setores de ACC: rótulo no centro da parte VISÍVEL do setor (os setores são maiores que a tela), com faixa de
@@ -299,7 +303,7 @@ export class Tela2D {
       const ctr = centroVisivel(ax, ay, 30, 30, this.W - 30, this.H - 40); if (!ctr) continue;
       const fl = (ft: number) => Math.round(ft / 100).toString().padStart(3, '0');
       const f = frequencia(v.props.orgao);
-      const linhas = [v.props.nome, `FL${fl(v.props.piso_ft)}–${fl(v.props.teto_ft)}${f ? ' · ' + f : ''}`];
+      const linhas = rot.niveis ? [v.props.nome, `FL${fl(v.props.piso_ft)}–${fl(v.props.teto_ft)}${f ? ' · ' + f : ''}`] : [v.props.nome];
       let y = ctr.y - 7;
       while (rotulos.some(r => Math.abs(r.x - (ctr.x - 40)) < 120 && Math.abs(r.y - y) < 28)) y += 30;
       rotulos.push({ x: ctr.x - 40, y });
@@ -319,7 +323,7 @@ export class Tela2D {
         c.beginPath(); c.moveTo(this.sx(p.x, p.y), this.sy(p.x, p.y)); c.lineTo(this.sx(q.x, q.y), this.sy(q.x, q.y)); c.stroke();
       }
       const arp = paraNM(PROJ_CRCEA_SE, a.arp.lat, a.arp.lon);
-      c.fillStyle = t.mapa; c.fillText(a.icao, this.sx(arp.x, arp.y) + 6, this.sy(arp.x, arp.y) + 14);
+      c.fillStyle = t.mapa; if (rot.aerodromos) c.fillText(a.icao, this.sx(arp.x, arp.y) + 6, this.sy(arp.x, arp.y) + 14);
       const rwy = PISTAS_EM_USO[a.icao];
       if (rwy) {
         const th = cabeceira(a.icao, rwy), f = naFinal(th, 15);
