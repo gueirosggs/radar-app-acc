@@ -1,0 +1,4 @@
+Rawline (fonte do Padrão Digital de Governo gov.br DS), derivada da Raleway.
+Copyright (c) 2012, The Raleway Project Authors. Raleway is a trademark of Matt McInerney.
+This Font Software is licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
+Arquivos: rawline-400/600/700.woff2, baixados de cdngovbr-ds.estaleiro.serpro.gov.br em 10/12/2026.

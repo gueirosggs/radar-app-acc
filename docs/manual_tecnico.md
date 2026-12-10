@@ -269,3 +269,12 @@ métricas são evidência, não critério de reprovação.
 | Administração | Admin | LGPD (Lei 13.709/2018) |
 Cada item tem estado (pronto, parcial ou planejado) e link quando já existe. No artefato, o seletor de papel é só
 demonstração; no servidor do órgão, o login aplica os papéis. Conferir edição vigente das fontes.
+
+## 15. Layout do portal (gov.br DS)
+| Parâmetro | Valor | Fonte |
+|---|---|---|
+| Design system | @govbr-ds/core 3.7.0, arquivo core-lite.min.css (402 kB; 53 kB comprimido), sem JavaScript do DS | Padrão Digital de Governo, https://www.gov.br/ds/ (licença MIT) |
+| Componentes | br-header, br-skiplink, br-input (select nativo), br-message, br-card, br-tag, br-footer | gov.br DS |
+| Fonte | Rawline 400, 600 e 700 em woff2, embutida em public/fonts/rawline | SIL OFL 1.1 (metadados da fonte; derivada da Raleway) |
+| Estados | etiqueta com texto escrito, nunca só a cor (pronto verde, parcial amarelo, planejado cinza) | acessibilidade (WCAG 1.4.1) |
+| Logotipo gov.br | não usado: é um protótipo, não um sistema oficial | decisão de projeto |

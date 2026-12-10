@@ -4,31 +4,37 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Áreas do sistema — Radar APP/ACC CRCEA-SE</title>
+<!-- Padrão Digital de Governo (gov.br DS 3.7, @govbr-ds/core, MIT): componentes br-header, br-card, br-tag, br-input,
+     br-footer; fonte Rawline (SIL OFL 1.1) embutida em public/fonts. Sem logotipo gov.br: protótipo, não sistema oficial. -->
 <style>
-:root{--bg:#f4f1ea;--pn:#fffdf8;--ln:#d8d2c4;--ink:#1d232a;--mut:#5b6470;--ac:#b45f06;--ok:#1f7a45;--wa:#9a6400}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{background:var(--pn);border-bottom:1px solid var(--ln);padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-header h1{font-size:19px;margin:0;flex:1 1 auto}
-select{font:inherit;min-height:44px;padding:6px 10px;border:1px solid var(--ln);border-radius:8px;background:#fff}
-main{max-width:1200px;margin:0 auto;padding:16px;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
-section{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:14px}
-section h2{font-size:17px;margin:0 0 4px}
-p{margin:0 0 8px}.mut{color:var(--mut);font-size:13px}
-ul{list-style:none;margin:8px 0 0;padding:0}
-li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--ln)}
-a{color:var(--ac)}
-.e{font-size:12px;font-weight:600;border-radius:10px;padding:1px 8px;white-space:nowrap;align-self:center}
-.pronto{background:#e3f1e8;color:var(--ok)}.parcial{background:#f6ecd6;color:var(--wa)}.planejado{background:#eceae4;color:var(--mut)}
-footer{max-width:1200px;margin:0 auto;padding:0 16px 24px}
+@font-face{font-family:Rawline;src:url(./fonts/rawline/rawline-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Rawline;src:url(./fonts/rawline/rawline-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Rawline;src:url(./fonts/rawline/rawline-700.woff2) format("woff2");font-weight:700;font-display:swap}
 </style>
 </head>
 <body>
-<header><h1>Áreas do sistema</h1>
-<label>Papel <select id="papel"></select></label>
-<a href="index.html">Simulador ↗</a></header>
-<main id="areas"></main>
-<footer><p class="mut" id="resumo"></p><p class="mut" id="aviso"></p></footer>
+<nav class="br-skiplink"><a class="br-item" href="#main" accesskey="1">Ir para o conteúdo <span aria-hidden="true">(1)</span></a></nav>
+<header class="br-header mb-4">
+  <div class="container-lg">
+    <div class="header-top">
+      <div class="header-logo"><span class="header-sign">CRCEA-SE · Radar APP/ACC (protótipo)</span></div>
+      <div class="header-actions"><a class="br-button secondary small" href="index.html">Simulador</a></div>
+    </div>
+    <div class="header-bottom">
+      <div class="header-menu"><div class="header-info"><div class="header-title">Áreas do sistema</div>
+        <div class="header-subtitle">Operação, pessoal, treinamento, contingências, segurança e evidências</div></div></div>
+    </div>
+  </div>
+</header>
+<main class="container-lg" id="main">
+  <div class="row"><div class="col-sm-6 col-lg-4 mb-3"><div class="br-input"><label for="papel">Visualizar como</label><select id="papel"></select></div></div></div>
+  <div class="br-message info" role="status"><div class="content"><span class="message-body" id="resumo"></span></div></div>
+  <div class="row" id="areas"></div>
+</main>
+<footer class="br-footer mt-5">
+  <div class="container-lg py-3"><p class="text-down-01" id="aviso"></p>
+  <p class="text-down-01">Layout: Padrão Digital de Governo (gov.br DS, https://www.gov.br/ds/). Fonte Rawline sob SIL OFL 1.1.</p></div>
+</footer>
 <script type="module" src="./ui/portal_app.ts"></script>
 </body>
 </html>

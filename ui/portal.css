@@ -1,0 +1,9 @@
+/* Ajustes mínimos sobre o gov.br DS (core-lite): lista de itens do cartão e fonte sem ícones externos. */
+body{background:var(--gray-2,#f8f8f8)}
+.br-card{display:flex;flex-direction:column}
+.br-card .fonte{color:var(--gray-60,#636363)}
+ul.itens{list-style:none;margin:8px 0 0;padding:0}
+ul.itens li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--gray-10,#ededed)}
+ul.itens .br-tag{white-space:nowrap;flex:0 0 auto}
+.br-input select{width:100%;min-height:32px;border:1px solid var(--gray-40,#888);border-radius:6px;padding:0 8px;background:#fff;font:inherit}
+.header-sign{font-weight:600}

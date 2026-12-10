@@ -23,5 +23,8 @@
     "vite-node": "^6.0.0",
     "vitest": "^5.1.2",
     "ws": "^8.23.1"
+  },
+  "dependencies": {
+    "@govbr-ds/core": "^3.7.0"
   }
 }
