@@ -72,6 +72,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
     <div class="lin"><label for="aneis">Anéis</label><select id="aneis"><option value="0">sem</option><option value="5">5 NM</option><option value="10" selected>10 NM</option><option value="20">20 NM</option></select>
       <button id="geral" type="button" title="Enquadra APP-SP, APP-RJ, ACC-BS e ACC-CW inteiros">Visão geral</button>
       <select id="centro" aria-label="Centro dos anéis"><option>SBSP</option><option>SBGR</option><option>SBKP</option><option>SBRJ</option><option>SBGL</option></select></div>
+    <div class="lin"><label for="pms" title="AIC N 50/2024, item 5: chegadas de SBGR sequenciadas no setor T6 por pernas de sequenciamento e merge point (geometria ilustrativa)">Point Merge SBGR</label><input type="checkbox" id="pms"></div>
     <div class="lin"><label for="curva">Curva</label><select id="curva"><option value="desempenho">desempenho (25° de inclinação)</option><option value="padrao">razão padrão (ATM002: 3°/s até 14.000 ft)</option></select></div>
     <div class="lin"><label for="norteM">Norte</label><label class="chk" title="Gira a imagem pela declinação (22°W na área) para o norte magnético ficar no alto, como as proas e rumos falados. Desmarcado: norte verdadeiro no alto."><input type="checkbox" id="norteM"> magnético no alto (gira 22°)</label></div>
     <div class="lin"><label for="ext">Etiqueta</label><label class="chk"><input type="checkbox" id="ext"> estendida (CFL, ↑↓, tipo/esteira)</label></div>
@@ -290,6 +291,9 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
     preencherSubmapa();
     aplicarMapa(false); if (meus.length) tela.enquadrar(meus);
   });
+  const pmsCx = $('pms') as HTMLInputElement;
+  pmsCx.checked = obterSim().cfg.pms;
+  pmsCx.addEventListener('change', () => { const sim = obterSim(); sim.cfg.pms = pmsCx.checked; tela.invalidarFundo(); sim.log.add(sim.tS, 'sistema', `Point Merge SBGR ${sim.cfg.pms ? 'ligado' : 'desligado'}: vale para as chegadas geradas a partir de agora`); });
   sel('curva').value = obterSim().cfg.curva;
   sel('curva').addEventListener('change', () => { const sim = obterSim(); sim.cfg.curva = sel('curva').value as 'desempenho' | 'padrao'; sim.log.add(sim.tS, 'sistema', `Razão de curva: ${sim.cfg.curva === 'padrao' ? 'razão padrão (critério ATM002)' : 'desempenho do tipo (25°)'}`); });
   sel('varr').addEventListener('change', () => { obterSim().cfg.periodoVarreduraS = Number(sel('varr').value); });

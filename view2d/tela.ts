@@ -7,7 +7,7 @@
  * Interação: roda = zoom no cursor; arrastar = pan; clique (alvo ou etiqueta) = seleciona; segundo clique na etiqueta da selecionada = gira a etiqueta; Shift+arrastar = régua;
  * botão direito = menu de alterações (onMenu); segundo clique na etiqueta da aeronave selecionada = gira a etiqueta (8 posições).
  */
-import { type Simulacao, type Trafego, VOLUMES, ESPACO_ATIVO, AERODROMOS, PISTAS_EM_USO, cabeceira, naFinal, frequencia, setoresDoConsole } from '../core/cenario';
+import { type Simulacao, type Trafego, VOLUMES, ESPACO_ATIVO, AERODROMOS, PISTAS_EM_USO, cabeceira, naFinal, frequencia, setoresDoConsole, GEOMETRIA_PMS } from '../core/cenario';
 import { PROJ_CRCEA_SE, paraNM } from '../core/projection';
 import { linhasEtiqueta } from '../core/etiqueta';
 import { rumo as rumoNM, norm360 } from '../core/geo';
@@ -331,6 +331,20 @@ export class Tela2D {
         c.beginPath(); c.moveTo(this.sx(th.x, th.y), this.sy(th.x, th.y)); c.lineTo(this.sx(f.x, f.y), this.sy(f.x, f.y)); c.stroke(); c.setLineDash([]);
         for (const d of [5, 10, 15]) { const m = naFinal(th, d); c.fillRect(this.sx(m.x, m.y) - 1.5, this.sy(m.x, m.y) - 1.5, 3, 3); }
       }
+    }
+    // Point Merge de SBGR (core/pms.ts): pernas de sequenciamento (arcos) e merge point. O nome do merge point
+    // fica sempre (é o fixo do "direto"); os demais rótulos seguem a escolha de rótulos (aeródromos).
+    if (this.sim.cfg.pms) {
+      const g = GEOMETRIA_PMS;
+      c.strokeStyle = t.mapa; c.fillStyle = t.mapa; c.lineWidth = 1; c.setLineDash([6, 3]);
+      for (const perna of [g.pernaA, g.pernaB]) {
+        c.beginPath(); perna.forEach((p, k) => (k ? c.lineTo(this.sx(p.x, p.y), this.sy(p.x, p.y)) : c.moveTo(this.sx(p.x, p.y), this.sy(p.x, p.y)))); c.stroke();
+        if (rot.aerodromos) { const f = perna[perna.length - 1]; c.fillText(f.nome, this.sx(f.x, f.y) + 5, this.sy(f.x, f.y) - 4); }
+      }
+      c.setLineDash([]);
+      const mx = this.sx(g.merge.x, g.merge.y), my = this.sy(g.merge.x, g.merge.y);
+      c.beginPath(); c.moveTo(mx, my - 6); c.lineTo(mx + 5, my + 4); c.lineTo(mx - 5, my + 4); c.closePath(); c.stroke();
+      c.fillText(g.merge.nome, mx + 7, my + 4);
     }
     // indicador de norte (canto superior direito): V = verdadeiro, M = magnético
     this.desenharNorte(c);

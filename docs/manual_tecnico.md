@@ -290,3 +290,23 @@ demonstração; no servidor do órgão, o login aplica os papéis. Conferir edi�
 | Só essencial | oculta os quatro de uma vez; o mesmo botão (Mostrar rótulos) volta à escolha anterior | decisão de projeto |
 | Persistência | localStorage, chave radar.rotulos.v1; valor inválido volta a tudo visível | decisão de projeto |
 | Medição | 60,3 quadros/s antes e depois (fundo em cache); ver tests/ref/bench_rotulos.txt | medido |
+
+## 17. Point Merge das chegadas de SBGR (core/pms.ts)
+Fonte operacional: AIC N 50/2024 (TMA-SP NEO; republica a AIC N 16/21; vigência 20 MAIO 2021), itens 4.2.1.1, 5.1 e 5.2 — conferir edição vigente.
+Método: EUROCONTROL, *Point Merge Integration of Arrival Flows Enabling Extensive RNAV Application and Continuous Descent — OSED* (2010).
+Geometria ILUSTRATIVA: o merge point real (SANPA) e as pernas da STAR estão nas cartas da AIP e nas figuras da AIC, não digitalizadas. Nomes sintéticos (com dígito).
+
+| Parâmetro | Valor | Fonte |
+|---|---|---|
+| Aeródromo | SBGR (pista em uso de PISTAS_EM_USO) | AIC N 50/2024, 4.2.1.1: o setor T6 sequencia as chegadas de SBGR com Point Merge |
+| Nomes | merge GRM1; pernas GRA1–GRA7 e GRB1–GRB7 | decisão de projeto (sintéticos, como os demais fixos) |
+| Merge point | 25 NM da cabeceira, no prolongamento do eixo | valor de projeto |
+| Pernas | arcos de raio 18 NM centrados no merge point, de 80° a 20° do prolongamento do eixo, um de cada lado, pontos a cada 10° | princípio da equidistância (EUROCONTROL 2010); valores de projeto |
+| Altitudes (acima da cabeceira) | perna A 9.000 ft; perna B 8.000 ft (1.000 ft abaixo); merge point 7.000 ft | separação vertical entre pernas (EUROCONTROL 2010); valores de projeto |
+| Velocidades | 250 kt nas pernas; 230 kt no merge point | AIC N 50/2024, 5.2.2 (compulsórias) |
+| Entrada | portões de ±30° e ±60°; o do eixo (0°) vai a um dos lados | decisão de projeto |
+| Instrução | "D GRM1" (direto ao merge point) encurta; sem instrução, a aeronave voa a perna toda e segue ao merge point | AIC N 50/2024, 5.1.3 e 5.2.1 |
+| Sequenciador automático | só em setor sem humano: autoriza a que entrou primeiro na perna quando a última autorizada está ≥ 7 NM mais perto do merge point | valor de projeto; não é critério de avaliação |
+| Aeronave vetorada ou em espera | sai do sequenciamento automático | decisão de projeto |
+| Chave | painel "Point Merge SBGR" (padrão ligado); vale para as chegadas geradas depois | decisão de projeto |
+| Medição | ver tests/ref/bench_pms.txt | medido |

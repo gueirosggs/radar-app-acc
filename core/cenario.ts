@@ -27,6 +27,7 @@ import distribuicaoJson from '../data/distribuicao_orgaos.json';
 import tmaSp from '../data/airspace/tma_sp.geojson?raw';
 import tmaRj from '../data/airspace/tma_rj.geojson?raw';
 import corredor from '../data/airspace/corredor_ponte_aerea.geojson?raw';
+import { geometriaPms, proximaAutorizacao, distanciaAoMerge, type GeometriaPms, type SituacaoPms, PMS_PADRAO } from './pms';
 import accCw from '../data/airspace/acc_cw.geojson?raw';
 import accBs from '../data/airspace/acc_bs.geojson?raw';
 import tmaSp2000 from '../data/variantes/tma_sp_2000.geojson?raw';
@@ -240,6 +241,10 @@ for (const icao of Object.keys(PISTAS_EM_USO)) {
     FIXOS.set(nomeIF(icao, c.rwy), naFinal(t, 15)); FIXOS.set(nomeF8(icao, c.rwy), naFinal(t, 8)); FIXOS.set(nomeD(icao, c.rwy), naDecolagem(t, SID_NM.fixoD));
   }
 }
+/** Point Merge das chegadas de SBGR (core/pms.ts; AIC N 50/2024, 4.2.1.1 e 5): merge point e pernas na pista em uso. */
+export const PMS_AERODROMO = 'SBGR';
+export const GEOMETRIA_PMS: GeometriaPms = geometriaPms(PMS_AERODROMO, cabeceira(PMS_AERODROMO, PISTAS_EM_USO[PMS_AERODROMO]));
+for (const f of [GEOMETRIA_PMS.merge, ...GEOMETRIA_PMS.pernaA, ...GEOMETRIA_PMS.pernaB]) FIXOS.set(f.nome, { x: f.x, y: f.y });
 for (const [n, deSP] of [['PTE1', true], ['PTE2', false]] as const) {
   FIXOS.set(`${n}E`, trilhaPonte(deSP, -PONTE_ENTRADA_NM)); FIXOS.set(n, trilhaPonte(deSP, 0)); FIXOS.set(`${n}S`, trilhaPonte(deSP, PONTE_ENTRADA_NM));
 }
@@ -272,6 +277,8 @@ export interface Trafego {
   manual: boolean;
   /** Órgão para o qual o tráfego foi gerado (sobrevoo de ACC): a regeneração mantém o mesmo órgão. */
   alvo?: string;
+  /** Point Merge: instante (s) em que a chegada entrou na perna de sequenciamento. */
+  pmsEntrouS?: number;
 }
 export interface PlanoVoo { ssr: string; xfl?: number; xflCom?: string }
 /**
@@ -332,6 +339,11 @@ export interface ConfigCenario {
   espaco: string;
   /** Consoles com controlador humano em todas as telas abertas (várias telas, core/espelho.ts). null = só `operador`. */
   consolesHumanos: string[] | null;
+  /**
+   * Point Merge nas chegadas de SBGR (core/pms.ts, AIC N 50/2024): rota portão → perna de sequenciamento →
+   * merge point → IF. Desligado: chegada direta do portão ao IF, como antes.
+   */
+  pms: boolean;
 }
 /**
  * Tempos do handoff automático dos setores vizinhos. VALORES DE PROJETO, a validar com as cartas de acordo
@@ -344,7 +356,7 @@ export interface ConfigHandoff {
   twrNm: number;             // chegada: APP transfere à TWR a N NM da cabeceira (ilustrativo)
 }
 export const CONFIG_HANDOFF_PADRAO: ConfigHandoff = { antecedenciaS: 120, aceiteAutoS: 8, tocAutoS: 5, twrNm: 6 };
-export const CONFIG_CENARIO_PADRAO: ConfigCenario = { n: 60, seed: 7, periodoVarreduraS: 4.5, fase: DELEGACAO.fase_vigente, vento: SEM_VENTO, operador: null, handoff: CONFIG_HANDOFF_PADRAO, curva: 'desempenho', demanda: null, declinacaoW: DECLINACAO_W_PADRAO, roteiro: null, espaco: 'padrao', consolesHumanos: null };
+export const CONFIG_CENARIO_PADRAO: ConfigCenario = { n: 60, seed: 7, periodoVarreduraS: 4.5, fase: DELEGACAO.fase_vigente, vento: SEM_VENTO, operador: null, handoff: CONFIG_HANDOFF_PADRAO, curva: 'desempenho', demanda: null, declinacaoW: DECLINACAO_W_PADRAO, roteiro: null, espaco: 'padrao', consolesHumanos: null, pms: true };
 
 /**
  * Acompanhamento de um cenário pronto (só com `roteiro`): dados brutos para `assessment/metricas_roteiro.ts`.
@@ -467,9 +479,13 @@ export class Simulacao {
   private novaChegada(icao: string, kFixo?: number): Base {
     const t = cabeceira(icao, PISTAS_EM_USO[icao]);
     // entrada por um dos 5 portões nomeados a 45 NM (−60° a +60° do prolongamento do eixo)
-    const k = kFixo ?? Math.min(PORTOES_AZ.length - 1, Math.floor(this.rnd() * PORTOES_AZ.length));
+    let k = kFixo ?? Math.min(PORTOES_AZ.length - 1, Math.floor(this.rnd() * PORTOES_AZ.length));
+    const pms = this.cfg.pms && icao === PMS_AERODROMO;
+    // Point Merge: o portão do eixo (0°) não alimenta perna; vai ao portão de ±30° de um dos lados
+    if (pms && PORTOES_AZ[k] === 0) k += this.rnd() < 0.5 ? -1 : 1;
     const e = { ...portao(icao, k), nome: nomePortao(icao, k), altFt: t.elev + 11000, kt: 250 };   // restrição de 250 kt na entrada (ilustrativa, típica de STAR)
-    const { rota, thr, pista } = this.rotaChegada(icao, [e]);
+    const g = GEOMETRIA_PMS, perna = PORTOES_AZ[k] < 0 ? g.pernaA : g.pernaB;
+    const { rota, thr, pista } = this.rotaChegada(icao, pms ? [e, ...perna.map(p => ({ ...p })), { ...g.merge }] : [e]);
     return { fluxo: 'chegada', rota, i: 0, destino: icao, pista, thr, dono: null, volume: null, manual: false };
   }
 
@@ -777,6 +793,28 @@ export class Simulacao {
 
   private terminou(tr: Trafego) { return tr.i >= tr.rota.length; }
 
+  /** Situação da chegada no Point Merge (null = não é chegada com PMS). */
+  situacaoPms(tr: Trafego): SituacaoPms | null {
+    const g = GEOMETRIA_PMS, iM = tr.rota.findIndex(f => f.nome === g.merge.nome);
+    if (iM < 0 || tr.destino !== PMS_AERODROMO) return null;
+    const d = distanciaAoMerge(tr.a.x, tr.a.y, g);
+    const auto = this.automatico(tr.dono ?? '');
+    if (tr.i > iM) return { id: tr.a.id, estado: 'passou', distMergeNm: -d, entrouS: tr.pmsEntrouS ?? this.tS, automatico: auto };
+    if (tr.manual || tr.espera) return { id: tr.a.id, estado: 'fora', distMergeNm: d, entrouS: tr.pmsEntrouS ?? this.tS, automatico: auto };
+    if (tr.i === iM) return { id: tr.a.id, estado: 'direto', distMergeNm: d, entrouS: tr.pmsEntrouS ?? this.tS, automatico: auto };
+    const naPerna = tr.i > 1 && /^[A-Z]{2}[AB]\d+$/.test(tr.rota[tr.i - 1]?.nome ?? '');
+    if (naPerna && tr.pmsEntrouS === undefined) tr.pmsEntrouS = this.tS;
+    return { id: tr.a.id, estado: naPerna ? 'perna' : 'fora', distMergeNm: d, entrouS: tr.pmsEntrouS ?? this.tS, automatico: auto };
+  }
+
+  /** Sequenciador automático do Point Merge para os setores sem humano (core/pms.ts). Um "direto" por passo. */
+  private sequenciarPms() {
+    const sit = this.trafegos.map(t => this.situacaoPms(t)).filter((s): s is SituacaoPms => s !== null);
+    const id = proximaAutorizacao(sit, PMS_PADRAO); if (!id) return;
+    const tr = this.trafegos.find(t => t.a.id === id)!;
+    tr.i = tr.rota.findIndex(f => f.nome === GEOMETRIA_PMS.merge.nome);
+  }
+
   /** Fase de voo pelo alvo vertical e pela perna (última perna de chegada = aproximação). */
   private faseVoo(tr: Trafego): FaseVoo {
     const a = tr.a;
@@ -891,6 +929,7 @@ export class Simulacao {
   passo1s() {
     this.tS += 1;
     for (const tr of this.trafegos) this.guiar(tr, 1);
+    if (this.cfg.pms) this.sequenciarPms();
     if (this.acomp) {
       this.acompanhar();
       for (let k = this.trafegos.length - 1; k >= 0; k--) {

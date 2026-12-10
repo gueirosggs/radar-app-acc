@@ -6,3 +6,4 @@ export * from './events';
 export * from './airspace';
 export * from './cenario';
 export * from './etiqueta';
+export * from './pms';

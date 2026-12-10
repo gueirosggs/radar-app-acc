@@ -1,0 +1,6 @@
+# Point Merge SBGR — antes x depois (npx vite-node tests/bench_pms.ts 2 7), 2026-12-10
+# Valor INDICATIVO do simulador; todos os setores automáticos; stca = soma de pares x segundo com chegada de SBGR.
+Point Merge SBGR — n=60, seed=7, 2 h simuladas, todos os setores automáticos
+antes (pms desligado): {"pousos":32,"milhasMedias":"45.4","intervaloPousoMin":8,"intervaloPousoMedio":"217","passagensMerge":0,"intervaloMergeMin":null,"stcaParSegundoComSbgr":4379}
+depois (pms ligado):   {"pousos":29,"milhasMedias":"58.6","intervaloPousoMin":60,"intervaloPousoMedio":"221","passagensMerge":30,"intervaloMergeMin":94,"stcaParSegundoComSbgr":3118}
+# Tela: 60,3 quadros/s com o PMS desenhado (fundo em cache), sem erros de página.

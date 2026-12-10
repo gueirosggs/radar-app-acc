@@ -55,7 +55,7 @@ async function iniciarControlador() {
   /** Recria o cenário mantendo as escolhas do instrutor (varredura, fase, console, curva, demanda, cenário pronto). */
   function novo(m: Partial<ConfigCenario>) {
     const c = sim.cfg;
-    sim = criar({ n: c.n, seed: c.seed, periodoVarreduraS: c.periodoVarreduraS, fase: c.fase, operador: c.operador, curva: c.curva, demanda: c.demanda, roteiro: c.roteiro, espaco: c.espaco, ...m });
+    sim = criar({ n: c.n, seed: c.seed, periodoVarreduraS: c.periodoVarreduraS, fase: c.fase, operador: c.operador, curva: c.curva, demanda: c.demanda, roteiro: c.roteiro, espaco: c.espaco, pms: c.pms, ...m });
     tela.sim = sim; tela.invalidarFundo(); tela.selecionar(null); painel.atualizar(true); telas.atualizar();
   }
   const ctl: Controle = {
