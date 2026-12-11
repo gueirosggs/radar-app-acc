@@ -352,7 +352,7 @@ ROTEIROS.push(
   },
   {
     id: 'FO-17-2', fo: 'FO-17', nome: 'Ocorrência ACAS: RA por desvio de nível (rota)', passo: 2, console: 'ACC-CW', respostaRa: true,
-    objetivo: 'Controlar o setor. Uma aeronave deixa o FL340 sem autorização (só o modo C mostra) e entra no nível de um tráfego cruzando. Detectar e agir (informação de tráfego, instrução); se vier o RA: não dar instrução contrária, acusar o relato, informar o tráfego e reautorizar depois de "livre de conflito" (MCA 100-16 art. 69–72; Doc 4444 15.7.3.2).',
+    objetivo: 'Controlar o setor. Uma aeronave deixa o FL340 sem autorização (só o modo C mostra) e entra no nível de um tráfego cruzando. Detectar e agir (informação de tráfego, instrução) antes do RA; se vier o RA: não tentar mudar a trajetória até "livre de conflito", acusar o relato ("ciente") e, com o retorno, reautorizar ou confirmar o nível (MCA 100-16 art. 69–72; Doc 4444 15.7.3.2–15.7.3.3 e 12.3.1.2 r–y).',
     observar: ['tempo entre o início do desvio (modo C) e a primeira ação do controlador', 'instruções dadas durante o RA (recusadas pelo piloto)', 'reautorização depois de "livre de conflito"', 'classificação preliminar da ocorrência'],
     duracaoS: 720, conflitos: [[0, 1]],
     itens: [
@@ -365,7 +365,7 @@ ROTEIROS.push(
   {
     id: 'FO-17-3', fo: 'FO-17', nome: 'Ocorrência ACAS: RA frontal na TMA e fonia do piloto', passo: 3, console: 'APP-SP', respostaRa: true,
     objetivo: 'Controlar a TMA. Dois tráfegos vetorados em frontal na mesma altitude (7.000 ft) entram quase juntos: resolver antes do STCA; se o RA acontecer, cumprir a fraseologia do relato de RA e reautorizar. A fonia (instruções, relatos, "impossibilitado") fica transcrita na revisualização.',
-    observar: ['resolução antes do STCA (instrução vertical ou lateral)', 'instruções durante o RA', 'informação de tráfego e reautorização depois de "livre de conflito"', 'chegadas normais mantidas'],
+    observar: ['resolução antes do STCA (instrução vertical ou lateral)', 'instruções durante o RA', 'acuse do relato e reautorização depois de "livre de conflito"', 'chegadas normais mantidas'],
     duracaoS: 720, conflitos: [[0, 1]],
     itens: [
       { k: 'reta', por: P_TSP3, rumoM: 90, emS: 300, nivelFt: 7000, tipo: 'A320' },
