@@ -40,7 +40,11 @@ EXCLUIR = {('FIR Brasília', '07A'), ('FIR Brasília', '07B')}
 # Setores "F" que não repetem área de outro setor: entram como fração do setor indicado (o órgão/console é o dono).
 FRACOES = {('TMA Rio de Janeiro', '03F'): '03', ('TMA Rio de Janeiro', '04F'): '04'}
 # Fração sem complemento de envelope: outra fração ocupa a camada de cima na mesma área (03F: o 04F, FL120–FL195).
-SEM_COMPLEMENTO = {'TMA Rio de Janeiro SECT 03F'}
+SEM_COMPLEMENTO = {'TMA Rio de Janeiro SECT 03F', 'TMA Rio de Janeiro SECT 02'}
+# Limites verticais do MOP no lugar dos publicados (decisão do idealizador, 11/12/2026): TMA-RJ SECT 02 = T-2 (SCR),
+# mesma área e frequências; ENR 2.1: FL245 / 6500 FT AMSL; MOP do APP-RJ 2026/01 (fig. 3): 6500 FT (excl.) / 1000 FT.
+# Acima do T-2 ficam o 03/03F e o 04F (T-3/T-4). Teto em 6500 → pela regra do embutido o 02 vence no corredor.
+LIMITES_MOP = {('TMA Rio de Janeiro', '02'): ('6500 FT AMSL', '1000 FT AMSL')}
 # área do simulador (mesma caixa dos volumes de ACC ilustrativos: 26°30'S–19°S, 49°30'W–40°30'W)
 CAIXA = (-26.5, -19.0, -49.5, -40.5)
 CAB = re.compile(r'\s*(' + '|'.join(ORG) + r') SECT (\w+)\s*$')
@@ -181,11 +185,15 @@ def main():
         orgao, prio = ORG[fir]
         dono = FRACOES.get((fir, sec), sec)
         if dono == sec: BRUTOS[(fir, f'{orgao} {sec}')] = fq   # a fração usa a frequência do dono
+        pub = lims
+        if (fir, sec) in LIMITES_MOP: lims = LIMITES_MOP[(fir, sec)]
         teto, piso = pes(lims[0]), pes(lims[1])
         if fir.startswith('TMA'): prio = 60 + round((25000 - teto) / 1000)
         props = dict(nome=f'{orgao} {sec}', orgao=f'{orgao} {dono}', piso_ft=piso, teto_ft=teto, fonte=fonte,
                      vigencia=vig, prioridade=prio, ilustrativo=False, setor_aip=f'{fir} SECT {sec}',
-                     limites_aip=f'{lims[0]} / {lims[1]}')
+                     limites_aip=f'{pub[0]} / {pub[1]}')
+        if lims is not pub:
+            props['limites_mop'] = f'{lims[0]} / {lims[1]} (MOP do APP-RJ 2026/01; decisão do idealizador, 11/12/2026)'
         if dono != sec:
             props['fracao_de'] = f'{orgao} {dono}'
         if fir.startswith('TMA') and 'FT' in lims[1]:

@@ -43,6 +43,11 @@ describe('setorização AIP vigente (ENR 2.1)', () => {
       expect([5000, 11900, 12000, 19400, 19500, 24400].map(a => ll(lat, lon, a))).toEqual(['APP-RJ 03', 'APP-RJ 03', 'APP-RJ 04', 'APP-RJ 04', 'APP-RJ 04', 'APP-RJ 04']);
       expect(ll(lat, lon, 24500)).toMatch(/^ACC-/);
     }
+    // corredor do T-2 (SCR) pelo MOP (decisão do idealizador, 11/12/2026): 02 abaixo de 6500 ft; acima, 03/03F e 04F
+    expect([5000, 6400, 6500, 11900, 12000, 19500, 24400].map(a => ll(-22.85, -43.78, a)))   // Itaguaí (parte norte)
+      .toEqual(['APP-RJ 02', 'APP-RJ 02', 'APP-RJ 03', 'APP-RJ 03', 'APP-RJ 04', 'APP-RJ 04', 'APP-RJ 04']);
+    expect([5000, 6500, 19400, 19500, 24400].map(a => ll(-23.12, -43.80, a)))   // Marambaia (parte sul)
+      .toEqual(['APP-RJ 02', 'APP-RJ 03', 'APP-RJ 03', 'APP-RJ 03', 'APP-RJ 03']);
     // ficha de desenho: o console APP-RJ 03 destaca também a fração 03F
     expect(desenhados('APP-RJ 03').map(s => s.nome)).toEqual(['APP-RJ 03', 'APP-RJ 03F']);
     // fronteiras laterais: FIR Brasília 02L/03L sem sobreposição (vértices embaralhados na página, A 23-2026)

@@ -70,7 +70,7 @@ Script de verificação: grade de 1–2 NM dentro da união lateral de cada órg
 | Vértices quase coincidentes | RJ 01/03 × 02: 0,016 NM; RJ 03F × 04F (primeiro vértice): 0,154 NM; CW 07 × RE 15: 0,023 NM; SP 08 × 05/06/07/09: 0,031 NM; AO 08 × CW 06: 0,068 e 0,248 NM | arredondamento de segundos entre FIR/setores publicados em separado; desprezível para o simulador |
 | TMA-SP × fronteira CW/BS | vértice a 0,37 NM do limite das FIR, perto de SBSP | a TMA atravessa o limite das FIR; sem efeito (a TMA tem prioridade) |
 | TMA-SP: setores sobrepostos com o mesmo piso | 08×09, 04×05, 08×12, 02×10, 07×09, 04/05/11 até FL100; 04×05 e 03×04 até FL135; **nenhuma acima do FL135** | estrutura em camadas: setores baixos "embutidos" nos altos; regra do embutido (item 2) |
-| TMA-RJ 02 × 03, 03F e 04F | o 02 (≈ 1130 NM²) fica inteiro dentro do 03 (≈ 770 NM², do 6500 FT ao FL195) e do 03F/04F (≈ 370 NM², do 6500 FT ao FL195) | **publicado assim.** Pela regra do embutido, até o FL195 vale o 03/03F/04F e acima vale o 02. O MOP do APP-RJ 2026/01 diverge: o T-2 (SCR) tem a área e as frequências do SECT 02, mas vai de 1000 FT (inclusive) a 6500 FT (exclusive), e acima ficam o T-3 e o T-4. **Divergência AIP × MOP; decisão do idealizador pendente** |
+| TMA-RJ 02 × 03, 03F e 04F | o 02 (≈ 1130 NM²) fica inteiro dentro do 03 (≈ 770 NM², do 6500 FT ao FL195) e do 03F/04F (≈ 370 NM², do 6500 FT ao FL195) | **publicado assim.** Pela regra do embutido, até o FL195 vale o 03/03F/04F e acima vale o 02. O MOP do APP-RJ 2026/01 diverge: o T-2 (SCR) tem a área e as frequências do SECT 02, mas vai de 1000 FT (inclusive) a 6500 FT (exclusive), e acima ficam o T-3 e o T-4. **Decisão do idealizador (11/12/2026): seguir o MOP.** O 02 vai de 1000 FT (no simulador, do solo) a 6500 FT e vence no corredor; acima, 03/03F, 04F e os complementos (`LIMITES_MOP` no importador; o publicado fica em `limites_aip`) |
 
 **Superiores**
 
@@ -95,7 +95,7 @@ A divisão lateral bate. As diferenças são verticais.
 | MOP | ENR 2.1 (A 23-2026) | Vertical no MOP | Vertical no ENR 2.1 | Simulador (11/12/2026) |
 |---|---|---|---|---|
 | T-1 | SECT 01 | FL245 (excl.) / 6500, 3500 ou 1000 FT, conforme a camada da TMA | FL195 / 6500 FT | 01 até o FL195 + complemento até o FL245 |
-| T-2 (SCR) | SECT 02 (mesma PRI e SRY) | 6500 FT (excl.) / 1000 FT (incl.) | FL245 / 6500 FT | regra do embutido: o 02 só fica com FL195–FL245; abaixo, 03/03F/04F |
+| T-2 (SCR) | SECT 02 (mesma PRI e SRY) | 6500 FT (excl.) / 1000 FT (incl.) | FL245 / 6500 FT | pelo MOP (decisão do idealizador, 11/12/2026): 02 até 6500 FT; acima, 03/03F e 04F |
 | T-3 | SECT 03 + 03F | FL245 (no 03F, FL120 excl.) / 6500 FT | 03: FL195 / 6500 FT; 03F: FL120 / 6500 FT | 03 e 03F (corrigido) |
 | T-4 | SECT 04 + 04F | FL245 / 6500 FT; no 04F, FL245 / FL120 (incl.) | 04: FL195 / 6500 FT; 04F: FL195 / FL120 | 04 e 04F (corrigido), complementos até o FL245 |
 | T-5 | SECT 05 | FL245 / 6500, 3500 ou 1000 FT | FL195 / 6500 FT | 05 + complemento |
@@ -103,7 +103,7 @@ A divisão lateral bate. As diferenças são verticais.
 | T-7 | SECT 07 | FL120 (excl.) / 1000 FT | FL070 / 1000 FT | 07 + complemento (cobre o FL120 do MOP) |
 | T-8 | não é setor da TMA no ENR 2.1 | acima da TMA-RJ (FL245–UNL) e a oeste dela | — | ACC |
 
-Pisos em pés (6500, 3500, 1000 FT): no simulador o setor vai ao solo (item 1); pisos em FL (04F: FL120) ficam como publicados. Pendente com o idealizador: seguir o MOP ou o ENR 2.1 no T-2 (SCR).
+Pisos em pés (6500, 3500, 1000 FT): no simulador o setor vai ao solo (item 1); pisos em FL (04F: FL120) ficam como publicados. No T-2 (SCR) o simulador segue o MOP, não o ENR 2.1 (decisão do idealizador, 11/12/2026).
 
 ## Atualizar
 

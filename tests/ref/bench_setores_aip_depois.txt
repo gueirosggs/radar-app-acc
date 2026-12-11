@@ -26,3 +26,14 @@ tools/verificar_fronteiras_aip.py (grade de 2 NM, piso publicado): APP-RJ a 6600
 Bundle: main 166,33 kB (igual); chunk com o geojson 54,27 → 56,44 kB; ficha 60,29 → 60,35 kB. dist: 24 arquivos.
 Testes: 270 em 32 arquivos (sem casos novos; asserções novas em tests/aip_vigente.test.ts). tsc limpo.
 Navegador: F1 20/20, F1b 30/30, F1c 33/33; APP-RJ com as frações: 3/3 (consoles sem 03F/04F, cenário rodando, sem erros de página).
+
+TMA-RJ SECT 02 = T-2 (SCR) pelo MOP (decisão do idealizador, 11/12/2026)
+Limites: ENR 2.1 FL245 / 6500 FT AMSL → MOP do APP-RJ 2026/01 (fig. 3) 6500 FT (excl.) / 1000 FT; simulador do solo a 6500 FT,
+prioridade 78, sem complemento. Volumes: 65 (igual).
+Dono por ponto (antes → depois), 5000 / 8000 / 15000 / 21000 ft:
+  Itaguaí (corredor, norte): 03F, 03F, 04F, 02 → 02, 03F, 04F, 04F (complemento)
+  SBSC e Marambaia (corredor, sul): 03, 03, 03, 02 → 02, 03, 03, 03 (complemento)
+  Área oeste: sem mudança. Área lateral da TMA-RJ com dono APP-RJ: 100% nos 4 níveis (igual).
+Bench (65 volumes, 2 rodadas): mediana 1,798 / 3,084 ms · p95 2,100 / 3,406 ms (antes: p95 3,682 / 2,866) → igual dentro do ruído.
+Testes: 270 em 32 arquivos (asserções do corredor em tests/aip_vigente.test.ts). tsc limpo. dist: 24 arquivos.
+Navegador: APP-RJ 3/3, F1c 33/33.
