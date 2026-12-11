@@ -54,6 +54,7 @@ npm run bench:core -- 150     # tick do núcleo
 - Fichas eletrônicas de acompanhamento e avaliação para tablet (`ficha.html`): `docs/fichas_eletronicas.md`.
 - Cenários prontos FO-01 a FO-06, passos 1 a 3 da progressão (FO-06 com passo 4: pedidos de nível, desvio, direto e descida) (tráfego fixo que cria a situação de treino, métricas no painel e na ficha): `docs/cenarios_prontos.md`.
 - Ocorrências ACAS (TA/RA): registro automático, classificação preliminar (ICA 81-4; categorias OACI), gravação radar e fonia transcrita, revisualização em `revisualizacao.html`; exercícios FO-17 (TA, RA com resposta do piloto, desvio de nível, apuração): `docs/ocorrencias_acas.md`.
+- Painel técnico em janela separada (botão no cabeçalho): radar em tela cheia numa janela, dados técnicos em outra: `docs/varias_telas.md`.
 - Espaço "Setorizado": APP-SP, ACC-CW e ACC-BS por setor, com frequências fictícias: `docs/setorizacao_frequencias.md`.
 - Espaço "AIP vigente": setores reais da AIP ENR 2.1 (A 23-2026) para APP-SP, APP-RJ, ACC-CW e ACC-BS: `docs/setorizacao_aip.md`.
 - Várias telas: cada setor de ACC/APP em outra janela/monitor ou, com `npm run servidor`, em outro computador da rede (réplica da tela do instrutor): `docs/varias_telas.md`.

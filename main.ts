@@ -26,6 +26,7 @@ import { montarSecaoOcorrencias } from './ui/ocorrencias_ui';
 import { hhmm, utcParaLocal } from './core/grade';
 import { montarSecaoFicha } from './ui/ficha_painel';
 import { montarSecaoRoteiro } from './ui/roteiro_ui';
+import { montarDestaquePainel } from './ui/painel_janela';
 import { montarMenuContexto } from './ui/menu_contexto';
 import { MestreEspelho, ReplicaEspelho, canalNavegador, type CanalEspelho } from './core/espelho';
 import { canalRede, urlRedeMesmaOrigem } from './core/espelho_rede';
@@ -106,6 +107,9 @@ async function iniciarControlador() {
   }, () => sim);
   montarSecaoFicha(document.querySelector('#painel')!, () => sim);
   const telas = montarSecaoTelas(document.querySelector('#painel')!, espelho);
+  // painel técnico em janela separada (radar em tela cheia aqui)
+  const bDest = document.querySelector<HTMLButtonElement>('#destacar')!; bDest.hidden = false;
+  montarDestaquePainel(bDest, document.querySelector<HTMLElement>('#painel')!, document.querySelector<HTMLElement>('.app')!);
   // alarme sonoro dos alertas de conflito (amarelo brando, vermelho insistente): só os pares com aeronave do console
   const alarme = new AlarmeSonoro();
   const boxAl = document.createElement('section'); boxAl.className = 'grp';

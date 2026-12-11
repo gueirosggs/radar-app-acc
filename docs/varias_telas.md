@@ -69,3 +69,15 @@ com a página aberta pelo endereço do servidor (ela confere `rede.json`).
 ## Parâmetros
 
 Ver `docs/manual_tecnico.md` §1 (linhas "Várias telas").
+
+## Painel técnico em janela separada (11/12/2026)
+
+Pedido: separar a visualização radar dos dados técnicos.
+
+- Na tela do instrutor, o botão **Painel em nova janela** (no cabeçalho) leva o painel inteiro para outra janela, que pode ir para o segundo monitor. A janela principal fica só com o radar, em tela cheia.
+- **Voltar o painel** ou fechar a janela devolve o painel para o lado do radar.
+- É o mesmo painel, não uma cópia: os ouvintes e a simulação continuam na janela do radar. Não há segunda simulação nem sincronização.
+- O tema acompanha a janela principal.
+- Limite: o navegador libera o som do alarme por janela, então é preciso clicar uma vez na janela do radar.
+- Código: `ui/painel_janela.ts`. Teste no navegador: 10/10 (painel sai e volta, radar 1.260 → 1.600 px, comandos e ocorrências funcionando no painel destacado).
+- Base: separação entre a tela de situação e os dados de apoio, como nas posições de controle e de supervisão (`docs/gerencia_supervisor.md`). Tamanho da janela (440 × 900 px): escolha de projeto.

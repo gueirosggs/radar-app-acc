@@ -388,7 +388,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
     };
     $('instr').addEventListener('submit', e => {
       e.preventDefault();
-      const alvo = (e as SubmitEvent).submitter as HTMLElement | null, foco = document.activeElement as HTMLElement | null;
+      const alvo = (e as SubmitEvent).submitter as HTMLElement | null, foco = (e.target as Element).ownerDocument.activeElement as HTMLElement | null;   // painel pode estar em outra janela
       // Enter num campo: o navegador manda o 1º botão como submitter; vale o campo em foco
       const t = ((foco?.tagName === 'INPUT' ? foco.dataset.t : undefined) ?? alvo?.dataset.t) as 'proa' | 'nivel' | 'velocidade' | 'rota' | undefined;
       if (t) instruir(t);
