@@ -7,7 +7,7 @@
 import { pessoalOrgao, PARAM_EFETIVO } from '../core/efetivo';
 import { ESPACOS, ESPACO_ATIVO, VOLUMES, comFrequencia, frequencia, juntarConsole, setoresDoConsole, type Simulacao, type Trafego } from '../core/cenario';
 import { executar } from '../core/comandos';
-import { MSG_SEM_INSTRUCAO, semInstrucao } from './funcao';
+import { msgSemInstrucao, semInstrucao } from './funcao';
 import { linhasEtiqueta } from '../core/etiqueta';
 import type { TipoEvento } from '../core/events';
 import type { AcaoHandoff } from '../core/handoff';
@@ -51,7 +51,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   raiz.innerHTML = `
   <section class="grp">
     <div class="lin" id="linOrgao"><label for="orgao">Órgão</label><select id="orgao"></select></div>
-    <div class="lin"><label for="cenario">Função</label><select id="cenario" title="Função dentro do órgão: ATCO, Assistente, Coordenador, Supervisor e Chefe de Equipe veem só o seu órgão (assistente e coordenador não dão instrução); com Órgão = Todos, só o Instrutor (visão dos 4). TWR entra quando o módulo de torre for integrado; Básico Radar abre o bloco ATM002.">${CENARIOS.map(([v, t, off]) => `<option value="${v}"${off ? ' disabled' : ''}>${esc(t)}</option>`).join('')}</select></div>
+    <div class="lin"><label for="cenario">Função</label><select id="cenario" title="Função dentro do órgão: ATCO, Assistente, Coordenador, Supervisor e Chefe de Equipe veem só o seu órgão (assistente, coordenador e chefe de equipe não dão instrução); com Órgão = Todos, só o Instrutor (visão dos 4). TWR entra quando o módulo de torre for integrado; Básico Radar abre o bloco ATM002.">${CENARIOS.map(([v, t, off]) => `<option value="${v}"${off ? ' disabled' : ''}>${esc(t)}</option>`).join('')}</select></div>
     <div class="lin" id="linConsole"><label for="console">Setores</label><select id="console" title="Observação, o órgão inteiro num console, um setor ou um agrupamento pronto; ou monte o seu nas caixas abaixo"></select></div>
     <div class="lin soma" id="somaSetores" hidden></div>
     <div class="lin" id="linMapa"><label for="mapa">Mapa</label><span class="btns"><select id="mapa" title="Mapa geral (4 órgãos) ou o mapa de um órgão (os demais esmaecidos)"><option value="">Geral (4 órgãos)</option>${ORGAOS_MAPA.map(o => `<option>${o}</option>`).join('')}</select>
@@ -108,7 +108,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   $('cmd').addEventListener('submit', e => {
     e.preventDefault();
     const sim = obterSim(), inp = $<HTMLInputElement>('cmdTxt');
-    if (semInstrucao()) { $('cmdRes').textContent = MSG_SEM_INSTRUCAO; $('cmdRes').classList.add('erro'); return; }
+    if (semInstrucao()) { $('cmdRes').textContent = msgSemInstrucao(); $('cmdRes').classList.add('erro'); return; }
     const r = executar(sim, inp.value, selId, sim.cfg.operador ?? 'instrutor');
     $('cmdRes').textContent = r.textos.join(' · ');
     $('cmdRes').classList.toggle('erro', !r.ok);
@@ -212,13 +212,13 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
     if (sel('cenario').value === 'AREAS') { sel('cenario').value = cenarioAnterior; window.open('./portal.html', '_blank', 'noopener'); return; }
     cenarioAnterior = sel('cenario').value;
     obterSim().cfg.operador = null; preencherConsoles(); sel('console').dispatchEvent(new Event('change'));
-    aplicarFuncao(); desenharSel();   // painel da aeronave: instruções desligadas para assistente e coordenador
+    aplicarFuncao(); desenharSel();   // painel da aeronave: instruções desligadas para assistente, coordenador e chefe
   });
   /**
    * Função → o que se vê. ATCO: só o mapa do seu órgão, setores do console em destaque. Assistente: escolhe o
    * console em que trabalha (destaque e caixas de handoff dele), sem controlar: as aeronaves seguem no automático.
    * Coordenador, Supervisor e Chefe de Equipe: só o seu órgão, sem console (aeronaves do órgão em destaque), quadro
-   * dos setores; o Chefe vê também o efetivo previsto. Assistente e coordenador não instruem (ui/funcao.ts).
+   * dos setores; o Chefe vê também o efetivo previsto. Assistente, coordenador e Chefe de Equipe não instruem (ui/funcao.ts).
    * Instrutor: os 4 órgãos, mapa geral, quadro de todos e qualquer console (inclusive APP e ACC).
    */
   function aplicarFuncao(enquadrar = true) {
@@ -226,7 +226,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
     $('linConsole').hidden = gestor; $('linMapa').hidden = !instr; $('quadroSec').hidden = !(gestor || instr);
     $('quadroFuncao').textContent = instr ? '(instrutor: 4 órgãos)' : f === 'CHEFE' ? '(chefe de equipe)' : f === 'SUP' ? '(supervisor)' : f === 'COORD' ? '(coordenador)' : '';
     const cmd = $<HTMLInputElement>('cmdTxt'), sem = semInstrucao();
-    cmd.dataset.tit ??= cmd.title; cmd.disabled = sem; cmd.title = sem ? MSG_SEM_INSTRUCAO : cmd.dataset.tit;
+    cmd.dataset.tit ??= cmd.title; cmd.disabled = sem; cmd.title = sem ? msgSemInstrucao() : cmd.dataset.tit;
     tela.op.orgaosMapa = instr || !org ? ORGAOS_MAPA : [org];
     tela.op.orgaoDestaque = gestor ? org : null;
     if (!instr) { sel('mapa').value = org; preencherSubmapa(); }
@@ -366,7 +366,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
     $<HTMLInputElement>('iProa').value = String(Math.round(obterSim().magnetico(a.proa) / 5) * 5 % 360);
     $<HTMLInputElement>('iNiv').value = String(Math.round(a.altAlvoFt / 100));
     $<HTMLInputElement>('iVel').value = String(Math.round((tr.velInstruida?.casKt ?? obterSim().velocidades(a.id)?.casKt ?? 250) / 10) * 10);
-    if (semInstrucao()) { $('instr').querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLButtonElement>('input,select,button').forEach(x => { x.disabled = true; }); $('instrRes').textContent = MSG_SEM_INSTRUCAO; }
+    if (semInstrucao()) { $('instr').querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLButtonElement>('input,select,button').forEach(x => { x.disabled = true; }); $('instrRes').textContent = msgSemInstrucao(); }
     // handoff: delegação de eventos (os botões são redesenhados a cada atualização do painel)
     $('selHo').addEventListener('click', e => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-h]'); if (!b) return;
@@ -379,7 +379,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
     const instruir = (t: 'proa' | 'nivel' | 'velocidade' | 'rota') => {
       const v = t === 'proa' ? Number($<HTMLInputElement>('iProa').value) : t === 'nivel' ? Number($<HTMLInputElement>('iNiv').value) * 100 : t === 'velocidade' ? Number($<HTMLInputElement>('iVel').value) : undefined;
       if (v !== undefined && !Number.isFinite(v)) return;
-      if (semInstrucao()) { $('instrRes').textContent = MSG_SEM_INSTRUCAO; $('instrRes').classList.add('erro'); return; }
+      if (semInstrucao()) { $('instrRes').textContent = msgSemInstrucao(); $('instrRes').classList.add('erro'); return; }
       const r = obterSim().instruir(a.id, t, v, ($<HTMLSelectElement>('iSent').value || undefined) as 'D' | 'E' | undefined, obterSim().cfg.operador ?? 'instrutor');
       $('instrRes').textContent = r.texto; $('instrRes').classList.toggle('erro', !r.ok); $('instrRes').classList.toggle('ok', r.ok);
       atualizar(true);

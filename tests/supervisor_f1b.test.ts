@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import {
-  CaixaAvisos, ConfiguracaoSetores, LRO, MonitorCarga, RegioesLRO, centroide, coordenadoresPrevistos, nomeConsole, regioesCoordenacao, transicoesConsole,
+  CaixaAvisos, ConfiguracaoSetores, MonitorCarga, centroide, nomeConsole, regioesCoordenacao, transicoesConsole,
   type CargaConsole,
 } from '../core/supervisor';
 import { ESPACOS, Simulacao } from '../core/cenario';
@@ -14,12 +14,6 @@ const rad = (g: number) => g * Math.PI / 180;
 function carga(setores: string[], n: number): CargaConsole {
   return new MonitorCarga().avaliar(0, new ConfiguracaoSetores(setores), new Map([[setores[0], n]]), new Map())[0];
 }
-
-describe('coordenadores previstos (MOP do APP-SP, 4.4.3: 1 para cada 3 a 5 posições ativas)', () => {
-  it('nenhum abaixo de 3 posições; depois, 1 para cada até 5', () => {
-    expect([0, 1, 2, 3, 4, 5, 6, 10, 11, 13, 15, 16].map(coordenadoresPrevistos)).toEqual([0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 3, 4]);
-  });
-});
 
 describe('centroide dos anéis', () => {
   it('quadrado; dois anéis pesados pela área; anel sem área; nenhum anel', () => {
@@ -60,19 +54,6 @@ describe('regiões de coordenação', () => {
   });
 });
 
-describe('regiões de coordenação no LRO (MOP do APP-SP, 4.4.4: o agrupamento sempre consta em LRO)', () => {
-  it('primeira avaliação só guarda; menos regiões = AGR, mais = DGR; sem mudança, nada', () => {
-    const l = new LRO(() => ['APP-SP', 'ACC-BS']), r = new RegioesLRO();
-    r.avaliar(0, new Map([['APP-SP', 1], ['ACC-BS', 4]]), l);
-    r.avaliar(60, new Map([['APP-SP', 3], ['ACC-BS', 4]]), l);
-    r.avaliar(120, new Map([['APP-SP', 2], ['ACC-BS', 4]]), l);
-    r.avaliar(180, new Map([['APP-SP', 2], ['ACC-BS', 4]]), l);
-    expect(l.registros.map(x => `${x.tS} ${x.codigo} ${x.local} ${x.operador}`)).toEqual(['60 DGR APP-SP AUTO', '120 AGR APP-SP AUTO']);
-    r.reiniciar(); r.avaliar(240, new Map([['APP-SP', 1]]), l);
-    expect(l.registros).toHaveLength(2);
-  });
-});
-
 describe('avisos e propostas ao supervisor (MOP do APP-RJ: o assistente e o coordenador informam; o supervisor decide)', () => {
   const grupo = ['APP-SP 01', 'APP-SP 02', 'APP-SP 03'];
   it('recusa nome, setor de fora e desagrupar console de um setor; um pendente por console e tipo', () => {
@@ -105,7 +86,7 @@ describe('avisos e propostas ao supervisor (MOP do APP-RJ: o assistente e o coor
     const cx = new CaixaAvisos(), c = carga(grupo, 10), bs = carga(['ACC-BS 01', 'ACC-BS 02'], 16);
     cx.enviar(0, 'ASSIST', 'AS1', c); cx.enviar(0, 'COORD', 'CO1', c, 'APP-SP 03'); cx.enviar(0, 'ASSIST', 'AS2', bs);
     cx.responder(1, 1, 'SUP1', 'ciente');
-    expect(cx.superar(10, new Set(['APP-SP 01 + APP-SP 02', 'APP-SP 03']), ['APP-SP'])).toBe(1);
+    expect(cx.superar(10, new Set(['APP-SP 01 + APP-SP 02', 'APP-SP 03']), ['APP-SP']).map(a => a.id)).toEqual([2]);
     expect(cx.itens.map(a => a.estado)).toEqual(['ciente', 'superado', 'pendente']);
     expect(cx.itens[1].resposta).toEqual({ tS: 10, operador: 'AUTO' });
     expect(cx.doOrgao(['ACC-BS']).map(a => a.operador)).toEqual(['AS2']);

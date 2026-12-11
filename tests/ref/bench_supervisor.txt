@@ -91,3 +91,75 @@ E2E F1b (Playwright, script no scratchpad, fora do repositório): 29 PASS, 0 FAI
   PASS ASSIST em APP-SP 06 (agrupado): destaque dos 9 setores do console e pedido de desagrupamento
   PASS sem erros na página (0) 
 E2E F1 no mesmo build (regressão): 20 PASS, 0 FAIL
+
+==== F1c: Chefe de Equipe, avisos no LRO e coordenação pelo MOP de cada órgão — medição 11/12/2026 ====
+O que mudou no custo: o tick passou a avaliar a coordenação de cada órgão (ConfigCoordenacao.avaliar) e a desenhar
+o cartão "Coordenação"; a escolha das regiões (coordenacaoDoOrgao, com centroides) roda só quando a configuração é
+refeita (órgão, área, console do aluno, arquivo privado), não a cada tick. A tabela do LRO marca os conferidos.
+
+Tick no navegador (ms, mediana de 5 × 40 ticks, APP-SP, 60 aeronaves, seed 7, previsão em cache).
+ANTES = commit 7c98efd (F1b) num build separado; DEPOIS = este build. Mesmo estado nas duas versões (tempo.cjs).
+  função   1 console: antes → depois    13 abertos: antes → depois
+  ASSIST   0.073–0.083 → 0.075–0.087     0.085–0.092 → 0.070–0.080
+  COORD    0.040–0.042 → 0.040–0.045     0.077–0.080 → 0.065–0.077
+  SUP      0.045–0.047 → 0.047–0.055     0.080       → 0.072–0.075
+  CHEFE    0.045–0.048 → 0.045–0.048     0.082–0.135 → 0.070–0.078
+  Leitura: igual dentro do ruído (as faixas são de rodadas diferentes). Os 0,10 a 0,23 ms dos scripts e2e medem
+  20 ou 40 ticks logo depois de clicar (coletor de lixo e desenho pendente); servem para regressão grosseira.
+
+Núcleo (vite-node, espaço aip-vigente; nada do arquivo privado impresso):
+  lerArquivoCoordenacao (arquivo do APP-SP, 453 bytes): mediana 0.004 p95 0.005
+  coordenacaoDoOrgao APP-SP genérica (com centroides): mediana 0.033 p95 0.121
+  coordenacaoDoOrgao APP-SP arquivo privado: mediana 0.003 p95 0.003
+  coordenacaoDoOrgao APP-RJ (funcional): mediana 0.001 p95 0.001
+  coordenacaoDoOrgao ACC-BS genérica (19 setores): mediana 0.037 p95 0.063
+  new ConfigCoordenacao (3 órgãos, todos abertos): mediana 0.004 p95 0.006
+  avaliar APP-SP (13 abertos) — por tick: mediana 0.001 p95 0.001
+  avaliar ACC-BS (19 abertos) — por tick: mediana 0.001 p95 0.001
+  LRO 100 registros: ultimaConferencia mediana 0.000 p95 0.002 | conferir+registrar mediana 0.003 p95 0.004 | csv mediana 0.234 p95 0.350
+  LRO 1000 registros: ultimaConferencia mediana 0.002 p95 0.002 | conferir+registrar mediana 0.002 p95 0.003 | csv mediana 0.571 p95 0.912
+  Leitura: a avaliação por tick custa 0,001 ms por órgão; escolher as regiões, até 0,04 ms (mediana) e só quando a
+  configuração é refeita; ler o arquivo privado, 0,004 ms. O CSV com 1000 registros, 0,6 ms (só ao exportar).
+
+E2E F1c (Playwright, script no scratchpad, fora do repositório; nomes e setores das regiões do MOP omitidos):
+  33 PASS, 0 FAIL
+  PASS assistente: aviso e pedido (ASSIST:AS1:NRef:pendente,ASSIST:AS1:APP-SP 09:pendente)
+  PASS LRO: AVN e PAB com o código e a origem do assistente (AVN:13s:AS1:assistente,PAB:13s:AS1:assistente; automáticos: 2)
+  PASS assistente: linha de comando recusa
+  PASS COORD: 1 posição com os 13 setores (Leste + Sudoeste + Norte=13)
+  PASS resumo do coordenador: APP-SP: 1 posição(ões) de controle ativa(s) → nenhum coordenador previsto abaixo de 3 (aqui, 1 posição com tod
+  PASS SUP: decide (3 botões), coordenação com controles, sem "Conferir", linha de comando ligada
+  PASS registro manual sem os códigos de ação (16 códigos)
+  PASS LRO: CIE e ABS do supervisor (CIE:13s:SUP1:supervisor,ABS:APP-SP 09:SUP1:supervisor)
+  PASS proposta do coordenador e recusa no LRO (PAB:12s:CO1:coordenador,PRC:12s:SUP1:supervisor; alvo APP-SP 05)
+  PASS superado: SPR do sistema (SPR:12s:AUTO:sistema)
+  PASS CHEFE: LRO e coordenação visíveis, "Conferir" sim, sem controles de coordenação (Chefe de Equipe: acompanha a operação e confere o LRO)
+  PASS CHEFE: sem "Abrir", sem responder avisos, sem ação de setor
+  PASS CHEFE: linha de comando desligada, mensagem própria
+  PASS CHEFE: sem console (aeronaves no automático)
+  PASS CHEFE: clicar num console não dá botão de abrir nem fechar (0 botões)
+  PASS CHEFE: MET em campo próprio e CNF (LRO do APP-SP conferido: 12 registro(s))
+  PASS tabela do LRO: ✓ nos registros conferidos (9)
+  PASS CHEFE: conferir de novo sem nada novo é recusado
+  PASS log: conferência do chefe
+  PASS 13 abertos: recomendação de desagrupar, sem registro automático
+  PASS DGR duas vezes com a região no local; recomendação some (DGR:APP-SP Leste:SUP1:supervisor,DGR:APP-SP Sudoeste:SUP1:supervisor)
+  PASS AGR com a opção adotada (AGR:APP-SP Sudoeste/Norte:SUP1:supervisor); volta a recomendar
+  PASS log: 3 mudanças de coordenação
+  PASS arquivo privado carregado: Regiões do MOP carregadas (arquivo deste computador): APP-SP · em uso: APP-SP. A
+  PASS COORD: posições do MOP (3 posições; nomes e setores do arquivo privado omitidos aqui)
+  PASS COORD: mapa e tabela só da posição escolhida (setores e consoles da posição; omitidos aqui)
+  PASS troca de posição: mapa e tabela acompanham (omitido aqui)
+  PASS arquivo ruim recusado: Arquivo de regiões recusado: APP-SP: nome de região inválido: "<x>"
+  PASS APP-RJ, 7 abertos: recomenda Chegada e Saída
+  PASS APP-RJ: DGR da Saída (DGR:APP-RJ Saída:SUP1:supervisor)
+  PASS COORD APP-RJ: Chegada e Saída com os 7 consoles (Chegada=7,Saída=7)
+  PASS servidor do órgão: regiões do MOP sem clicar (1 posição com as 3 regiões; nomes omitidos aqui)
+  tick no navegador (ms): {"COORD":0.06,"SUP":0.11,"CHEFE":0.095}
+  PASS sem erros na página (0) 
+E2E F1b no mesmo build (script atualizado para a F1c: posições, AGR/DGR pelo supervisor, avisos no LRO): 30 PASS, 0 FAIL
+  tick no navegador (ms, previsão em cache, 60 aeronaves): ASSIST 0.13 · COORD 0.09 · SUP 0.17
+E2E F1 no mesmo build (regressão): 20 PASS, 0 FAIL
+Testes unitários: tests/supervisor.test.ts 16/16, tests/supervisor_f1b.test.ts 9/9 (sai coordenadoresPrevistos, sem uso),
+  tests/supervisor_f1c.test.ts 15/15, tests/servidor_rede.test.ts 3/3 (/privado/: 200 no-store; .txt, %2e%2e, ausente e sem pasta: 404).
+  Suíte inteira: 32 arquivos, 270 testes.

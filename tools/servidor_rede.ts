@@ -12,6 +12,9 @@
  *  PORTA        porta TCP (padrão 8080)
  *  HOST         interface (padrão 127.0.0.1 = só este computador; 0.0.0.0 = rede local)
  *  RADAR_CHAVE  chave da sala, combinada fora do sistema. Obrigatória fora de 127.0.0.1/::1.
+ *  RADAR_PRIVADO  pasta dos arquivos privados do órgão (MOP: privado/coordenacao.json e afins), fora do Git, do dist/
+ *               e do artefato; servida em /privado/ (só .json). Defina só com login na frente (Caddy com basic_auth,
+ *               como instalam deploy/instalar.sh e instalar_borda.sh): sem login, quem está na rede lê os arquivos.
  *
  * Sem TLS: na rede local o tráfego vai em claro (só dados fictícios do simulador). Para a internet, ponha um
  * proxy reverso com TLS (wss) na frente — ver docs/varias_telas.md.
@@ -37,18 +40,26 @@ const TIPOS: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.j
 export const local = (h: string) => h === '127.0.0.1' || h === '::1' || h === 'localhost';
 const igual = (a: string, b: string) => timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest());
 
-export interface OpcoesServidor { porta: number; host: string; chave: string | null; raiz: string; log?: (s: string) => void }
+export interface OpcoesServidor { porta: number; host: string; chave: string | null; raiz: string; privado?: string | null; log?: (s: string) => void }
 
 export function iniciarServidor(o: OpcoesServidor): Promise<{ servidor: Server; porta: number; fechar: () => Promise<void> }> {
   if (!o.chave && !local(o.host)) throw new Error('RADAR_CHAVE é obrigatória quando HOST não é 127.0.0.1 (rede).');
   const log = o.log ?? (s => console.log(s));
-  const raiz = resolve(o.raiz);
+  const raiz = resolve(o.raiz), privado = o.privado ? resolve(o.privado) : null;
 
   const servidor = createServer(async (req, res) => {
     try {
       const caminho = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
       // marca para a página saber que veio deste servidor (rede disponível)
       if (caminho.endsWith('/rede.json')) { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end('{"servidor":"radar-app-acc","caminho":"/espelho"}'); return; }
+      // arquivos do órgão: só da pasta RADAR_PRIVADO (nunca do dist/), só .json, sem cache
+      if (caminho.startsWith('/privado/')) {
+        const p = privado && extname(caminho) === '.json' ? resolve(privado, '.' + caminho.slice('/privado'.length)) : null;
+        if (!p || !p.startsWith(privado + sep)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('não encontrado'); return; }
+        const corpo = await readFile(p);   // lê antes do cabeçalho: arquivo que não existe cai no 404 do catch
+        res.writeHead(200, { 'Content-Type': 'application/json', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' }).end(corpo);
+        return;
+      }
       let arq = resolve(raiz, '.' + (caminho.endsWith('/') ? caminho + 'index.html' : caminho));
       if (arq !== raiz && !arq.startsWith(raiz + sep)) { res.writeHead(403).end(); return; }   // fora de dist/
       if ((await stat(arq)).isDirectory()) arq = resolve(arq, 'index.html');

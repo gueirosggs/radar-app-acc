@@ -13,7 +13,7 @@
 import { comFrequencia, frequencia, type Simulacao, type TipoInstrucao } from '../core/cenario';
 import type { AcaoHandoff } from '../core/handoff';
 import type { Tela2D } from '../view2d/tela';
-import { MSG_SEM_INSTRUCAO, semInstrucao } from './funcao';
+import { msgSemInstrucao, semInstrucao } from './funcao';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const tres = (n: number) => String(Math.round(((n % 360) + 360) % 360) || 360).padStart(3, '0');
@@ -90,7 +90,7 @@ export function montarMenuContexto(tela: Tela2D, obterSim: () => Simulacao, aoMu
     const t = f.dataset.t as TipoInstrucao, bruto = (f.elements.namedItem('v') as HTMLInputElement | HTMLSelectElement).value;
     const v = t === 'nivel' ? Number(bruto) * 100 : t === 'proa' || t === 'velocidade' ? Number(bruto) : bruto;
     const s = (f.elements.namedItem('s') as HTMLSelectElement | null)?.value as 'D' | 'E' | '' | undefined;
-    if (semInstrucao()) { resultado(false, MSG_SEM_INSTRUCAO); return; }
+    if (semInstrucao()) { resultado(false, msgSemInstrucao()); return; }
     const r = sim.instruir(id, t, v, s || undefined, sim.cfg.operador ?? 'instrutor');
     resultado(r.ok, r.texto); aoMudar();
   });
@@ -99,7 +99,7 @@ export function montarMenuContexto(tela: Tela2D, obterSim: () => Simulacao, aoMu
     const sim = obterSim();
     if (b.hasAttribute('data-x')) return fechar();
     if (b.hasAttribute('data-g')) { tela.girarEtiqueta(id); return; }
-    if (b.hasAttribute('data-r')) { if (semInstrucao()) { resultado(false, MSG_SEM_INSTRUCAO); return; } const r = sim.instruir(id, 'rota', undefined, undefined, sim.cfg.operador ?? 'instrutor'); resultado(r.ok, r.texto); aoMudar(); return; }
+    if (b.hasAttribute('data-r')) { if (semInstrucao()) { resultado(false, msgSemInstrucao()); return; } const r = sim.instruir(id, 'rota', undefined, undefined, sim.cfg.operador ?? 'instrutor'); resultado(r.ok, r.texto); aoMudar(); return; }
     const h = b.dataset.h as AcaoHandoff | undefined, op = sim.cfg.operador;
     if (h && op) {
       const tr = sim.trafegos.find(t => t.a.id === id);

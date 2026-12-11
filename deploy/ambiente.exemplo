@@ -4,3 +4,5 @@ HOST=127.0.0.1
 PORTA=8080
 # Gerar: openssl rand -base64 24   — trocar a cada turma/sessão de treino
 RADAR_CHAVE=troque-por-uma-chave-gerada
+# Opcional: pasta dos arquivos privados do órgão (MOP: coordenacao.json), servida em /privado/ só atrás do login do Caddy.
+# RADAR_PRIVADO=/etc/radar-app-acc/privado

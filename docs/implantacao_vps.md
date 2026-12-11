@@ -110,12 +110,31 @@ cd /opt/radar-app-acc && sudo git pull && sudo npm ci && sudo npm run build && s
 sudo systemctl restart radar-app-acc
 ```
 
+## 7a. Arquivos privados do órgão (regiões do MOP)
+
+As regiões de coordenação do MOP (ex.: as do APP-SP) não vão ao repositório nem ao artefato. Na VPS, o servidor as
+entrega em `/privado/` só se a variável `RADAR_PRIVADO` apontar para a pasta, e só arquivos `.json`. O login do Caddy
+(basic_auth) fica na frente, então só quem entrou na página lê. Sem a variável, `/privado/` responde 404 e a página usa
+as regiões genéricas (ou o botão **Regiões do MOP**, que lê o arquivo do computador de quem usa, sem enviá-lo).
+
+```bash
+sudo install -d -m 750 -o root -g radar /etc/radar-app-acc/privado
+sudo install -m 640 -o root -g radar coordenacao.json /etc/radar-app-acc/privado/   # o arquivo vem de fora do git
+echo 'RADAR_PRIVADO=/etc/radar-app-acc/privado' | sudo tee -a /etc/radar-app-acc/ambiente
+sudo systemctl restart radar-app-acc
+```
+
+No container (proxy de borda), `deploy/docker-compose.yml` já monta `/etc/radar-app-acc/privado` em `/privado` só
+leitura; os arquivos precisam ser legíveis pelo usuário `node` do container (uid 1000). Formato do arquivo:
+`docs/supervisor_f1.md`, seção 9.3. Em rede local sem login, não defina `RADAR_PRIVADO`: quem está na rede leria os arquivos.
+
 ## 8. Segurança (resumo)
 
 - HTTPS obrigatório na internet (Caddy); a chave nunca vai no link nem no repositório.
 - Servidor sem estado: não grava conteúdo; só registra contagem de conexões por sala (`journalctl -u radar-app-acc`).
 - Limites do servidor (tamanho de mensagem, conexões por sala, bloqueio de tentativas): `docs/manual_tecnico.md` §1.
 - Serviço sem privilégios (usuário `radar`, `ProtectSystem=strict`, sem acesso a /home).
+- Arquivos privados do órgão (MOP) só em `RADAR_PRIVADO`, fora do git, servidos só atrás do login (seção 7a).
 - Fichas de avaliação continuam no tablet (F4: dados pessoais em serviço separado); a VPS não guarda fichas.
 
 ## Pendente para publicar

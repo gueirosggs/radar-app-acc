@@ -1,4 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { iniciarServidor } from '../tools/servidor_rede';
 import { canalRede, type CanalRede } from '../core/espelho_rede';
 import { MestreEspelho, ReplicaEspelho, type MsgEspelho } from '../core/espelho';
@@ -44,5 +47,23 @@ describe('servidor de rede das telas de setor', () => {
     const pos = (s: typeof sim) => s.trafegos.map(t => [t.a.id, t.a.x.toFixed(6), t.a.y.toFixed(6), Math.round(t.a.altFt)]);
     expect(pos(rep.sim!)).toEqual(pos(mestre.sim));
     expect(mestre.sim.cfg.consolesHumanos).toEqual(['ACC-CW 3', 'APP-SP 2']);
+  });
+
+  it('/privado/: só da pasta RADAR_PRIVADO, só .json, sem sair dela; sem a pasta, 404', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'radar-privado-'));
+    writeFileSync(join(dir, 'coordenacao.json'), '{"orgaos":[]}'); writeFileSync(join(dir, 'notas.txt'), 'x');
+    try {
+      const s = await iniciarServidor({ porta: 0, host: '127.0.0.1', chave: null, raiz: 'dist', privado: dir, log: () => {} });
+      fechar = s.fechar;
+      const get = async (c: string) => { const r = await fetch(`http://127.0.0.1:${s.porta}${c}`); return [r.status, r.status === 200 ? await r.text() : '', r.headers.get('cache-control')]; };
+      expect(await get('/privado/coordenacao.json')).toEqual([200, '{"orgaos":[]}', 'no-store']);
+      expect((await get('/privado/notas.txt'))[0]).toBe(404);
+      expect((await get('/privado/%2e%2e/package.json'))[0]).toBe(404);
+      expect((await get('/privado/nao_existe.json'))[0]).toBe(404);
+      await s.fechar();
+      const sem = await iniciarServidor({ porta: 0, host: '127.0.0.1', chave: null, raiz: 'dist', log: () => {} });
+      fechar = sem.fechar;
+      expect((await fetch(`http://127.0.0.1:${sem.porta}/privado/coordenacao.json`)).status).toBe(404);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });

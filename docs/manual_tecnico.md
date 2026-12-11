@@ -56,7 +56,7 @@ Atualizado em 08/12/2026. Fontes completas das normas: `data/normas.json`.
 | Várias telas: canal | `radar-app-acc/espelho/v1` (BroadcastChannel; mesmo navegador) | `core/espelho.ts` `CANAL_ESPELHO` | projeto | projeto |
 | Várias telas: silêncio para tirar a tela da lista | 10 000 ms (sinal `vivo` a cada 3 000 ms) | `REPLICA_SILENCIO_MS`; `main.ts` `iniciarSetor` | projeto (3 sinais perdidos) | projeto |
 | Várias telas: chamadas registradas no diário | `passo1s`, `instruir`, `handoff`, `marcarConflito`, `pedidoFalado`, `setFase` + mudanças de `cfg` | `METODOS_DIARIO` | projeto (lockstep determinístico) | projeto |
-| Rede: servidor | porta 8080 (`PORTA`), interface 127.0.0.1 (`HOST`; 0.0.0.0 = rede local), chave `RADAR_CHAVE` obrigatória fora de 127.0.0.1; WebSocket em `/espelho`; marca `rede.json` | `tools/servidor_rede.ts`, `tools/servidor_rede_iniciar.ts` | projeto; protocolo WebSocket RFC 6455 (biblioteca `ws`, MIT) | projeto |
+| Rede: servidor | porta 8080 (`PORTA`), interface 127.0.0.1 (`HOST`; 0.0.0.0 = rede local), chave `RADAR_CHAVE` obrigatória fora de 127.0.0.1; WebSocket em `/espelho`; marca `rede.json`; pasta privada opcional `RADAR_PRIVADO` (entrega `/privado/*.json`) | `tools/servidor_rede.ts`, `tools/servidor_rede_iniciar.ts` | projeto; protocolo WebSocket RFC 6455 (biblioteca `ws`, MIT) | projeto |
 | Rede: implantação VPS | Caddy (HTTPS automático, proxy para 127.0.0.1:8080, cabeçalhos HSTS/nosniff/DENY; senha da página por `basic_auth` com hash bcrypt, usuário padrão `treino`, senha aleatória de 16 caracteres, `/espelho` fora do login), systemd com usuário `radar` e `ProtectSystem=strict`, chave em `/etc/radar-app-acc/ambiente` (600, fora do git); portas abertas 22/80/443 | `deploy/`, `docs/implantacao_vps.md`; variante com proxy de borda em Docker: container `radar-app-acc` (node:22-slim, usuário `node`, `cap_drop: ALL`, `no-new-privileges`), rede da borda, sem porta publicada (`deploy/instalar_borda.sh`) | projeto; caddyserver.com/docs; systemd.exec(5) | projeto |
 | Rede: limites do servidor | mensagem ≤ 8 MiB; 40 conexões/sala; 5 s para entrar; ping 20 s; 5 chaves erradas/IP/min → bloqueio 60 s; fila > 16 MiB derruba cliente lento; sala `[A-Za-z0-9_-]{1,40}` | `LIMITES` em `tools/servidor_rede.ts` | projeto | projeto |
 | Rede: reconexão | 1 s, dobrando até 15 s; fila offline ≤ 1000 mensagens; lacuna de sequência → diário inteiro | `RECONEXAO_MAX_MS` em `core/espelho_rede.ts`; `ReplicaEspelho` | projeto | projeto |
@@ -376,7 +376,7 @@ Tudo é evidência para o supervisor decidir: nenhuma ação automática, nada d
 | Setor a abrir | maior soma (agora + máxima prevista); empate pelo nome | projeto | `MonitorCarga.avaliar` |
 | Configuração inicial | console do aluno como está; um console por órgão para o resto | projeto | `ConfiguracaoSetores` |
 | Abrir e fechar | só setores do mesmo órgão; console do aluno travado | ICA 100-22 (2023), 5.2.1.5 a 5.2.1.8 | `ConfiguracaoSetores` |
-| Códigos do LRO | 18 códigos (ABS, AGS, AGR, DGR, VRM, SAT, NRM, ATF, PSV, OCT, RAD, ADS, VHF, RED, CON, FPL, MET, RTN) | lista de projeto, a validar; modelo do órgão prevalece | `CODIGOS_LRO` |
+| Códigos do LRO | 24 códigos (ABS, AGS, AGR, DGR, AVN, PAB, CIE, PRC, SPR, VRM, SAT, NRM, ATF, PSV, OCT, RAD, ADS, VHF, RED, CON, FPL, MET, RTN, CNF) | lista de projeto, a validar; modelo do órgão prevalece | `CODIGOS_LRO` |
 | Operador | código da escala: 2 a 6 letras e algarismos, com algarismo (um nome não passa) | regra F4 do projeto | `OPERADOR_OK` |
 | LRO automático | VRM ao entrar no vermelho; SAT ao entrar em saturação; NRM após 60 s até o NRef; console que fica ao abrir um setor herda o alerta | projeto (histerese) | `AlertasLRO` (`confirmaS` = 60) |
 | LRO por órgão | cada registro leva o órgão do local; supervisor e chefe veem e exportam o do seu órgão, o instrutor os 4; local = o órgão inteiro ou um setor dele | ICA 63-33 (2023), 1.3.43 (o livro é dos órgãos ATC) | `LRO.doOrgao`, `orgaoDoLocal` |
@@ -384,22 +384,43 @@ Tudo é evidência para o supervisor decidir: nenhuma ação automática, nada d
 | Registros na tela | últimos 10 (o CSV leva todos) | projeto | `LRO_NA_TELA` |
 | Desempenho medido | avaliação 0,05 ms/s; previsão 1,3 ms (60 anv) a 6,1 ms (300 anv) a cada 15 s | medição | `tests/ref/bench_supervisor.txt` |
 
-F1b, funções do órgão (Coordenador e Assistente; o Chefe de Equipe fica com as ações do Supervisor):
+F1b, funções do órgão (Coordenador e Assistente; na F1b o Chefe de Equipe tinha as ações do Supervisor; a F1c, na tabela seguinte, mudou o chefe, as regiões e o LRO dos avisos):
 
 | Parâmetro | Valor | Fonte | Onde |
 |---|---|---|---|
-| Posições por coordenador | 3 a 5 posições de controle ativas; abaixo de 3, nenhum coordenador previsto | MOP do APP-SP, 4.4.3 (documento do órgão, fora do repositório; nos ACC e no APP-RJ, a validar) | `POSICOES_POR_COORDENADOR`, `coordenadoresPrevistos` |
-| Regiões de coordenação | até 5 posições: o órgão inteiro; acima, ⌈n/5⌉ regiões em fatias contíguas de azimute (centro do console visto do centro do órgão), equilibradas, cortadas no maior vazio angular; nome pela direção média (8 rumos), numerado se repetir | projeto (as regiões do órgão não vão para o repositório) | `regioesCoordenacao`, `centroide` |
+| Posições por coordenador | 3 a 5 posições de controle ativas; abaixo de 3, nenhum coordenador previsto (na F1c, base de `REGRA_COORD_MOP` do APP-SP e de `REGRA_GENERICA`) | MOP do APP-SP, 4.4.3 (documento do órgão, fora do repositório) | `POSICOES_POR_COORDENADOR` |
+| Regiões de coordenação | até 5 posições: o órgão inteiro; acima, ⌈n/5⌉ regiões em fatias contíguas de azimute (centro do console visto do centro do órgão), equilibradas, cortadas no maior vazio angular; nome pela direção média (8 rumos), numerado se repetir | projeto (as regiões do órgão não vão para o repositório); na F1c, o mesmo corte sobre os setores dá as regiões genéricas | `regioesCoordenacao`, `centroide` |
 | Centro do setor | centroide dos anéis dos volumes do setor, pesado pela área (sem área: média dos vértices) | projeto (geometria) | `centroide` |
-| Região do coordenador quando a configuração muda | a de mesmo nome; se sumiu, a que mais divide setores com a anterior | projeto | `escolherRegiao` (`ui/supervisor_ui.ts`) |
+| Posição do coordenador quando a coordenação muda | a de mesmo nome; se sumiu, a que mais divide setores com a anterior | projeto | `escolherPosicao` (`ui/supervisor_ui.ts`) |
 | Avisos e propostas | aviso de NRef (assistente ou coordenador) → "ciente"; proposta de abrir setor → "aprovar" (abre e registra ABS com o código de quem aprovou) ou "recusar"; um pendente por console e tipo; pendente de console que sumiu → "superado" | MOP do APP-RJ (atribuições do assistente e do coordenador); ICA 100-22, 5.2.1.5 a 5.2.1.8 (decisão do supervisor) | `CaixaAvisos` |
-| Avisos no LRO | não entram (coordenação, não ocorrência); entram no log da simulação, tipo sistema | ICA 63-33 (2023), 1.3.43 (LRO = ocorrências do turno); decisão de projeto, a validar | `ui/supervisor_ui.ts` |
-| AGR / DGR automáticos | registro AUTO quando o número de regiões de coordenação de um órgão diminui (AGR) ou aumenta (DGR); a primeira avaliação e a configuração refeita só guardam a contagem | MOP do APP-SP, 4.4.4 ("o agrupamento de regiões de coordenação sempre deverá constar em LRO") | `RegioesLRO` |
+| Avisos no LRO | F1b: não entravam. F1c: entram (AVN, PAB, CIE, PRC, SPR; tabela seguinte); continuam também no log da simulação, tipo sistema | resposta do idealizador (11/12/2026) | `ui/supervisor_ui.ts` |
+| AGR / DGR | F1b: automáticos pelo número de regiões (`RegioesLRO`, removido). F1c: pela decisão do supervisor, com as regiões no local | MOP do APP-SP, 4.4.4 ("o agrupamento de regiões de coordenação sempre deverá constar em LRO") | `LRO.registrarCoordenacao` |
 | Tráfego relacionado | primeira troca dentro ↔ fora do console de cada aeronave em 20 min, pela previsão por aeronave; troca entre setores do mesmo console não conta | MOP do APP-RJ (o assistente mantém atualizadas as informações do tráfego relacionado); projeto | `transicoesConsole`, `Simulacao.previsaoDonos` |
 | Lista de tráfego na tela | 8 entradas e 8 saídas (o resto em "+N") | projeto | `TRAFEGO_NA_TELA` |
 | Respondidos à vista | os 3 últimos (os pendentes, todos) | projeto | `RESPONDIDOS_NA_TELA` |
 | Código padrão por função | SUP1, CH1, IN1, CO1, AS1; cada função guarda o que foi digitado | projeto (regra F4: só código) | `FUNCOES` (`ui/supervisor_ui.ts`) |
-| Sem instrução | Assistente e Coordenador: linha de comando desligada; painel da aeronave e menu de alterações recusam | MOP do APP-RJ (atribuições: coordenam e informam) | `semInstrucao` (`ui/funcao.ts`) |
+| Sem instrução | Assistente, Coordenador e (F1c) Chefe de Equipe: linha de comando desligada; painel da aeronave e menu de alterações recusam com a mensagem da função | MOP do APP-RJ (atribuições: coordenam e informam); resposta do idealizador (11/12/2026: o supervisor pode ser instrutor, o chefe em geral não) | `FUNCOES_SEM_INSTRUCAO`, `semInstrucao`, `msgSemInstrucao` (`ui/funcao.ts`) |
 | Assistente sem controle | o console escolhido fica em destaque (e caixas de handoff dele), mas `cfg.operador` fica vazio: as aeronaves seguem no automático | projeto | `ui/painel.ts` |
 | Desempenho medido | tick no navegador 0,10 a 0,20 ms por função; tráfego relacionado 0,02 ms (60 anv) a 0,09 ms (300 anv); regiões 0,9 ms na 1ª vez, depois 0,01 ms | medição | `tests/ref/bench_supervisor.txt` |
+
+F1c, Chefe de Equipe, LRO e coordenação pelo MOP de cada órgão (detalhes em docs/supervisor_f1.md, seção 9):
+
+| Parâmetro | Valor | Fonte | Onde |
+|---|---|---|---|
+| Códigos de ação | AGR, DGR, AVN, PAB, CIE, PRC, SPR, CNF: só pelos botões, fora do registro manual | projeto | `CODIGOS_DE_ACAO` |
+| Origem do registro | sistema, supervisor, chefe de equipe, instrutor, coordenador, assistente (coluna "origem" do CSV e da tabela) | MOP do APP-SP, 4.1.2 g (o chefe registra em campo próprio) | `Origem`, `RegistroLRO.origem` |
+| Conferência do LRO | CNF com o código do chefe; conta os registros desde a última CNF do órgão; sem nada novo, recusa; ✓ nos conferidos (a própria CNF sem ✓) | MOP do APP-SP, 4.1.2 g e 4.2.3 f | `LRO.conferir`, `LRO.ultimaConferencia` |
+| Quem decide | Supervisor e Instrutor (abrir e fechar, responder, agrupar a coordenação); Chefe de Equipe só acompanha e confere | resposta do idealizador (11/12/2026) | `DECIDE`, `GESTAO` (`ui/supervisor_ui.ts`) |
+| Regra do APP-SP | 1 coordenador para cada 3 a 5 posições de controle ativas | MOP do APP-SP 2026/01, 4.4.3 | `REGRA_COORD_MOP` |
+| Regra do APP-RJ | acima de 6 posições ativas: Coordenador Chegada e Coordenador Saída (divisão funcional) | MOP do APP-RJ 2026/01, 6.4.7 | `REGRA_COORD_MOP` |
+| Regra sem MOP | a proporção do APP-SP, como referência | projeto, a validar | `REGRA_GENERICA` |
+| Faixa de coordenadores | proporção: de ⌈n/max⌉ a ⌊n/min⌋, entre 1 e o número de regiões (abaixo de min: 1); limiar: 2 acima, 1 abaixo, 1 a 2 no limiar | MOP (as regras acima) | `faixaCoordenadores`, `txtFaixa` |
+| Regiões genéricas | setores do órgão em fatias por azimute, uma para cada até 5 setores; fixas | projeto | `regioesGenericas` |
+| Escolha da coordenação | arquivo privado que confere com o espaço aéreo; senão a do MOP público (APP-RJ); senão a genérica | resposta do idealizador (11/12/2026) | `coordenacaoDoOrgao` |
+| Coordenação inicial | o mínimo da faixa para a configuração de então, juntando as posições com menos consoles; depois só pelo supervisor | projeto | `ConfigCoordenacao` |
+| Recomendação | abaixo da faixa: desagrupar; acima: agrupar (APP-RJ: "pode agrupar"); com a fonte da regra | MOP (as regras acima) | `ConfigCoordenacao.avaliar` |
+| Arquivo privado | JSON `{ "orgaos": [ { "orgao", "fonte", "regioes": [ { "nome", "setores" } ], "funcional"?, "regra"? } ] }`; recusado inteiro se a forma não confere | projeto (regiões do MOP fora do repositório) | `lerArquivoCoordenacao`, `conferePrivado` |
+| Limites do arquivo privado | 20 órgãos, 12 regiões por órgão, 60 setores por região, 200 kB; nome de região até 30 caracteres; fonte até 120 | projeto | `LIMITES_PRIVADO` |
+| Arquivo pelo servidor | `GET /privado/<nome>.json` só com `RADAR_PRIVADO` definido; só `.json` da pasta, sem subir de pasta; `Cache-Control: no-store`; senão 404 | projeto (docs/implantacao_vps.md, 7a) | `tools/servidor_rede.ts` (`OpcoesServidor.privado`) |
+| Desempenho medido | tick no navegador 0,045 a 0,087 ms por função, igual ao de antes da F1c dentro do ruído | medição | `tests/ref/bench_supervisor.txt` |
 

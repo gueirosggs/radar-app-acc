@@ -189,8 +189,13 @@ export class MonitorCarga {
 export const CODIGOS_LRO: Record<string, string> = {
   ABS: 'Abertura de setor (desagrupamento)',
   AGS: 'Agrupamento de setores',
-  AGR: 'Regiões de coordenação agrupadas (MOP do APP-SP, 4.4.4)',
-  DGR: 'Regiões de coordenação desagrupadas',
+  AGR: 'Posições de coordenador agrupadas (regiões de coordenação; MOP do órgão)',
+  DGR: 'Posições de coordenador desagrupadas (regiões de coordenação; MOP do órgão)',
+  AVN: 'Aviso de NRef ao supervisor (assistente ou coordenador)',
+  PAB: 'Proposta de abrir setor ao supervisor (assistente ou coordenador)',
+  CIE: 'Supervisor ciente do aviso',
+  PRC: 'Proposta recusada pelo supervisor',
+  SPR: 'Aviso ou proposta superado: a configuração mudou antes da resposta',
   VRM: 'Carga acima do NRef (vermelho)',
   SAT: 'Saturação: NRef por mais de 19 min na hora ou acima do NPico',
   NRM: 'Carga normalizada (até o NRef por 1 min)',
@@ -205,40 +210,79 @@ export const CODIGOS_LRO: Record<string, string> = {
   FPL: 'Plano de voo (sistema): falha',
   MET: 'Meteorologia significativa',
   RTN: 'Retorno à normalidade (equipamento)',
+  CNF: 'LRO conferido pelo Chefe de Equipe até este registro',
 };
+/**
+ * Códigos que só nascem de uma ação do painel (coordenação, avisos, respostas, conferência): ficam fora da lista do
+ * registro manual, para o LRO não dizer o que a configuração não fez.
+ */
+export const CODIGOS_DE_ACAO = ['AGR', 'DGR', 'AVN', 'PAB', 'CIE', 'PRC', 'SPR', 'CNF'];
+/** Quem registrou: o sistema ou a função (coluna "origem" do CSV). Chefe de Equipe registra em campo próprio (MOP do APP-SP, 4.1). */
+export type Origem = 'sistema' | 'supervisor' | 'chefe de equipe' | 'instrutor' | 'coordenador' | 'assistente';
 /** Código de pessoa (escala): 2 a 6 letras e algarismos, com ao menos um algarismo (um nome não passa). */
 export const OPERADOR_OK = /^(?=.*\d)[A-Z0-9]{2,6}$/;
-export interface RegistroLRO { tS: number; orgao: string; codigo: string; local: string; operador: string; auto: boolean }
+export interface RegistroLRO { tS: number; orgao: string; codigo: string; local: string; operador: string; auto: boolean; origem: Origem }
 /** Órgão de um local: o 1º termo do nome ("APP-SP 05" → APP-SP; "APP-SP" → APP-SP); console com órgãos diferentes → "A/B". */
 export function orgaoDoLocal(local: string): string {
   return [...new Set(local.split(' + ').map(x => x.split(' ')[0]))].join('/');
 }
 
 /**
- * LRO de cada órgão (ICA 63-33, 1.3.43: o livro é dos órgãos ATC): cada registro leva o órgão do local; a tela e o CSV
- * mostram só os órgãos da função (supervisor e chefe: o seu; instrutor: os 4).
+ * LRO de cada órgão (ICA 63-33, 1.3.43: o livro é dos órgãos ATC): cada registro leva o órgão do local e a origem (quem
+ * registrou). A tela e o CSV mostram só os órgãos da função (supervisor e chefe: o seu; instrutor: os 4).
  */
 export class LRO {
   registros: RegistroLRO[] = [];
   /** `locais`: o órgão inteiro (ex.: "APP-SP") e os setores dele. */
   constructor(private locais: () => string[]) {}
-  /** Registro manual: código da lista, local conhecido (órgão ou setor), operador por código. */
-  registrar(tS: number, codigo: string, local: string, operador: string): Resultado {
-    const op = operador.trim().toUpperCase();
+  /** Registro manual ou de ação do painel: código da lista, local conhecido (órgão, setor ou console "A + B"), operador por código. */
+  registrar(tS: number, codigo: string, local: string, operador: string, origem: Origem = 'supervisor'): Resultado {
+    const op = operador.trim().toUpperCase(), ls = this.locais();
     if (!CODIGOS_LRO[codigo]) return { ok: false, texto: `código ${codigo} fora da lista` };
     if (!OPERADOR_OK.test(op)) return { ok: false, texto: 'operador: só o código da escala (ex.: C07), nunca o nome' };
-    if (!this.locais().includes(local)) return { ok: false, texto: `local ${local} desconhecido` };
-    this.registros.push({ tS, orgao: orgaoDoLocal(local), codigo, local, operador: op, auto: false });
+    if (!local.split(' + ').every(x => ls.includes(x))) return { ok: false, texto: `local ${local} desconhecido` };
+    this.registros.push({ tS, orgao: orgaoDoLocal(local), codigo, local, operador: op, auto: false, origem });
     return { ok: true, texto: `${codigo} registrado no LRO do ${orgaoDoLocal(local)}` };
   }
-  /** Registro do sistema (alertas e ações do painel): mesmo formato, operador "AUTO" se não houver. */
-  auto(tS: number, codigo: string, local: string, operador = 'AUTO') { this.registros.push({ tS, orgao: orgaoDoLocal(local), codigo, local, operador, auto: true }); }
+  /**
+   * Agrupamento (AGR) ou desagrupamento (DGR) de posições de coordenador, com a opção adotada no local: "APP-SP Leste/Sul"
+   * (regiões que ficaram com um coordenador só) ou "APP-SP Norte" (região que ganhou coordenador). MOP do APP-RJ 2026/01,
+   * 6.4.6 NOTA 1: registrar as decisões e as opções adotadas, com início e término (o par AGR → DGR dá os dois).
+   */
+  registrarCoordenacao(tS: number, codigo: 'AGR' | 'DGR', orgao: string, regioes: string[], operador: string, origem: Origem): Resultado {
+    const op = operador.trim().toUpperCase();
+    if (!OPERADOR_OK.test(op)) return { ok: false, texto: 'operador: só o código da escala (ex.: C07), nunca o nome' };
+    if (!this.locais().includes(orgao) || !regioes.length) return { ok: false, texto: `órgão ${orgao} desconhecido` };
+    this.registros.push({ tS, orgao, codigo, local: `${orgao} ${regioes.join('/')}`, operador: op, auto: false, origem });
+    return { ok: true, texto: `${codigo} registrado no LRO do ${orgao}` };
+  }
+  /** Registro do sistema (alertas, avisos superados): mesmo formato, operador "AUTO" se não houver. */
+  auto(tS: number, codigo: string, local: string, operador = 'AUTO') { this.registros.push({ tS, orgao: orgaoDoLocal(local), codigo, local, operador, auto: true, origem: 'sistema' }); }
+  /**
+   * Conferência do Chefe de Equipe (MOP do APP-SP 2026/01, 4.1: conferir e aprovar o que o supervisor inseriu no LRO;
+   * havendo discrepância, inserir em campo próprio — aqui, registro com origem "chefe de equipe"). Grava CNF no órgão,
+   * que cobre os registros anteriores do órgão. Recusa se não houver nada novo desde a última conferência.
+   */
+  conferir(tS: number, orgao: string, operador: string): Resultado {
+    const op = operador.trim().toUpperCase();
+    if (!OPERADOR_OK.test(op)) return { ok: false, texto: 'operador: só o código da escala (ex.: CH1), nunca o nome' };
+    if (!this.locais().includes(orgao)) return { ok: false, texto: `órgão ${orgao} desconhecido` };
+    const ini = this.ultimaConferencia(orgao) + 1, n = this.registros.slice(ini).filter(r => r.orgao.split('/').includes(orgao)).length;
+    if (!n) return { ok: false, texto: `nada novo no LRO do ${orgao} desde a última conferência` };
+    this.registros.push({ tS, orgao, codigo: 'CNF', local: orgao, operador: op, auto: false, origem: 'chefe de equipe' });
+    return { ok: true, texto: `LRO do ${orgao} conferido: ${n} registro(s)` };
+  }
+  /** Posição (em `registros`) do último CNF do órgão; -1 sem conferência. */
+  ultimaConferencia(orgao: string): number {
+    for (let i = this.registros.length - 1; i >= 0; i--) if (this.registros[i].codigo === 'CNF' && this.registros[i].orgao === orgao) return i;
+    return -1;
+  }
   /** Registros dos órgãos pedidos (sem filtro: todos). */
   doOrgao(orgaos?: string[]): RegistroLRO[] { return orgaos ? this.registros.filter(r => r.orgao.split('/').some(o => orgaos.includes(o))) : this.registros; }
   /** CSV (separador ";", como o Excel em pt-BR): hora da simulação, órgão, código, descrição, local, operador, origem. */
   csv(orgaos?: string[]): string {
     const hh = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map(v => String(v).padStart(2, '0')).join(':');
-    return ['T+;orgao;codigo;descricao;local;operador;origem', ...this.doOrgao(orgaos).map(r => [hh(r.tS), r.orgao, r.codigo, CODIGOS_LRO[r.codigo], r.local, r.operador, r.auto ? 'sistema' : 'supervisor'].join(';'))].join('\n');
+    return ['T+;orgao;codigo;descricao;local;operador;origem', ...this.doOrgao(orgaos).map(r => [hh(r.tS), r.orgao, r.codigo, CODIGOS_LRO[r.codigo], r.local, r.operador, r.origem].join(';'))].join('\n');
   }
 }
 
@@ -282,8 +326,6 @@ export class AlertasLRO {
  */
 export const POSICOES_POR_COORDENADOR = { min: 3, max: 5 };
 export interface Regiao { nome: string; consoles: string[][] }
-/** Coordenadores previstos para n posições de controle ativas: nenhum abaixo de 3; depois, 1 para cada até 5. */
-export const coordenadoresPrevistos = (n: number) => n < POSICOES_POR_COORDENADOR.min ? 0 : Math.ceil(n / POSICOES_POR_COORDENADOR.max);
 const RUMOS = ['Norte', 'Nordeste', 'Leste', 'Sudeste', 'Sul', 'Sudoeste', 'Oeste', 'Noroeste'];
 type Ponto = { x: number; y: number };
 /** Centroide dos anéis de um setor (média dos centroides de cada anel, pesada pela área); null sem anéis. */
@@ -345,8 +387,9 @@ export interface Aviso {
  * Avisos e propostas para o supervisor. MOP do APP-RJ (documento do órgão): o assistente observa o NR do seu setor e
  * informa o coordenador ou o supervisor quando ele pode ser excedido, ou providencia o desagrupamento; o coordenador
  * observa o NR, informa o supervisor e participa do agrupamento e desagrupamento. Quem decide é o supervisor
- * (ICA 100-22, 5.2.1.5 a 5.2.1.8). Avisos não vão ao LRO (não são ocorrência; a ocorrência — passar do NRef — já
- * entra como VRM); a decisão do supervisor entra (ABS). Decisão de projeto, a validar.
+ * (ICA 100-22, 5.2.1.5 a 5.2.1.8). Avisos, propostas e respostas entram no LRO (decisão do idealizador; MOP do
+ * APP-SP 2026/01, 4.1: o Chefe de Equipe assegura o registro no LRO das ações com impacto operacional): o painel grava
+ * AVN/PAB ao enviar e CIE/ABS/PRC/SPR na resposta. Esta classe só guarda a fila.
  */
 export class CaixaAvisos {
   itens: Aviso[] = [];
@@ -372,11 +415,11 @@ export class CaixaAvisos {
     a.estado = decisao; a.resposta = { tS, operador: op };
     return { ok: true, texto: `${a.abrir ? 'proposta' : 'aviso'} do ${NOME_FUNCAO[a.funcao]} ${a.operador}: ${decisao}` };
   }
-  /** Pendentes dos órgãos dados cujo console não existe mais (a configuração mudou): superados. Devolve quantos. */
-  superar(tS: number, nomesAtuais: Set<string>, orgaos: string[]): number {
-    let n = 0;
-    for (const a of this.doOrgao(orgaos)) if (a.estado === 'pendente' && !nomesAtuais.has(a.console)) { a.estado = 'superado'; a.resposta = { tS, operador: 'AUTO' }; n++; }
-    return n;
+  /** Pendentes dos órgãos dados cujo console não existe mais (a configuração mudou): superados. Devolve os superados. */
+  superar(tS: number, nomesAtuais: Set<string>, orgaos: string[]): Aviso[] {
+    const out: Aviso[] = [];
+    for (const a of this.doOrgao(orgaos)) if (a.estado === 'pendente' && !nomesAtuais.has(a.console)) { a.estado = 'superado'; a.resposta = { tS, operador: 'AUTO' }; out.push(a); }
+    return out;
   }
   doOrgao(orgaos: string[]): Aviso[] { return this.itens.filter(a => a.orgao.split('/').some(o => orgaos.includes(o))); }
 }
@@ -398,19 +441,205 @@ export function transicoesConsole(setores: string[], agora: Map<string, string>,
   return out.sort((a, b) => a.min - b.min || a.id.localeCompare(b.id));
 }
 
+// ---------------- coordenação por órgão: regiões fixas e posições de coordenador (F1c) ----------------
+/** Quantos coordenadores: proporção (1 para cada `min` a `max` posições de controle ativas) ou limiar (1; 2 acima de `acimaDe`). */
+export type RegraCoord = { tipo: 'proporcao'; min: number; max: number } | { tipo: 'limiar'; acimaDe: number };
+/** Região de coordenação: fixa, definida sobre setores (a coordenação agrupa e desagrupa regiões, não setores). */
+export interface RegiaoFixa { nome: string; setores: string[] }
+/** Coordenação de um órgão: regiões, regra e fontes. `funcional`: regiões por fluxo (todas com todos os setores). */
+export interface DefCoordenacao {
+  orgao: string; regra: RegraCoord; regioes: RegiaoFixa[]; funcional: boolean;
+  fonteRegra: string; fonteRegioes: string; privado: boolean; avisoPrivado: string | null;
+}
 /**
- * Agrupamento e desagrupamento de regiões de coordenação no LRO: "sempre deverá constar em LRO" (MOP do APP-SP, 4.4.4;
- * documento do órgão). As regiões seguem as posições ativas (regioesCoordenacao); quando o número muda, registro
- * automático AGR (agrupadas) ou DGR (desagrupadas), local = o órgão. A primeira avaliação só guarda a contagem.
+ * Regra de cada órgão tirada do seu MOP (documento do órgão, fora do repositório; número derivado, com fonte; conferir
+ * edição vigente):
+ *  - APP-SP: uma posição coordenador para cada conjunto de 3 a 5 posições de controle ativas (MOP do APP-SP 2026/01, 4.4.3);
+ *  - APP-RJ: um coordenador; com mais de 6 posições de controle ativas o supervisor desagrupa em Coordenador Chegada e
+ *    Coordenador Saída (divisão funcional, não geográfica); com menos de 6, as duas podem ser agrupadas (MOP do APP-RJ
+ *    2026/01, 6.4.7, checklists da Posição Coordenador). O desdobramento previsto para uma posição do MOP que não
+ *    existe no simulador não se aplica.
+ * Órgão fora da tabela (sem MOP no sistema): REGRA_GENERICA.
  */
-export class RegioesLRO {
-  private n = new Map<string, number>();
-  reiniciar() { this.n.clear(); }
-  avaliar(tS: number, porOrgao: Map<string, number>, lro: LRO) {
-    for (const [o, k] of porOrgao) {
-      const ant = this.n.get(o);
-      if (ant !== undefined && k !== ant) lro.auto(tS, k < ant ? 'AGR' : 'DGR', o);
-      this.n.set(o, k);
+export const REGRA_COORD_MOP: Record<string, { regra: RegraCoord; fonte: string; funcional?: string[] }> = {
+  'APP-SP': { regra: { tipo: 'proporcao', ...POSICOES_POR_COORDENADOR }, fonte: 'MOP do APP-SP 2026/01, 4.4.3' },
+  'APP-RJ': { regra: { tipo: 'limiar', acimaDe: 6 }, fonte: 'MOP do APP-RJ 2026/01, 6.4.7', funcional: ['Chegada', 'Saída'] },
+};
+/** Órgão sem MOP no sistema (ACC-BS, ACC-CW e outros): a proporção do APP-SP como referência, a validar no órgão. */
+export const REGRA_GENERICA = { regra: { tipo: 'proporcao', ...POSICOES_POR_COORDENADOR } as RegraCoord, fonte: 'genérica: proporção do MOP do APP-SP (4.4.3) como referência, a validar' };
+
+/**
+ * Faixa de posições de coordenador aceita para n posições de controle ativas, limitada ao número de regiões. Proporção
+ * min–max: de ceil(n/max) a floor(n/min) (cada coordenador com min a max posições); abaixo de `min` posições o MOP não
+ * prevê coordenador e a coordenação fica numa posição só. Limiar: 2 acima, 1 abaixo, 1 ou 2 no limiar.
+ */
+export function faixaCoordenadores(regra: RegraCoord, n: number, nRegioes: number): { min: number; max: number } {
+  const lim = (k: number) => Math.max(1, Math.min(nRegioes, k));
+  if (regra.tipo === 'limiar') return n > regra.acimaDe ? { min: lim(2), max: lim(2) } : n < regra.acimaDe ? { min: 1, max: 1 } : { min: 1, max: lim(2) };
+  if (n < regra.min) return { min: 1, max: 1 };
+  return { min: lim(Math.ceil(n / regra.max)), max: lim(Math.floor(n / regra.min)) };
+}
+
+/**
+ * Regiões genéricas (órgão sem as regiões do MOP no sistema): fatias geométricas de TODOS os setores do órgão
+ * (regioesCoordenacao, uma para cada até 5 setores). Fixas: não mudam quando a configuração de setores muda.
+ */
+export function regioesGenericas(setores: string[], centro: (setor: string) => Ponto | null): RegiaoFixa[] {
+  return regioesCoordenacao(setores.map(x => [x]), centro).map(r => ({ nome: r.nome, setores: r.consoles.flat() }));
+}
+
+/** Entrada do arquivo privado do órgão (privado/coordenacao.json): regiões do MOP e, se quiser, a regra. */
+export interface EntradaPrivada { orgao: string; fonte: string; regioes: RegiaoFixa[]; funcional: boolean; regra: RegraCoord | null }
+const NOME_OK = /^[\p{L}\p{N}][\p{L}\p{N} ().\/-]{0,29}$/u, ORGAO_OK = /^[A-Z]{2,4}-[A-Z]{2,3}$/;
+/** Limites do arquivo privado (projeto): órgãos, regiões por órgão e setores por região. */
+export const LIMITES_PRIVADO = { orgaos: 20, regioes: 12, setores: 60, bytes: 200_000 };
+/**
+ * Lê o arquivo privado de coordenação. Formato (exemplo sem conteúdo real):
+ *   { "orgaos": [ { "orgao": "APP-XX", "fonte": "MOP do APP-XX 20AA/NN, item", "regioes": [
+ *       { "nome": "Norte", "setores": ["APP-XX 01", "APP-XX 02"] }, { "nome": "Sul", "setores": ["APP-XX 03"] } ] } ] }
+ * Opcionais por órgão: "funcional": true (regiões por fluxo, que podem repetir setores) e "regra"
+ * ({ "tipo": "proporcao", "min": 3, "max": 5 } ou { "tipo": "limiar", "acimaDe": 6 }). Confere só a forma; se os setores
+ * batem com o espaço aéreo ativo é coordenacaoDoOrgao que confere, na hora de usar.
+ */
+export function lerArquivoCoordenacao(texto: string): { entradas: EntradaPrivada[]; erros: string[] } {
+  const erros: string[] = [], entradas: EntradaPrivada[] = [];
+  if (texto.length > LIMITES_PRIVADO.bytes) return { entradas, erros: [`arquivo maior que ${LIMITES_PRIVADO.bytes / 1000} kB`] };
+  let j: unknown;
+  try { j = JSON.parse(texto); } catch { return { entradas, erros: ['não é JSON'] }; }
+  const orgaos = (j as { orgaos?: unknown })?.orgaos;
+  if (!Array.isArray(orgaos) || !orgaos.length) return { entradas, erros: ['falta a lista "orgaos"'] };
+  for (const o of orgaos.slice(0, LIMITES_PRIVADO.orgaos) as Record<string, unknown>[]) {
+    const org = typeof o?.orgao === 'string' ? o.orgao : '', ruim = (m: string) => { erros.push(`${org || 'órgão sem nome'}: ${m}`); };
+    if (!ORGAO_OK.test(org)) { ruim('nome do órgão inválido (ex.: APP-SP)'); continue; }
+    if (entradas.some(e => e.orgao === org)) { ruim('órgão repetido'); continue; }
+    const regs = o.regioes;
+    if (!Array.isArray(regs) || !regs.length || regs.length > LIMITES_PRIVADO.regioes) { ruim(`"regioes" deve ter de 1 a ${LIMITES_PRIVADO.regioes} regiões`); continue; }
+    const regioes: RegiaoFixa[] = [];
+    for (const r of regs as Record<string, unknown>[]) {
+      const nome = typeof r?.nome === 'string' ? r.nome.trim() : '', set = r?.setores;
+      if (!NOME_OK.test(nome)) { ruim(`nome de região inválido: ${JSON.stringify(nome).slice(0, 40)}`); break; }
+      if (regioes.some(x => x.nome === nome)) { ruim(`região ${nome} repetida`); break; }
+      if (!Array.isArray(set) || !set.length || set.length > LIMITES_PRIVADO.setores || !set.every(x => typeof x === 'string' && x.startsWith(org + ' '))) { ruim(`região ${nome}: "setores" com 1 a ${LIMITES_PRIVADO.setores} setores do ${org}`); break; }
+      regioes.push({ nome, setores: [...new Set(set as string[])] });
     }
+    if (regioes.length !== regs.length) continue;
+    let regra: RegraCoord | null = null;
+    const rg = o.regra as Record<string, unknown> | undefined, inteiro = (v: unknown, a: number, b: number) => Number.isInteger(v) && (v as number) >= a && (v as number) <= b;
+    if (rg !== undefined) {
+      if (rg?.tipo === 'proporcao' && inteiro(rg.min, 1, 20) && inteiro(rg.max, rg.min as number, 30)) regra = { tipo: 'proporcao', min: rg.min as number, max: rg.max as number };
+      else if (rg?.tipo === 'limiar' && inteiro(rg.acimaDe, 1, 60)) regra = { tipo: 'limiar', acimaDe: rg.acimaDe as number };
+      else { ruim('"regra" inválida'); continue; }
+    }
+    const fonte = typeof o.fonte === 'string' && o.fonte.trim() ? o.fonte.trim().slice(0, 120) : 'arquivo privado do órgão';
+    entradas.push({ orgao: org, fonte, regioes, funcional: o.funcional === true, regra });
+  }
+  if (orgaos.length > LIMITES_PRIVADO.orgaos) erros.push(`mais de ${LIMITES_PRIVADO.orgaos} órgãos: o resto foi ignorado`);
+  return { entradas, erros };
+}
+
+/** Por que a entrada privada não serve ao espaço aéreo ativo (null: serve). Regiões geográficas não repetem setor. */
+export function conferePrivado(e: EntradaPrivada, setores: string[]): string | null {
+  const nos = new Set(setores), usados = e.regioes.flatMap(r => r.setores);
+  const fora = usados.filter(x => !nos.has(x)), faltam = setores.filter(x => !usados.includes(x));
+  if (fora.length) return `${fora.length} setor(es) que não existem neste espaço aéreo (ex.: ${fora[0]})`;
+  if (faltam.length) return `${faltam.length} setor(es) do órgão fora de qualquer região (ex.: ${faltam[0]})`;
+  if (!e.funcional && new Set(usados).size !== usados.length) return 'setor em mais de uma região';
+  return null;
+}
+
+/**
+ * Coordenação do órgão no espaço aéreo ativo: as regiões do arquivo privado (MOP), se conferem com os setores; senão
+ * as do MOP que podem ser públicas (APP-RJ: Chegada e Saída, funcionais) ou as genéricas. A regra: a do arquivo
+ * privado, senão a do MOP do órgão (REGRA_COORD_MOP), senão a genérica.
+ */
+export function coordenacaoDoOrgao(orgao: string, setores: string[], centro: (setor: string) => Ponto | null, privados: EntradaPrivada[] = []): DefCoordenacao {
+  const mop = REGRA_COORD_MOP[orgao], base = mop ?? REGRA_GENERICA, p = privados.find(x => x.orgao === orgao);
+  const motivo = p ? conferePrivado(p, setores) : null;
+  if (p && !motivo) return { orgao, regra: p.regra ?? base.regra, regioes: p.regioes, funcional: p.funcional, fonteRegra: p.regra ? p.fonte : base.fonte, fonteRegioes: `${p.fonte} (arquivo privado)`, privado: true, avisoPrivado: null };
+  const avisoPrivado = p ? `arquivo privado não serve a este espaço aéreo: ${motivo}` : null;
+  if (mop?.funcional) return { orgao, regra: mop.regra, regioes: mop.funcional.map(nome => ({ nome, setores: [...setores] })), funcional: true, fonteRegra: mop.fonte, fonteRegioes: `${mop.fonte}: divisão funcional (chegadas e saídas), não geográfica`, privado: false, avisoPrivado };
+  return { orgao, regra: base.regra, regioes: regioesGenericas(setores, centro), funcional: false, fonteRegra: base.fonte, fonteRegioes: 'geométricas de projeto, a validar (as do MOP vão no arquivo privado do órgão)', privado: false, avisoPrivado };
+}
+
+/** Avaliação da coordenação de um órgão (evidência para o supervisor; nada muda sozinho). */
+export interface AvaliacaoCoord { orgao: string; nPos: number; faixa: { min: number; max: number }; atual: number; acao: 'agrupar' | 'desagrupar' | null; recomendacao: string | null }
+/** Faixa de coordenadores em texto: "3" ou "2 a 3". */
+export const txtFaixa = (f: { min: number; max: number }) => f.min === f.max ? String(f.min) : `${f.min} a ${f.max}`;
+
+/**
+ * Posições de coordenador de cada órgão: cada uma reúne uma ou mais regiões. Quem agrupa e desagrupa é o supervisor
+ * (MOP do APP-SP 2026/01, 4.4.4: o coordenador da posição ativa designado pelo supervisor responde pela agrupada, e
+ * "o agrupamento de regiões de coordenação sempre deverá constar em LRO"; MOP do APP-RJ 2026/01, 6.4.7) — o painel
+ * grava AGR/DGR com o código de quem decidiu. O sistema só recomenda (faixaCoordenadores).
+ * Início: o mínimo da faixa para a configuração de partida, juntando as posições com menos posições de controle ativas.
+ */
+export class ConfigCoordenacao {
+  private g = new Map<string, string[][]>();
+  constructor(public defs: DefCoordenacao[], consoles: (orgao: string) => string[][]) {
+    for (const d of defs) {
+      const cs = consoles(d.orgao), k = faixaCoordenadores(d.regra, cs.length, d.regioes.length).min;
+      let gs = d.regioes.map(r => [r.nome]);
+      while (gs.length > k) {
+        const ord = gs.map((x, i) => ({ i, n: this.posicoes(d, x, cs) })).sort((a, b) => a.n - b.n || a.i - b.i);
+        const [a, b] = [ord[0].i, ord[1].i].sort((x, y) => x - y);
+        gs = [...gs.slice(0, a), [...gs[a], ...gs[b]], ...gs.slice(a + 1, b), ...gs.slice(b + 1)];
+      }
+      this.g.set(d.orgao, this.ordenar(d, gs));
+    }
+  }
+  def(orgao: string) { return this.defs.find(d => d.orgao === orgao); }
+  /** Posições de coordenador do órgão: cada uma, as regiões que reúne (na ordem da definição). */
+  grupos(orgao: string): string[][] { return this.g.get(orgao) ?? []; }
+  /** Setores de uma posição de coordenador. */
+  setoresDe(orgao: string, grupo: string[]): string[] {
+    const d = this.def(orgao); return d ? [...new Set(d.regioes.filter(r => grupo.includes(r.nome)).flatMap(r => r.setores))] : [];
+  }
+  /** Posições de controle ativas de uma posição de coordenador: consoles com algum setor dela. */
+  posicoes(d: DefCoordenacao, grupo: string[], consoles: string[][]): number {
+    const set = new Set(d.regioes.filter(r => grupo.includes(r.nome)).flatMap(r => r.setores));
+    return consoles.filter(c => c.some(x => set.has(x))).length;
+  }
+  private ordenar(d: DefCoordenacao, gs: string[][]) {
+    const ix = (n: string) => d.regioes.findIndex(r => r.nome === n);
+    return gs.map(x => [...x].sort((a, b) => ix(a) - ix(b))).sort((a, b) => ix(a[0]) - ix(b[0]));
+  }
+  /** Junta a posição de coordenador da região `regiao` à da região `com`. */
+  agrupar(orgao: string, regiao: string, com: string): Resultado & { grupo?: string[] } {
+    const d = this.def(orgao), gs = this.grupos(orgao), a = gs.find(x => x.includes(regiao)), b = gs.find(x => x.includes(com));
+    if (!d || !a || !b) return { ok: false, texto: `região desconhecida no ${orgao}` };
+    if (a === b) return { ok: false, texto: `${regiao} e ${com} já têm o mesmo coordenador` };
+    const grupo = [...a, ...b], novo = this.ordenar(d, [...gs.filter(x => x !== a && x !== b), grupo]);
+    this.g.set(orgao, novo);
+    return { ok: true, texto: `coordenação ${a.join(' + ')} agrupada com ${b.join(' + ')}: ${novo.length} posição(ões) de coordenador no ${orgao}`, grupo: novo.find(x => x.includes(regiao)) };
+  }
+  /** Tira a região da posição de coordenador em que está: ela passa a ter coordenador próprio. */
+  desagrupar(orgao: string, regiao: string): Resultado {
+    const d = this.def(orgao), gs = this.grupos(orgao), a = gs.find(x => x.includes(regiao));
+    if (!d || !a) return { ok: false, texto: `região desconhecida no ${orgao}` };
+    if (a.length < 2) return { ok: false, texto: `${regiao} já tem coordenador próprio` };
+    const novo = this.ordenar(d, [...gs.filter(x => x !== a), a.filter(x => x !== regiao), [regiao]]);
+    this.g.set(orgao, novo);
+    return { ok: true, texto: `coordenação ${regiao} desagrupada de ${a.filter(x => x !== regiao).join(' + ')}: ${novo.length} posições de coordenador no ${orgao}` };
+  }
+  /** Faixa da regra para as posições de controle ativas do órgão × posições de coordenador agora. */
+  avaliar(orgao: string, consoles: string[][]): AvaliacaoCoord {
+    const d = this.def(orgao), atual = this.grupos(orgao).length, nPos = consoles.length;
+    if (!d) return { orgao, nPos, faixa: { min: 1, max: 1 }, atual, acao: null, recomendacao: null };
+    const faixa = faixaCoordenadores(d.regra, nPos, d.regioes.length), r = d.regra;
+    let acao: AvaliacaoCoord['acao'] = null, recomendacao: string | null = null;
+    if (atual < faixa.min) {
+      acao = 'desagrupar';
+      recomendacao = r.tipo === 'limiar'
+        ? `Desagrupar a coordenação do ${orgao}: mais de ${r.acimaDe} posições de controle ativas (${nPos}) — ${d.regioes.map(x => 'Coordenador ' + x.nome).join(' e ')} (${d.fonteRegra})`
+        : `Desagrupar a coordenação do ${orgao}: ${nPos} posições de controle ativas pedem ${txtFaixa(faixa)} coordenador(es), 1 para cada ${r.min} a ${r.max} (${d.fonteRegra}); há ${atual}`;
+    } else if (atual > faixa.max) {
+      acao = 'agrupar';
+      recomendacao = r.tipo === 'limiar'
+        ? `Pode agrupar a coordenação do ${orgao}: menos de ${r.acimaDe} posições de controle ativas (${nPos}) (${d.fonteRegra})`
+        : nPos < r.min
+          ? `Agrupar a coordenação do ${orgao}: com menos de ${r.min} posições de controle ativas (${nPos}) o MOP não prevê coordenador (${d.fonteRegra}); há ${atual}`
+          : `Agrupar a coordenação do ${orgao}: ${nPos} posições de controle ativas pedem ${txtFaixa(faixa)} coordenador(es), 1 para cada ${r.min} a ${r.max} (${d.fonteRegra}); há ${atual}`;
+    }
+    return { orgao, nPos, faixa, atual, acao, recomendacao };
   }
 }

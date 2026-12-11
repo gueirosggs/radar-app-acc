@@ -13,6 +13,9 @@ services:
     environment:
       HOST: 0.0.0.0     # só dentro da rede Docker; a chave é obrigatória fora de 127.0.0.1
       PORTA: "8080"
+      RADAR_PRIVADO: /privado   # arquivos do órgão (MOP), fora do git; o login do proxy de borda fica na frente
+    volumes:
+      - /etc/radar-app-acc/privado:/privado:ro
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     networks: [borda]
