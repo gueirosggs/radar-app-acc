@@ -1,5 +1,5 @@
 /**
- * Cenários prontos (roteiros) dos exercícios FO-01 a FO-06 (training/exercicios_catalogo.json).
+ * Cenários prontos (roteiros) dos exercícios FO-01 a FO-06 e FO-17 (training/exercicios_catalogo.json).
  *
  * Um roteiro troca a mistura aleatória por uma lista fixa de aeronaves, com hora de entrada e geometria
  * escolhidas para que a situação de treino aconteça (conflito, fila, excesso, coordenação). Quem termina
@@ -30,7 +30,11 @@ type Pedido = { pedido?: { aposS: number; motivo: string } & (
 import type { Ponto } from './cenario';
 
 /** `ind`: indicativo fixo (grade SIROS, `core/grade.ts`); sem ele, o motor sorteia um fictício. */
-export type ItemRoteiro = Pedido & { ind?: string } & (
+/**
+ * `desvioNivel`: aos `aposS` s depois de entrar, a aeronave sai do nível autorizado para `nivelFt` SEM autorização
+ * (desvio de nível / "level bust"), sem fala na frequência — o controlador só percebe pelo modo C (FO-17).
+ */
+export type ItemRoteiro = Pedido & { ind?: string; desvioNivel?: { aposS: number; nivelFt: number } } & (
   | { k: 'reta'; por: Ponto; rumoM: number; emS: number; nivelFt: number; nivelEmPFt?: number; nivelFinalFt?: number; depoisNm?: number; entraS?: number; tipo?: string }
   | { k: 'chegada'; aero: string; portao: number; entraS?: number; tipo?: string }
   | { k: 'partida'; aero: string; saida: number; entraS?: number; tipo?: string }
@@ -56,6 +60,11 @@ export interface Roteiro {
    */
   conflitos?: [number, number][];
   itens: ItemRoteiro[];
+  /**
+   * Pilotos cumprem o RA do TCAS (manobra vertical, relato na fonia, retorno ao nível) — `core/acas.ts`, PARAM_RA.
+   * Fora dos roteiros que ligam isto, o RA é só registrado (sem manobra), para não mudar os exercícios antigos.
+   */
+  respostaRa?: boolean;
   /** Grade de voos (`core/grade.ts`): hora UTC (min desde 00:00) que corresponde a T+0 — relógio do exercício. */
   inicioUtcMin?: number;
 }
@@ -326,6 +335,56 @@ ROTEIROS.push(
       { k: 'reta', por: { x: 20, y: 38 }, rumoM: 20, emS: 400, nivelFt: 35000, tipo: 'B77W', pedido: { aposS: 300, tipo: 'desvio', lado: 'D', graus: 20, motivo: 'formação meteorológica à frente' } },
       { k: 'reta', por: { x: -20, y: 38 }, rumoM: 200, emS: 500, nivelFt: 36000, tipo: 'A332', pedido: { aposS: 360, nivelFt: 32000, motivo: 'turbulência' } },
       { k: 'reta', por: { x: 160, y: 38 }, rumoM: 330, emS: 450, nivelFt: 38000, tipo: 'B763', pedido: { aposS: 200, tipo: 'descida', motivo: 'início de descida antes do previsto' } },
+    ],
+  },
+  // ---------------- FO-17: ocorrências ACAS (TA, RA), revisualização radar e comunicações ----------------
+  {
+    id: 'FO-17-1', fo: 'FO-17', nome: 'Ocorrência ACAS: TA num cruzamento a 3 NM', passo: 1, console: null, respostaRa: true,
+    objetivo: 'Só monitorar. Prever o conflito (CF antes do STCA) e acompanhar a ocorrência: perda de separação com TA, sem RA (passagem a ~1 NM no mesmo nível). Depois, abrir a revisualização.',
+    observar: ['antecedência da marcação CF em relação ao STCA', 'ocorrência registrada (TA, classificação preliminar)', 'leitura da revisualização: menor distância, instante e órgão'],
+    duracaoS: 600, conflitos: [[0, 1]],
+    itens: [
+      { k: 'reta', por: P_ACC_BS, rumoM: 90, emS: 360, nivelFt: 35000, tipo: 'A320' },
+      { k: 'reta', por: { x: 3, y: 120 }, rumoM: 0, emS: 360, nivelFt: 35000, tipo: 'B738' },
+      { k: 'reta', por: { x: 0, y: 140 }, rumoM: 90, emS: 360, nivelFt: 37000, tipo: 'E195' },
+      { k: 'reta', por: { x: 30, y: 100 }, rumoM: 270, emS: 300, nivelFt: 36000, tipo: 'B763' },
+    ],
+  },
+  {
+    id: 'FO-17-2', fo: 'FO-17', nome: 'Ocorrência ACAS: RA por desvio de nível (rota)', passo: 2, console: 'ACC-CW', respostaRa: true,
+    objetivo: 'Controlar o setor. Uma aeronave deixa o FL340 sem autorização (só o modo C mostra) e entra no nível de um tráfego cruzando. Detectar e agir (informação de tráfego, instrução); se vier o RA: não dar instrução contrária, acusar o relato, informar o tráfego e reautorizar depois de "livre de conflito" (MCA 100-16 art. 69–72; Doc 4444 15.7.3.2).',
+    observar: ['tempo entre o início do desvio (modo C) e a primeira ação do controlador', 'instruções dadas durante o RA (recusadas pelo piloto)', 'reautorização depois de "livre de conflito"', 'classificação preliminar da ocorrência'],
+    duracaoS: 720, conflitos: [[0, 1]],
+    itens: [
+      { k: 'reta', por: P_ACC_CW1, rumoM: 90, emS: 360, nivelFt: 35000, tipo: 'A320' },
+      { k: 'reta', por: P_ACC_CW1, rumoM: 180, emS: 360, nivelFt: 34000, tipo: 'B738', desvioNivel: { aposS: 250, nivelFt: 35000 } },
+      { k: 'reta', por: P_ACC_CW2, rumoM: 180, emS: 420, nivelFt: 36000, tipo: 'E195' },
+      { k: 'reta', por: { x: 20, y: -80 }, rumoM: 270, emS: 500, nivelFt: 38000, tipo: 'A332' },
+    ],
+  },
+  {
+    id: 'FO-17-3', fo: 'FO-17', nome: 'Ocorrência ACAS: RA frontal na TMA e fonia do piloto', passo: 3, console: 'APP-SP', respostaRa: true,
+    objetivo: 'Controlar a TMA. Dois tráfegos vetorados em frontal na mesma altitude (7.000 ft) entram quase juntos: resolver antes do STCA; se o RA acontecer, cumprir a fraseologia do relato de RA e reautorizar. A fonia (instruções, relatos, "impossibilitado") fica transcrita na revisualização.',
+    observar: ['resolução antes do STCA (instrução vertical ou lateral)', 'instruções durante o RA', 'informação de tráfego e reautorização depois de "livre de conflito"', 'chegadas normais mantidas'],
+    duracaoS: 720, conflitos: [[0, 1]],
+    itens: [
+      { k: 'reta', por: P_TSP3, rumoM: 90, emS: 300, nivelFt: 7000, tipo: 'A320' },
+      { k: 'reta', por: P_TSP3, rumoM: 270, emS: 300, nivelFt: 7000, tipo: 'E195' },
+      { k: 'chegada', aero: 'SBSP', portao: 1, entraS: 0, tipo: 'B738' },
+      { k: 'chegada', aero: 'SBSP', portao: 3, entraS: 120, tipo: 'A321' },
+    ],
+  },
+  {
+    id: 'FO-17-4', fo: 'FO-17', nome: 'Revisualização radar e debriefing de duas ocorrências', passo: 4, console: null, respostaRa: true,
+    objetivo: 'Só monitorar. Duas ocorrências em sequência (TA sem RA; RA por desvio de nível). Ao fim, abrir a revisualização de cada uma e preencher a apuração: classificação (ICA 81-4: risco crítico/potencial; OACI A–D), menor separação, sequência da fonia e o que o controle poderia ter feito.',
+    observar: ['ocorrências registradas e classificação preliminar', 'apuração do aluno × classificação preliminar (o sistema não dá veredito)', 'reconstrução da linha do tempo da fonia'],
+    duracaoS: 900, conflitos: [[0, 1], [2, 3]],
+    itens: [
+      { k: 'reta', por: P_ACC_BS, rumoM: 90, emS: 300, nivelFt: 35000, tipo: 'A320' },
+      { k: 'reta', por: { x: 3, y: 120 }, rumoM: 0, emS: 300, nivelFt: 35000, tipo: 'B738' },
+      { k: 'reta', por: P_ACC_CW1, rumoM: 90, emS: 360, entraS: 240, nivelFt: 37000, tipo: 'B77W' },
+      { k: 'reta', por: P_ACC_CW1, rumoM: 180, emS: 360, entraS: 240, nivelFt: 36000, tipo: 'A321', desvioNivel: { aposS: 250, nivelFt: 37000 } },
+      { k: 'reta', por: { x: 30, y: 100 }, rumoM: 270, emS: 300, nivelFt: 36000, tipo: 'B763' },
     ],
   },
 );

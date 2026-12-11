@@ -1,0 +1,18 @@
+Bench do custo do ACAS + registro de ocorrências (tests/bench_grade.ts, grade SIROS seg 10 UTC, seed 1, OpenAP)
+Data: 11/12/2026. Máquina: container da sessão (ruído de alguns décimos de ms entre execuções).
+
+passo1s (ms), mediana / p95:
+                         60 min        90 min
+antes do ACAS (7490582)  0.29 / —      0.32 / —
+ACAS v1 (sem HMD)        0.23 / 0.51   0.29 / 0.66
+ACAS final (HMD, RA
+mantido, pré-filtro
+15 NM / 5.000 ft)        0.28 / 1.01   0.33 / 0.83
+
+Conclusão: custo dentro do ruído; o pré-filtro maior (6 → 15 NM) não mudou a mediana.
+
+FO-17 (seed 1, sem ação do aluno):
+FO-17-1 TA         risco potencial  1,17 NM / 0 ft      mínimo 5 NM
+FO-17-2 RA         risco potencial  0,12 NM / 1.600 ft  mínimo 5 NM
+FO-17-3 RA         risco potencial  0,00 NM / 1.050 ft  mínimo 3 NM  (sem resposta ao RA: risco crítico)
+FO-17-4 TA + RA    risco potencial ×2

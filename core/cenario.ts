@@ -39,6 +39,7 @@ import { distancia, norm360, rad, rumo, paraMagnetico, paraVerdadeiro, DECLINACA
 import { PROJ_CRCEA_SE, paraNM } from './projection';
 import { type PerfilDemanda, simultaneas, TIPOS_CONHECIDOS } from './demanda';
 import type { ItemRoteiro, Roteiro } from './roteiro';
+import { avisosAcas, RegistroOcorrencias, PARAM_OCORRENCIA, PARAM_RA, type AvisoAcas, type PloteGravado } from './acas';
 import { type Aeronave, type CategoriaEsteira, novaAeronave, passo, instruirProa, instruirNivel } from './sim';
 import { STCA_ROTA, STCA_TMA, esteira, stca, type AlertaEsteira, type AlertaSTCA } from './alerts';
 import { LogEventos } from './events';
@@ -175,6 +176,8 @@ export function repartir(n: number, pesos: Record<string, number>): Record<strin
 export const PISTAS_EM_USO: Record<string, string> = { SBSP: '17R', SBGR: '10L', SBKP: '15', SBRJ: '20L', SBGL: '10' };
 
 export interface Ponto { x: number; y: number }
+/** Aeródromos da área com elevação (ft) — altura para o nível de sensibilidade do ACAS. */
+const ELEV_AERO = AERODROMOS.map(a => ({ ...paraNM(PROJ_CRCEA_SE, a.arp.lat, a.arp.lon), elev: (a as unknown as { elev_ft?: number }).elev_ft ?? 0 }));
 export const pontoAero = (icao: string): Ponto => { const a = AERODROMOS.find(x => x.icao === icao)!; return paraNM(PROJ_CRCEA_SE, a.arp.lat, a.arp.lon); };
 export function cabeceira(icao: string, rwy: string): Ponto & { rumo: number; elev: number } {
   const a = AERODROMOS.find(x => x.icao === icao)!, c = a.cabeceiras.find(x => x.rwy === rwy)!;
@@ -291,6 +294,8 @@ export interface Trafego {
   alvo?: string;
   /** Point Merge: instante (s) em que a chegada entrou na perna de sequenciamento. */
   pmsEntrouS?: number;
+  /** RA do TCAS em curso (roteiros com `respostaRa`): sentido fixo desde o início, relato e retorno. */
+  ra?: { sentido: 'SUBIR' | 'DESCER'; intruso: string; desdeS: number; relatoS: number | null; fimS: number | null; nivelRetorno: number };
 }
 export interface PlanoVoo { ssr: string; xfl?: number; xflCom?: string }
 /**
@@ -427,6 +432,10 @@ export class Simulacao {
   readonly log = new LogEventos();
   /** Histórico de plotes por aeronave (o último é a posição exibida). */
   readonly plotes = new Map<string, Plote[]>();
+  /** Avisos ACAS (TA/RA) do último passo — de bordo; não aparecem na tela do controlador (core/acas.ts). */
+  avisosAcas: AvisoAcas[] = [];
+  /** Ocorrências (TA, RA ou perda de separação) com o pacote de revisualização radar (core/acas.ts). */
+  readonly ocorrencias = new RegistroOcorrencias();
   alertasSTCA: AlertaSTCA[] = [];
   alertasEsteira: AlertaEsteira[] = [];
   tS = 0;
@@ -438,6 +447,7 @@ export class Simulacao {
   private agenda: { it: ItemRoteiro; k: number }[] = [];
   /** Pedidos de nível ainda por fazer: hora (s), aeronave, nível e motivo. */
   private pedidosAgendados: { tS: number; id: string; p: NonNullable<ItemRoteiro['pedido']> }[] = [];
+  private desviosAgendados: { tS: number; id: string; nivelFt: number }[] = [];
   /** Só com roteiro. */
   readonly acomp: AcompanhamentoRoteiro | null;
   cfg: ConfigCenario;
@@ -448,6 +458,12 @@ export class Simulacao {
     const esp = usarEspaco(this.cfg.espaco);
     if (esp.id !== 'padrao') this.log.add(0, 'sistema', `Espaço aéreo: ${esp.nome} — polígonos de reconstrução, não são limites oficiais`, { espaco: esp.id });
     this.modelo = this.cfg.modelo ?? desempenhoPadrao();
+    // fonia na janela da ocorrência: tudo que foi dito/registrado entre o início da gravação e o fechamento
+    this.ocorrencias.aoFechar = o => {
+      const de = o.inicioS - PARAM_OCORRENCIA.antesS, ate = o.fimS ?? this.tS;
+      o.comunicacoes = this.log.lista().filter(e => e.tSimS >= de && e.tSimS <= ate && e.tipo !== 'transferencia' && e.tipo !== 'stca' && e.tipo !== 'esteira')
+        .map(e => ({ tS: e.tSimS, tipo: e.tipo, texto: e.texto, envolve: o.par.includes(String(e.dados?.id ?? '')) || o.par.some(id => e.texto.includes(id)), canal: 'fonia' as const }));
+    };
     this.rnd = prng(this.cfg.seed);
     this.acomp = this.cfg.roteiro ? { aeronaves: new Map(), menorSep: null, pousos: [], pedidos: [] } : null;
     if (this.cfg.roteiro) {
@@ -627,6 +643,7 @@ export class Simulacao {
       let plan = 0, p: Ponto = tr.a;
       for (let k = tr.i; k < tr.rota.length; k++) { plan += distancia(p.x, p.y, tr.rota[k].x, tr.rota[k].y); p = tr.rota[k]; }
       if (it.pedido) this.pedidosAgendados.push({ tS: this.tS + it.pedido.aposS, id: tr.a.id, p: it.pedido });
+      if (it.desvioNivel) this.desviosAgendados.push({ tS: this.tS + it.desvioNivel.aposS, id: tr.a.id, nivelFt: it.desvioNivel.nivelFt });
       this.acomp!.aeronaves.set(tr.a.id, { item, fluxo: tr.fluxo, esteira: tr.a.esteira, entrouS: this.tS, planejadaNm: plan, voadaNm: 0, esperaS: 0 });
       if (this.tS > 0) this.log.add(this.tS, 'sistema', `${tr.a.id} entrou no cenário (${tr.fluxo})`, { id: tr.a.id });
     }
@@ -641,6 +658,17 @@ export class Simulacao {
    * não acontece (nota de sistema).
    */
   private pedidosPiloto() {
+    // desvio de nível não autorizado (FO-17): sem fala; nota só para o instrutor
+    for (let k = this.desviosAgendados.length - 1; k >= 0; k--) {
+      const d = this.desviosAgendados[k]; if (d.tS > this.tS) continue;
+      this.desviosAgendados.splice(k, 1);
+      const tr = this.trafegos.find(t => t.a.id === d.id); if (!tr) continue;
+      const antes = Math.round(tr.a.altAlvoFt / 100);
+      tr.nivelInstruido = d.nivelFt; instruirNivel(tr.a, d.nivelFt);
+      tr.a.razaoVerticalFpm = razaoVerticalFpm(tr.perf, d.nivelFt > tr.a.altFt ? 'subida' : 'descida', tr.a.altFt, 'nominal');
+      this.log.add(this.tS, 'sistema', `${d.id} deixou o FL${String(antes).padStart(3, '0')} sem autorização (desvio de nível, só o modo C mostra) — nota do instrutor`,
+        { evidencia: 'desvio_nivel', id: d.id, nivelFt: d.nivelFt });
+    }
     const ac = this.acomp!;
     for (let k = this.pedidosAgendados.length - 1; k >= 0; k--) {
       const ag = this.pedidosAgendados[k];
@@ -882,6 +910,10 @@ export class Simulacao {
     } else if (Math.abs(a.altAlvoFt - a.altFt) > 1) {
       a.razaoVerticalFpm = razaoVerticalFpm(perf, a.altAlvoFt > a.altFt ? 'subida' : 'descida', a.altFt, 'nominal');
     }
+    // RA do TCAS: depois da reação, o piloto segue o RA (prevalece sobre a autorização do controle)
+    if (tr.ra && tr.ra.fimS === null && this.tS - tr.ra.desdeS >= PARAM_RA.reacaoS) {
+      a.altAlvoFt = Math.max(1500, a.altFt + (tr.ra.sentido === 'SUBIR' ? 5000 : -5000)); a.razaoVerticalFpm = PARAM_RA.razaoFpm;
+    }
     // velocidade → TAS na altitude atual → GS com o vento ao longo da proa
     let tas = tr.velInstruida ? tasInstruidaKt(tr.velInstruida, a.altFt) : tasProgramadaKt(perf, this.faseVoo(tr), a.altFt, limite);
     if (!tr.velInstruida && limiteMach !== undefined) tas = Math.min(tas, machParaTasKt(limiteMach, a.altFt));
@@ -937,9 +969,73 @@ export class Simulacao {
       `STCA ${x.nivel === 'perda' ? 'PERDA' : `previsto em ${Math.round(x.emS)} s`}: ${x.a} × ${x.b} (${f1(x.horizNm)} NM, ${Math.round(x.vertFt)} ft)`])));
     this.log.alertas(this.tS, 'esteira', new Map(this.alertasEsteira.map(x => [`esteira:${x.lider}-${x.seguidor}`,
       `Esteira ${x.grupoPista}: ${x.lider} → ${x.seguidor} ${f1(x.espacamentoNm)} NM (exigido ${f1(x.exigidoNm)})`])));
+    this.acas(donoDe, emAPP);
+  }
+
+  /**
+   * ACAS e ocorrências (core/acas.ts). Altura para o nível de sensibilidade: sobre o aeródromo mais próximo.
+   * Fraseologia do piloto: MCA 100-16/2025 art. 69 ("TCAS RA") e art. 72 ("livre de conflito") — conferir.
+   */
+  private acas(donoDe: Map<string, string | null>, emAPP: (a: Aeronave) => boolean) {
+    const altura = (a: Aeronave) => { let e = 0, dm = Infinity; for (const p of ELEV_AERO) { const d = distancia(a.x, a.y, p.x, p.y); if (d < dm) { dm = d; e = p.elev; } } return a.altFt - e; };
+    const antes = new Set(this.avisosAcas.filter(v => v.aviso === 'RA').map(v => v.proprio));
+    const ativos = new Set(this.avisosAcas.filter(v => v.aviso === 'RA').map(v => `${v.proprio}>${v.intruso}`));
+    this.avisosAcas = avisosAcas(this.trafegos.map(t => t.a), altura, (p, q) => ativos.has(`${p}>${q}`));
+    const resposta = !!this.cfg.roteiro?.respostaRa, trPor = new Map(this.trafegos.map(t => [t.a.id, t] as const));
+    if (resposta) for (const v of this.avisosAcas) {   // sentido mantido desde o início (sem reversão)
+      const r = trPor.get(v.proprio)?.ra; if (v.aviso === 'RA' && r && r.fimS === null) v.sentido = r.sentido;
+    }
+    const agora = new Set(this.avisosAcas.filter(v => v.aviso === 'RA').map(v => v.proprio));
+    for (const v of this.avisosAcas) if (v.aviso === 'RA' && !antes.has(v.proprio))
+      this.log.add(this.tS, 'ocorrencia', `${v.proprio}: TCAS RA (${v.sentido === 'SUBIR' ? 'subir' : 'descer'}) — intruso ${v.intruso}, ${v.rNm.toFixed(1).replace('.', ',')} NM, ${Math.round(Math.abs(v.dhFt))} ft`, { id: v.proprio, ra: v.sentido });
+    for (const id of antes) if (!agora.has(id) && this.trafegos.some(t => t.a.id === id))
+      this.log.add(this.tS, 'ocorrencia', `${id}: livre de conflito (fim do RA)`, { id });
+    if (resposta) this.respostaRa(trPor, agora);
+    const porId = new Map(this.trafegos.map(t => [t.a.id, t.a] as const));
+    const perdas = this.alertasSTCA.filter(x => x.nivel === 'perda').map(x => {
+      const p = porId.get(x.a), q = porId.get(x.b);
+      return { a: x.a, b: x.b, hNm: x.horizNm, vFt: x.vertFt, minNm: (p && emAPP(p)) || (q && emAPP(q)) ? STCA_TMA.minHorizNm : STCA_ROTA.minHorizNm };
+    });
+    const { abertas, fechadas } = this.ocorrencias.passo(this.tS, this.avisosAcas, perdas, (a, b) => {
+      const p = porId.get(a), q = porId.get(b);
+      return p && q ? { hNm: distancia(p.x, p.y, q.x, q.y), vFt: Math.abs(p.altFt - q.altFt), minNm: emAPP(p) || emAPP(q) ? STCA_TMA.minHorizNm : STCA_ROTA.minHorizNm } : null;
+    }, id => donoDe.get(id) ?? '', this.cfg.operador);
+    for (const o of abertas) this.log.add(this.tS, 'ocorrencia', `${o.id} aberta: ${o.par.join(' × ')}${o.aviso ? ` (${o.aviso})` : ' (perda de separação)'} — gravação radar preservada`, { ocorrencia: o.id });
+    for (const o of fechadas) this.log.add(this.tS, 'ocorrencia',
+      `${o.id} encerrada: ${o.par.join(' × ')}, ${o.aviso ?? 'sem TA/RA'}, menor ${o.menor.hNm.toFixed(2).replace('.', ',')} NM / ${Math.round(o.menor.vFt)} ft — classificação preliminar: ${o.classificacao}; revisualização pronta (${o.quadros?.length ?? 0} varreduras)`,
+      { ocorrencia: o.id, classificacao: o.classificacao });
+  }
+
+  /** Roteiros com `respostaRa`: início da manobra, relato do piloto, fim do RA e retorno ao nível autorizado. */
+  private respostaRa(trPor: Map<string, Trafego>, agora: Set<string>) {
+    const fl = (ft: number) => `FL${String(Math.round(ft / 100)).padStart(3, '0')}`;
+    for (const v of this.avisosAcas) {
+      const tr = trPor.get(v.proprio);
+      if (v.aviso !== 'RA' || !tr || (tr.ra && tr.ra.fimS === null)) continue;
+      tr.ra = { sentido: v.sentido!, intruso: v.intruso, desdeS: this.tS, relatoS: null, fimS: null, nivelRetorno: tr.nivelInstruido ?? tr.a.altAlvoFt };
+    }
+    for (const tr of this.trafegos) {
+      const r = tr.ra, a = tr.a; if (!r) continue;
+      if (r.relatoS === null && this.tS - r.desdeS >= PARAM_RA.relatoS) {
+        r.relatoS = this.tS;
+        this.log.add(this.tS, 'ocorrencia', `${a.id} (piloto): TCAS RA`, { id: a.id, evidencia: 'relato_ra', intruso: r.intruso });
+      }
+      if (r.fimS === null && !agora.has(a.id)) {
+        r.fimS = this.tS; a.altAlvoFt = tr.nivelInstruido ?? r.nivelRetorno;
+        a.razaoVerticalFpm = razaoVerticalFpm(tr.perf, a.altAlvoFt > a.altFt ? 'subida' : 'descida', a.altFt, 'nominal');
+        if (r.relatoS === null) { r.relatoS = this.tS; this.log.add(this.tS, 'ocorrencia', `${a.id} (piloto): TCAS RA`, { id: a.id, evidencia: 'relato_ra', intruso: r.intruso }); }
+        this.log.add(this.tS, 'ocorrencia', `${a.id} (piloto): livre de conflito, retornando ${fl(a.altAlvoFt)}`, { id: a.id, evidencia: 'livre_conflito' });
+      } else if (r.fimS !== null) {
+        if (Math.abs(a.altFt - a.altAlvoFt) < 50) {
+          this.log.add(this.tS, 'ocorrencia', `${a.id} (piloto): livre de conflito, ${fl(a.altAlvoFt)} reassumido`, { id: a.id, evidencia: 'nivel_reassumido' });
+          tr.ra = undefined;
+        } else if (this.tS - r.fimS > PARAM_RA.retornoMaxS) tr.ra = undefined;
+      }
+    }
   }
 
   private varrer() {
+    this.ocorrencias.gravar(this.tS, this.trafegos.map(tr => [tr.a.id, +tr.a.x.toFixed(2), +tr.a.y.toFixed(2), Math.round(tr.a.altFt), Math.round(tr.a.gsKt), Math.round(tr.a.proa), tr.dono ?? '', 'R'] as PloteGravado));
     for (const tr of this.trafegos) {
       const a = tr.a, h = this.plotes.get(a.id) ?? [];
       h.push({ x: a.x, y: a.y, altFt: a.altFt, gsKt: a.gsKt, proa: a.proa, vsFpm: a.altAlvoFt === a.altFt ? 0 : Math.sign(a.altAlvoFt - a.altFt) * a.razaoVerticalFpm });
@@ -1139,6 +1235,11 @@ export class Simulacao {
       this.log.add(this.tS, cat, texto, { id, tipo, valor: valor ?? null, por, ok });
       return { ok, texto };
     };
+    if (tr.ra && tr.ra.fimS === null && (tipo === 'nivel' || tipo === 'proa' || tipo === 'rota' || tipo === 'direto')) {
+      // MCA 100-16 art. 71 / Doc 4444 15.7.3.2: o piloto não cumpre instrução contrária ao RA e informa
+      this.log.add(this.tS, 'ocorrencia', `${id} (piloto): impossibilitado, aviso de resolução`, { id, evidencia: 'instrucao_durante_ra', tipo, por });
+      return fim(false, 'impossibilitado, aviso de resolução (TCAS RA em curso)');
+    }
     switch (tipo) {
       case 'rota':
         tr.manual = false; tr.espera = undefined; tr.velInstruida = undefined; tr.nivelInstruido = undefined;

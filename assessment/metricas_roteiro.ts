@@ -36,6 +36,12 @@ export interface MetricasRoteiro {
   pedidos: number; pedidosFalados: number; pedidosAtendidos: number; respostaMediaS: number | null; atrasoFalaMedioS: number | null;
   /** Por tipo de pedido (nivel, desvio, direto, descida): falados e atendidos. */
   pedidosPorTipo: Record<string, { falados: number; atendidos: number }>;
+  /** Ocorrências (TA/RA ou perda de separação) com a classificação PRELIMINAR (core/acas.ts) — evidência, não veredito. */
+  ocorrencias: { id: string; par: string; aviso: string | null; classificacao: string; menorNm: number; menorFt: number }[];
+  /** Relatos de RA dos pilotos; instruções dadas durante o RA (o piloto responde "impossibilitado"). */
+  relatosRa: number; instrucoesDuranteRa: number;
+  /** Média (s) entre "livre de conflito" e a primeira instrução aceita para a aeronave (reautorização); null = nenhuma. */
+  reautorizacaoMediaS: number | null;
 }
 
 const arred = (n: number, c = 1) => Math.round(n * 10 ** c) / 10 ** c;
@@ -84,6 +90,13 @@ export function metricasRoteiro(sim: Simulacao): MetricasRoteiro | null {
       exigidoNm: ESTEIRA_NM[`${a.esteira}${b.esteira}`] ?? STCA_TMA.minHorizNm });
   }
 
+  // FO-17: relatos de RA, instruções durante o RA e reautorização depois de "livre de conflito"
+  const livres = ev.filter(e => e.dados?.evidencia === 'livre_conflito'), reaut: number[] = [];
+  for (const l of livres) {
+    const i = ev.find(e => e.tipo === 'instrucao' && e.tSimS >= l.tSimS && e.dados?.id === l.dados?.id && e.dados?.ok === true);
+    if (i) reaut.push(i.tSimS - l.tSimS);
+  }
+  const ocs = [...sim.ocorrencias.lista, ...sim.ocorrencias.emAndamento];
   const ms = ac.menorSep, at = ac.pedidos.filter(p => p.atendidoS !== null), fal = ac.pedidos.filter(p => p.faladoS !== null);
   return {
     roteiro: r.id, fo: r.fo, duracaoS: Math.round(sim.tS),
@@ -102,6 +115,10 @@ export function metricasRoteiro(sim: Simulacao): MetricasRoteiro | null {
     atrasoFalaMedioS: fal.length ? Math.round(fal.reduce((s, p) => s + (p.faladoS! - p.pedidoS), 0) / fal.length) : null,
     pedidosPorTipo: fal.reduce<Record<string, { falados: number; atendidos: number }>>((o, p) => {
       const x = (o[p.tipo] ??= { falados: 0, atendidos: 0 }); x.falados++; if (p.atendidoS !== null) x.atendidos++; return o; }, {}),
+    ocorrencias: ocs.map(o => ({ id: o.id, par: o.par.join('-'), aviso: o.aviso, classificacao: o.classificacao, menorNm: arred(o.menor.hNm, 2), menorFt: Math.round(o.menor.vFt) })),
+    relatosRa: ev.filter(e => e.dados?.evidencia === 'relato_ra').length,
+    instrucoesDuranteRa: ev.filter(e => e.dados?.evidencia === 'instrucao_durante_ra').length,
+    reautorizacaoMediaS: reaut.length ? Math.round(reaut.reduce((a, b) => a + b, 0) / reaut.length) : null,
   };
 }
 
@@ -127,6 +144,12 @@ export function resumoMetricas(m: MetricasRoteiro): [string, string][] {
     ['Pedidos do piloto atendidos (resposta média após a fala)', `${m.pedidosAtendidos} de ${m.pedidosFalados} falados${m.respostaMediaS !== null ? ` (${m.respostaMediaS} s)` : ''}`],
     ['Pedidos falados pelo pseudopiloto (atraso médio)', `${m.pedidosFalados} de ${m.pedidos}${m.atrasoFalaMedioS !== null ? ` (${m.atrasoFalaMedioS} s)` : ''}`],
   );
+  if (m.ocorrencias?.length || m.fo === 'FO-17') {
+    l.push(['Ocorrências (classificação preliminar)', m.ocorrencias.map(o => `${o.id} ${o.par}: ${o.aviso ?? 'sem TA/RA'}, ${o.classificacao}, ${f(o.menorNm)} NM/${o.menorFt} ft`).join('; ') || '—']);
+    if (m.relatosRa || m.fo === 'FO-17') l.push(
+      ['Relatos de RA; instruções durante o RA', `${m.relatosRa}; ${m.instrucoesDuranteRa}`],
+      ['Reautorização após "livre de conflito" (média)', m.reautorizacaoMediaS !== null ? `${m.reautorizacaoMediaS} s` : '—']);
+  }
   const tipos = Object.entries(m.pedidosPorTipo ?? {});
   if (tipos.length > 1) l.push(['Pedidos atendidos por tipo', tipos.map(([t, x]) => `${t} ${x.atendidos}/${x.falados}`).join('; ')]);
   return l;

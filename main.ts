@@ -22,6 +22,7 @@ import { MestrePiloto, montarEstacao, montarSecaoPiloto, transporteEstacao } fro
 import { obterSala } from './ui/sala';
 import { montarSecaoDemanda } from './ui/demanda_ui';
 import { montarSecaoGrade } from './ui/grade_ui';
+import { montarSecaoOcorrencias } from './ui/ocorrencias_ui';
 import { hhmm, utcParaLocal } from './core/grade';
 import { montarSecaoFicha } from './ui/ficha_painel';
 import { montarSecaoRoteiro } from './ui/roteiro_ui';
@@ -90,6 +91,7 @@ async function iniciarControlador() {
   montarSecaoPiloto(document.querySelector('#painel')!, mestre);
   montarSecaoDemanda(document.querySelector('#painel')!, d => novo({ demanda: d, roteiro: null }));
   montarSecaoGrade(document.querySelector('#painel')!, r => novo({ roteiro: r, demanda: null }));
+  montarSecaoOcorrencias(document.querySelector('#painel')!, () => sim);
   // gancho para testes automatizados no navegador (Playwright): tela e simulação em uso
   Object.assign(window, { __radar: { tela, obterSim: () => sim } });
   montarMenuContexto(tela, () => sim, () => { painel.atualizar(true); painel.redesenharSel(); });

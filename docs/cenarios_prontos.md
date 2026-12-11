@@ -91,6 +91,10 @@ Os níveis dos itens `reta` seguem a regra semicircular pelo rumo **magnético**
 edição vigente): o conflito do FO-01 é entre dois voos em nível correto, de propósito. O teste confere a
 paridade de todos os itens.
 
+### 2.3 FO-17: ocorrências ACAS, revisualização e comunicações
+
+Quatro passos (TA num cruzamento; RA por desvio de nível em rota; RA frontal na TMA com a fonia do piloto; apuração de duas ocorrências na revisualização). Os pilotos cumprem o RA e relatam. Detalhes, fontes e resultados medidos: `docs/ocorrencias_acas.md`.
+
 ## 3. Métricas (evidência)
 
 | Métrica | Definição | Exercícios |

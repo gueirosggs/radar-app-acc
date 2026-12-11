@@ -1,5 +1,5 @@
 /** Linha do tempo de eventos (transferências, alertas, instruções, decisões), sempre com horário. */
-export type TipoEvento = 'transferencia' | 'handoff' | 'coordenacao' | 'stca' | 'esteira' | 'instrucao' | 'sistema';
+export type TipoEvento = 'transferencia' | 'handoff' | 'coordenacao' | 'stca' | 'esteira' | 'instrucao' | 'sistema' | 'ocorrencia';
 export interface Evento { tSimS: number; horaReal: string; tipo: TipoEvento; texto: string; dados?: Record<string, unknown> }
 
 export class LogEventos {

@@ -25,7 +25,7 @@ const hhmmss = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Ma
  */
 const CENARIOS: [string, string, boolean][] = [['ATCO', 'ATCO (console)', false], ['ASSIST', 'Assistente', false], ['COORD', 'Coordenador', false], ['SUP', 'Supervisor', false], ['CHEFE', 'Chefe de Equipe', false],
   ['INSTR', 'Instrutor (visão geral dos 4 órgãos)', false], ['TWR', 'TWR (integração futura)', true], ['BASICO', 'Básico Radar (ATM002) ↗', false], ['AREAS', 'Áreas do sistema ↗', false]];
-const ROT: Record<TipoEvento, string> = { transferencia: 'Limite de setor', handoff: 'Handoff/TOC', coordenacao: 'Coordenação', stca: 'STCA', esteira: 'Esteira', instrucao: 'Instrução', sistema: 'Sistema' };
+const ROT: Record<TipoEvento, string> = { transferencia: 'Limite de setor', handoff: 'Handoff/TOC', coordenacao: 'Coordenação', stca: 'STCA', esteira: 'Esteira', instrucao: 'Instrução', sistema: 'Sistema', ocorrencia: 'Ocorrência (TA/RA)' };
 
 /** Resumo dos comandos da linha (dica ao passar o mouse). Gramática em core/comandos.ts. */
 const AJUDA_CMD: [string, string][] = [
@@ -101,7 +101,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   <section class="grp" id="sel"></section>
   <section class="grp"><h2>Alertas ativos</h2><ul class="lst" id="alertas"></ul></section>
   <section class="grp tl"><h2>Linha do tempo</h2>
-    <div class="filtros" id="filtros">${(['todos', 'handoff', 'coordenacao', 'transferencia', 'stca', 'esteira', 'instrucao', 'sistema'] as const).map(k =>
+    <div class="filtros" id="filtros">${(['todos', 'ocorrencia', 'handoff', 'coordenacao', 'transferencia', 'stca', 'esteira', 'instrucao', 'sistema'] as const).map(k =>
       `<button type="button" data-f="${k}" class="${k === 'todos' ? 'on' : ''}">${k === 'todos' ? 'Todos' : ROT[k]}</button>`).join('')}</div>
     <ol class="lst" id="eventos"></ol></section>`;
 

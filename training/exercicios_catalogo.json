@@ -105,6 +105,38 @@
    "tipo": "primaria",
    "lida": false,
    "nota": "edição conferida no catálogo ICAO 2026; nomes das 10 unidades por apresentação ICAO MID 2018"
+  },
+  {
+   "id": "FAA_TCAS_V71",
+   "titulo": "FAA — Introduction to TCAS II Version 7.1 (2011)",
+   "url": "https://www.faa.gov/documentLibrary/media/Advisory_Circular/TCAS%20II%20V7.1%20Intro%20booklet.pdf",
+   "tipo": "primaria",
+   "lida": true,
+   "nota": "Tabela 3: níveis de sensibilidade, tau, DMOD e ZTHR de TA e RA (usados em core/acas.ts). Conferir edição vigente."
+  },
+  {
+   "id": "ICAO_DOC4444",
+   "titulo": "OACI — PANS-ATM (Doc 4444)",
+   "url": "https://www.icao.int/",
+   "tipo": "primaria",
+   "lida": false,
+   "nota": "15.7.3 (RA: o controlador não modifica a trajetória depois do relato; fraseologia) e 16.3.2 (categorias de AIRPROX A–D). Lido via fontes secundárias (SKYbrary). Conferir edição vigente."
+  },
+  {
+   "id": "DECEA_ICA_81_4",
+   "titulo": "DECEA — ICA 81-4/2026 (ocorrências de tráfego aéreo)",
+   "url": "https://publicacoes.decea.mil.br/",
+   "tipo": "primaria",
+   "lida": true,
+   "nota": "Art. 4º: risco crítico (≤ 0,5 NM e ≤ 500 ft) e risco potencial. Conferir edição vigente."
+  },
+  {
+   "id": "DECEA_MCA_100_16",
+   "titulo": "DECEA — MCA 100-16/2025 (fraseologia)",
+   "url": "https://publicacoes.decea.mil.br/",
+   "tipo": "primaria",
+   "lida": true,
+   "nota": "Art. 69–72: relato de RA, 'impossibilitado, aviso de resolução', 'livre de conflito'. Conferir edição vigente."
   }
  ],
  "exercicios": [
@@ -940,6 +972,39 @@
    ],
    "justificativa": "Práticas conjuntas do ATM015 fazem passagem aos 45 min (ACC) e 25 min (APP); Teamwork é unidade do Doc 9868.",
    "estado": "planejado"
+  },
+  {
+   "id": "FO-17",
+   "nome": "Ocorrências ACAS (TA/RA), revisualização radar e comunicações",
+   "finalidades": [
+    "formar",
+    "manter"
+   ],
+   "orgao": "APP/ACC",
+   "bloco_modulo": null,
+   "descricao": "Conflitos montados que geram TA, RA (frontal na TMA e por desvio de nível não autorizado em rota) e perda de separação. Os pilotos simulados cumprem o RA (5 s de reação, 1.500 ft/min), relatam 'TCAS RA', respondem 'impossibilitado, aviso de resolução' a instrução durante o RA e informam 'livre de conflito'. Cada ocorrência fica gravada (2 min antes) com a fonia transcrita para a revisualização radar e o debriefing.",
+   "metricas": [
+    "ocorrências e classificação preliminar (ICA 81-4; categoria OACI)",
+    "antecedência da marcação CF × STCA",
+    "instruções durante o RA",
+    "reautorização após 'livre de conflito' s",
+    "apuração do aluno na revisualização × classificação preliminar"
+   ],
+   "competencias": [
+    "separacao_conflitos",
+    "situacoes_fora_rotina",
+    "comunicacao",
+    "consciencia_situacional"
+   ],
+   "progressao": "TA num cruzamento (só monitorar) → RA por desvio de nível em rota (controlar) → RA frontal na TMA com fraseologia → revisualização e apuração de duas ocorrências",
+   "fontes": [
+    "FAA_TCAS_V71",
+    "ICAO_DOC4444",
+    "DECEA_ICA_81_4",
+    "DECEA_MCA_100_16"
+   ],
+   "justificativa": "RA e desvio de nível são eventos raros e críticos: o treino em simulador é o meio seguro de praticar a fraseologia (não contrariar o RA, acusar o relato, reautorizar) e a apuração com revisualização radar, como na investigação real de ocorrências. O sistema só produz evidência; a classificação final é da apuração.",
+   "estado": "implementado"
   },
   {
    "id": "RC-07",
