@@ -91,7 +91,12 @@ async function iniciarControlador() {
   void obterSala().then(s => { if (s) mestre.ligarSala(s); });
   montarSecaoPiloto(document.querySelector('#painel')!, mestre);
   montarSecaoDemanda(document.querySelector('#painel')!, d => novo({ demanda: d, roteiro: null }));
-  montarSecaoGrade(document.querySelector('#painel')!, r => novo({ roteiro: r, demanda: null }));
+  montarSecaoGrade(document.querySelector('#painel')!, r => {
+    // grade real (SIROS): setores da AIP vigente, mesmo que um cenário pronto tenha deixado o espaço padrão (didático)
+    const es = document.querySelector<HTMLSelectElement>('#espaco');
+    if (r && es && es.value !== 'aip-vigente') { es.value = 'aip-vigente'; es.dispatchEvent(new Event('change')); }
+    novo({ roteiro: r, demanda: null });
+  });
   montarSecaoOcorrencias(document.querySelector('#painel')!, () => sim);
   // gancho para testes automatizados no navegador (Playwright): tela e simulação em uso
   Object.assign(window, { __radar: { tela, obterSim: () => sim } });

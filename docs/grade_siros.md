@@ -70,3 +70,11 @@ pares com perda de separação caem de 66 para 22 com o espaçamento de 2 min.
   de sobrevoo.
 - **Horário programado, não realizado:** atrasos e cancelamentos do dia não entram (o VRA tem o realizado).
 - Rotas e níveis são os ilustrativos do simulador. Não usar para operação.
+
+## Espaço aéreo ao carregar a grade (11/12/2026)
+
+**Carregar grade** sempre muda para os setores da **AIP vigente** (ENR 2.1).
+
+O problema: depois de um cenário pronto (FO-xx), o espaço ficava no modelo "padrão" didático, que mostra só "ACC-CW (parte)" e "ACC-BS (parte)", e a grade herdava esse modelo. Agora a grade, que é tráfego real, usa os setores reais.
+
+Teste no navegador: FO-01-1 e depois a grade. Antes ficava no espaço "padrao"; agora fica em "aip-vigente", sem erros.
