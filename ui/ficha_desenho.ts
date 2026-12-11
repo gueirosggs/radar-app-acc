@@ -11,7 +11,8 @@ import aeroportos from '../data/airports.json';
 import type { TipoExercicio } from '../training/catalogo';
 
 type Anel = [number, number][];
-interface Setor { nome: string; orgao: string; aneis: Anel[]; piso: number; teto: number }
+/** `orgao`: prefixo do nome (APP-SP, ACC-CW...); `posicao`: console dono do volume (a fração TMA-RJ 03F é do APP-RJ 03). */
+interface Setor { nome: string; orgao: string; posicao: string; aneis: Anel[]; piso: number; teto: number }
 interface Geo { features: { properties: Record<string, unknown>; geometry: { type: string; coordinates: unknown } }[] }
 
 const aneisDe = (g: { type: string; coordinates: unknown }): Anel[] =>
@@ -21,7 +22,8 @@ const aneisDe = (g: { type: string; coordinates: unknown }): Anel[] =>
 /** Setores da AIP vigente sem os volumes de complemento do envelope (desenho limpo, um polígono por setor). */
 export const SETORES: Setor[] = (JSON.parse(aip) as Geo).features
   .filter(f => !String(f.properties.nome).includes('complemento'))
-  .map(f => ({ nome: String(f.properties.nome), orgao: String(f.properties.nome).split(' ')[0], aneis: aneisDe(f.geometry),
+  .map(f => ({ nome: String(f.properties.nome), orgao: String(f.properties.nome).split(' ')[0],
+    posicao: String(f.properties.orgao ?? f.properties.nome), aneis: aneisDe(f.geometry),
     piso: Number(f.properties.piso_ft), teto: Number(f.properties.teto_ft) }));
 const COSTA: Anel[] = (JSON.parse(costa) as Geo).features.flatMap(f => aneisDe(f.geometry));
 const AD = (aeroportos as { aerodromos: { icao: string; arp: { lat: number; lon: number } }[] }).aerodromos;
@@ -38,7 +40,7 @@ export function setoresDoConsole(console: string): Setor[] {
   const partes = console.split('+').map(p => p.trim()).filter(Boolean);
   const sel = new Set<Setor>();
   for (const p of partes) {
-    const exato = SETORES.filter(s => s.nome === p);
+    const exato = SETORES.filter(s => s.posicao === p || s.nome === p);
     (exato.length ? exato : SETORES.filter(s => s.orgao === p.split(' ')[0])).forEach(s => sel.add(s));
   }
   return [...sel];

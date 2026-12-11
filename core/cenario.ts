@@ -89,7 +89,8 @@ export const ESPACOS: EspacoAereo[] = [
   // Geometria, limites verticais e frequências da AIP; sem corredor (não existe na AIP).
   // Os 3 cenários de treino (idealizador, 09/12/2026) são os 3 primeiros agrupamentos: APP-SP, APP-RJ e ACC; o que não
   // está no console do controlador segue automático, por regra (plano de voo, rotas, vetores).
-  // Simplificações: docs/setorizacao_aip.md (CTR não importada, setores "F" fora, prioridade do setor embutido).
+  // Simplificações: docs/setorizacao_aip.md (CTR não importada, setores "F" alternativos fora — TMA-RJ 03F/04F entram como
+  // frações do 03/04 —, prioridade do setor embutido).
   { id: 'aip-vigente', nome: 'AIP vigente (ENR 2.1, A 23-2026: APP-SP, APP-RJ, ACC-CW e ACC-BS por setor)', volumes: vols(aipVigente),
     consoles: SETORES_AIP, apelidos: {},
     agrupamentos: [

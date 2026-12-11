@@ -6,3 +6,23 @@ Bundle main: 202,23 kB → 235,58 kB (gzip 57,07 kB); geojson compacto 31,6 kB.
 Testes: 176 → 179 (tests/aip_vigente.test.ts: 3 novos).
 Depois do envelope da TMA (09/12/2026): 59 volumes (47 + 12 complementos) | mediana 3,132 ms · p95 3,693 ms | main 245,75 kB (gzip 57,68). Testes 180.
 Fronteiras (09/12/2026): 62 volumes (50 + 12 complementos) | mediana 3,735 ms · p95 4,314 ms | main 248,56 kB. Testes 180.
+
+TMA-RJ 03F/04F como frações do 03/04 (11/12/2026)
+Motivo: os setores "F" eram excluídos como "alternativas"; RJ 03F/04F não repetem área (≈ 83% sem outro setor) e a área
+oeste da TMA-RJ caía no ACC-CW 08. Fonte: AIP ENR 2.1, A 23-2026 (conferir edição vigente); MOP do APP-RJ 2026/01, setorização.
+Volumes: 62 → 65 (50 setores + 2 frações + 13 complementos).
+Comando: npx vite-node tests/bench_core.ts 150 variantes/aip_vigente.geojson (2 rodadas cada)
+Antes (62 volumes):  mediana 2,340 / 2,317 ms · p95 3,367 / 3,225 ms
+Depois (65 volumes): mediana 2,445 / 2,316 ms · p95 3,682 / 2,866 ms   → igual dentro do ruído; orçamento 16,7 ms
+Área lateral da TMA-RJ (união dos setores publicados, 3000 pontos) com dono APP-RJ, a 5000/8000/15000/21000 ft:
+  antes  84,4% em todos os níveis (15,6% no ACC-CW 08)
+  depois 100% em todos os níveis
+Dono por ponto (antes → depois), 5000 / 8000 / 15000 / 21000 ft:
+  Volta Redonda, Barra do Piraí, Rio Claro, Angra dos Reis, Mangaratiba: ACC-CW 08 nos 4 → 03F, 03F, 04F, 04F (complemento)
+  Itaguaí (corredor do 02, parte norte): 02 nos 4 → 03F, 03F, 04F, 02
+  SBSC e Marambaia (corredor, parte sul): 03, 03, 03, 02 → sem mudança
+tools/verificar_fronteiras_aip.py (grade de 2 NM, piso publicado): APP-RJ a 6600 ft sem setor 0%; sobreposições 02×03 192 pontos,
+  02×03F 92 pontos (o 02 fica inteiro dentro do 03 e do 03F); vértice 03F × 04F a 0,154 NM (AIP).
+Bundle: main 166,33 kB (igual); chunk com o geojson 54,27 → 56,44 kB; ficha 60,29 → 60,35 kB. dist: 24 arquivos.
+Testes: 270 em 32 arquivos (sem casos novos; asserções novas em tests/aip_vigente.test.ts). tsc limpo.
+Navegador: F1 20/20, F1b 30/30, F1c 33/33; APP-RJ com as frações: 3/3 (consoles sem 03F/04F, cenário rodando, sem erros de página).

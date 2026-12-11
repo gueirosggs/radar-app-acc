@@ -1,14 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import { Simulacao, VOLUMES, usarEspaco, pontoAero, ESPACOS, frequencia, comFrequencia } from '../core/cenario';
 import { setorDono } from '../core/airspace';
+import { paraNM, PROJ_CRCEA_SE } from '../core/projection';
+import { setoresDoConsole as desenhados } from '../ui/ficha_desenho';
 import geo from '../data/variantes/aip_vigente.geojson?raw';
 
 // Variante 'aip-vigente': setores da AIP Brasil ENR 2.1, AIRAC A 23-2026 (conferir edição vigente).
 describe('setorização AIP vigente (ENR 2.1)', () => {
   const fc = JSON.parse(geo) as { features: { properties: Record<string, unknown>; geometry: { coordinates: number[][][] } }[] };
 
-  it('50 setores (+ complementos do envelope da TMA), todos citando a AIP, polígonos fechados', () => {
-    expect(fc.features.filter(f => !String(f.properties.nome).includes('complemento')).length).toBe(50);
+  it('50 setores + 2 frações (TMA-RJ 03F/04F) (+ complementos do envelope da TMA), todos citando a AIP, polígonos fechados', () => {
+    expect(fc.features.filter(f => !String(f.properties.nome).includes('complemento')).length).toBe(52);
     expect(ESPACOS.find(x => x.id === 'aip-vigente')!.consoles.length).toBe(50);
     for (const f of fc.features) {
       expect(String(f.properties.fonte)).toMatch(/AIP Brasil ENR 2\.1.*conferir edição vigente/);
@@ -16,7 +18,9 @@ describe('setorização AIP vigente (ENR 2.1)', () => {
       expect(a[0]).toEqual(a[a.length - 1]);
       expect(JSON.stringify(f.properties)).not.toMatch(/MHZ|\d{3}\.\d{3}/);
     }
-    expect(fc.features.some(f => String(f.properties.nome).endsWith('F'))).toBe(false);   // setores "F" fora
+    // setores "F" alternativos fora; TMA-RJ 03F/04F (área sem outro setor) entram como fração do 03 e do 04
+    const f = fc.features.filter(x => /\d{2}F( |$)/.test(String(x.properties.nome))).map(x => `${x.properties.nome}→${x.properties.orgao}`);
+    expect(f).toEqual(['APP-RJ 03F→APP-RJ 03', 'APP-RJ 04F→APP-RJ 04', 'APP-RJ 04F (complemento)→APP-RJ 04']);
   });
 
   it('setor dono nos aeródromos (setor embutido de teto mais baixo vence)', () => {
@@ -33,6 +37,14 @@ describe('setorização AIP vigente (ENR 2.1)', () => {
     expect(d('SBGL', 20000)).toBe('APP-RJ 06');
     expect(d('SBGR', 20000)).toBe('APP-SP 07');
     expect(d('SBRJ', 30000)).toBe('ACC-CW 08');
+    // área oeste da TMA-RJ (03F/04F; antes da correção caía no ACC-CW 08): 03 até o FL120, 04 até o FL245
+    const ll = (lat: number, lon: number, alt: number) => { const p = paraNM(PROJ_CRCEA_SE, lat, lon); return setorDono(VOLUMES, p.x, p.y, alt)?.orgao; };
+    for (const [lat, lon] of [[-22.52, -44.10], [-23.01, -44.32], [-22.47, -43.83]]) {   // Volta Redonda, Angra, Barra do Piraí
+      expect([5000, 11900, 12000, 19400, 19500, 24400].map(a => ll(lat, lon, a))).toEqual(['APP-RJ 03', 'APP-RJ 03', 'APP-RJ 04', 'APP-RJ 04', 'APP-RJ 04', 'APP-RJ 04']);
+      expect(ll(lat, lon, 24500)).toMatch(/^ACC-/);
+    }
+    // ficha de desenho: o console APP-RJ 03 destaca também a fração 03F
+    expect(desenhados('APP-RJ 03').map(s => s.nome)).toEqual(['APP-RJ 03', 'APP-RJ 03F']);
     // fronteiras laterais: FIR Brasília 02L/03L sem sobreposição (vértices embaralhados na página, A 23-2026)
     const g = Object.fromEntries(fc.features.map(f => [f.properties.nome, f.geometry.coordinates[0]]));
     const dentro = (x: number, y: number, p: number[][]) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };

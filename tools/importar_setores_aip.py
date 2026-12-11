@@ -7,8 +7,12 @@ Uso:  python3 -I tools/importar_setores_aip.py <ENR 2.1 em texto> [edição] [vi
 
 Regras de importação (decisões de projeto, documentadas em docs/setorizacao_aip.md):
   - Lados retos entre os vértices publicados (os setores importados não têm arcos nem trechos de fronteira).
-  - Setores "F" (ex.: TMA-SP 02F) e alternativas sobrepostas (FIR Brasília 07A/07B, que repartem o 07) ficam
-    FORA: são configurações alternativas da mesma área; o significado exato está "a conferir" com o órgão.
+  - Setores "F" que repetem a área de outro setor (TMA-SP 02F/03F, FIR Curitiba 06F/18F: 100% da área já coberta)
+    e alternativas sobrepostas (FIR Brasília 07A/07B, que repartem o 07) ficam FORA: são configurações alternativas.
+  - Exceção, FRACOES: TMA-RJ 03F e 04F cobrem área que nenhum outro setor cobre (≈ 83%; só o 02 sobrepõe ≈ 17%).
+    Entram como fração do setor de mesmo número (mesma frequência PRI na AIP; MOP do APP-RJ 2026/01, setorização,
+    figs. 4 e 5: nessa área o T-3 vai até o FL120 e o T-4 fica acima). O 03F não ganha complemento: acima dele
+    está o 04F (SEM_COMPLEMENTO). Conferir edição vigente.
   - Frequências: as PUBLICADAS (decisão do idealizador, 09/12/2026) vão para data/frequencias_aip.json; regra de
     escolha em `escolher_frequencias`. As outras variantes continuam com as fictícias.
   - Piso das TMAs (5500 FT AMSL, 6500 FT AMSL...): abaixo dele há CTRs (AIP AD 2.17), não importadas. Para o
@@ -33,6 +37,10 @@ ORG = {'TMA São Paulo': ('APP-SP', 60), 'TMA Rio de Janeiro': ('APP-RJ', 60),
        # vizinhos que também cobrem a caixa (ES e oceano): entram para o tráfego não cair em "sem setor"
        'FIR Recife': ('ACC-RE', 10), 'FIR Atlântico': ('ACC-AO', 10)}
 EXCLUIR = {('FIR Brasília', '07A'), ('FIR Brasília', '07B')}
+# Setores "F" que não repetem área de outro setor: entram como fração do setor indicado (o órgão/console é o dono).
+FRACOES = {('TMA Rio de Janeiro', '03F'): '03', ('TMA Rio de Janeiro', '04F'): '04'}
+# Fração sem complemento de envelope: outra fração ocupa a camada de cima na mesma área (03F: o 04F, FL120–FL195).
+SEM_COMPLEMENTO = {'TMA Rio de Janeiro SECT 03F'}
 # área do simulador (mesma caixa dos volumes de ACC ilustrativos: 26°30'S–19°S, 49°30'W–40°30'W)
 CAIXA = (-26.5, -19.0, -49.5, -40.5)
 CAB = re.compile(r'\s*(' + '|'.join(ORG) + r') SECT (\w+)\s*$')
@@ -166,17 +174,20 @@ def main():
     TEXTO[0] = pathlib.Path(sys.argv[1]).read_text()
     BRUTOS.clear()
     for fir, sec, pts, lims, resto, fq in setores(TEXTO[0].split('\n')):
-        if sec.endswith('F') or (fir, sec) in EXCLUIR: continue
+        if (fir, sec) in EXCLUIR or (sec.endswith('F') and (fir, sec) not in FRACOES): continue
         if fir.startswith('FIR') and not dentro(pts): continue
         if resto: raise SystemExit(f'{fir} {sec}: trecho não reconhecido (arco/fronteira?): {resto[:80]}')
         if len(pts) < 3: raise SystemExit(f'{fir} {sec}: poucos vértices')
         orgao, prio = ORG[fir]
-        BRUTOS[(fir, f'{orgao} {sec}')] = fq
+        dono = FRACOES.get((fir, sec), sec)
+        if dono == sec: BRUTOS[(fir, f'{orgao} {sec}')] = fq   # a fração usa a frequência do dono
         teto, piso = pes(lims[0]), pes(lims[1])
         if fir.startswith('TMA'): prio = 60 + round((25000 - teto) / 1000)
-        props = dict(nome=f'{orgao} {sec}', orgao=f'{orgao} {sec}', piso_ft=piso, teto_ft=teto, fonte=fonte,
+        props = dict(nome=f'{orgao} {sec}', orgao=f'{orgao} {dono}', piso_ft=piso, teto_ft=teto, fonte=fonte,
                      vigencia=vig, prioridade=prio, ilustrativo=False, setor_aip=f'{fir} SECT {sec}',
                      limites_aip=f'{lims[0]} / {lims[1]}')
+        if dono != sec:
+            props['fracao_de'] = f'{orgao} {dono}'
         if fir.startswith('TMA') and 'FT' in lims[1]:
             props.update(piso_ft=0, piso_aip_ft=piso,
                          a_conferir='abaixo do piso publicado há CTR (AD 2.17), não importada; setor estendido ao solo no simulador')
@@ -192,7 +203,7 @@ def main():
         p = f['properties']; tma = p['setor_aip'].split(' SECT ')[0]
         if tma not in env: continue
         topo = pes(env[tma])
-        if p['teto_ft'] < topo:
+        if p['teto_ft'] < topo and p['setor_aip'] not in SEM_COMPLEMENTO:
             q = dict(p, nome=p['nome'] + ' (complemento)', piso_ft=p['teto_ft'], teto_ft=topo, prioridade=20,
                      limites_aip=f'{env[tma]} / {p["limites_aip"].split(" / ")[0]} (envelope da TMA)',
                      a_conferir=f'dentro da {tma} (envelope até {env[tma]}) sem setor publicado nesta camada; atribuído ao setor de baixo (projeto)')

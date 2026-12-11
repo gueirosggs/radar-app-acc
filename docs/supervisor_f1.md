@@ -224,7 +224,7 @@ APP-RJ, 6.4.6, NOTA 1: agrupar e desagrupar em LRO, com início e fim).
 | Órgão | Regra | Regiões | Fonte |
 |---|---|---|---|
 | APP-SP | 1 posição de coordenador para cada 3 a 5 posições de controle ativas; abaixo de 3, nenhuma prevista (no simulador, 1 posição com todas as regiões) | as do MOP, só pelo arquivo privado; sem ele, genéricas | MOP do APP-SP 2026/01, 4.2.2, 4.4.3 a 4.4.5 |
-| APP-RJ | acima de 6 posições ativas, Coordenador Chegada e Coordenador Saída; abaixo de 6, podem ser agrupadas; com 6 o MOP não diz, e o simulador aceita as duas formas | Chegada e Saída (divisão funcional: cada uma vê todos os consoles) | MOP do APP-RJ 2026/01, 6.4.7 |
+| APP-RJ | acima de 6 posições ativas, Coordenador Chegada e Coordenador Saída; abaixo de 6, podem ser agrupadas; com 6 o MOP não diz, e o simulador aceita as duas formas (decisão do idealizador, 11/12/2026) | Chegada e Saída (divisão funcional: cada uma vê todos os consoles) | MOP do APP-RJ 2026/01, 6.4.7 |
 | ACC e órgãos sem MOP no projeto | a proporção do APP-SP, como referência a validar | genéricas | `REGRA_GENERICA` |
 
 - **Faixa** (`faixaCoordenadores`): proporção de 3 a 5 com n posições → de ⌈n/5⌉ a ⌊n/3⌋, limitada a 1 e ao número
