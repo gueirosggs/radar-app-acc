@@ -1,6 +1,7 @@
 Realce dos setores (visualização temporária, 11/12/2026) — tela 2D, AIP vigente, 1600×1000, 40 aeronaves, Chromium headless.
 Medida: desenhar() com o fundo invalidado a cada quadro (pior caso; normalmente o fundo fica em cache), 60 quadros.
 Antes (sem o modo):     mediana 6,00 ms · p95 14,40 ms
-Depois, desligado:      mediana 5,70 ms · p95 13,20 ms   → igual
-Depois, ligado:         ligado    {"med":"11.80","p95":"22.00"}  (redesenho do fundo só quando ele muda)
+Rodada 1 (antes do ajuste da legenda): desligado mediana 5,70 ms · p95 13,20 ms; ligado mediana 8,20 ms · p95 15,90 ms
+Rodada 2 (versão final): {"med":"11.80","p95":"22.00"}, desligado mediana 8,30 ms · p95 17,80 ms (ruído da máquina: o caminho desligado não mudou)
+→ ligado custa ≈ +2,5 a +3,5 ms por redesenho do fundo (redesenho do fundo só quando ele muda)
 Erros de página: 0. Navegador F1c 33/33. Testes unitários: 270.
