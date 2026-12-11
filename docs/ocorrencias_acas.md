@@ -76,6 +76,9 @@ O que não é medido automaticamente (cabe ao instrutor):
 - OACI, PANS-ATM (Doc 4444), 16.ª edição (2016) com a Emenda 8 — PDF anexado pelo idealizador em 11/12/2026, lido no
   original: definições (cap. 1: risk of collision, safety not assured, no risk of collision, risk not determined), 12.3.1.2
   r)–y), 15.7.2, 15.7.3, 16.3, Apêndice 4. O texto da OACI não fica no repositório (direitos reservados); só a citação.
+- **Vigência informada pelo idealizador (11/12/2026):** Doc 4444, 16.ª ed., **Emenda 14** (aplicável em 26/11/2026);
+  Doc 8168 Vol. I, 6.ª ed. (2018), **Emenda 12** (aplicável em 26/11/2026). O texto lido é o da Emenda 8 (Doc 4444)
+  e do Vol. II de 2006 (Doc 8168): os parágrafos citados aqui precisam ser conferidos nas emendas 9 a 14 e no Vol. I.
 - OACI, carta aos Estados AN 11/19-02/82 (30/08/2002): https://www.faa.gov/sites/faa.gov/files/2022-11/ICAO_AN1119-0282.pdf
 - Leitura de apoio:
   - https://skybrary.aero/articles/airprox
