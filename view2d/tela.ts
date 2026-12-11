@@ -39,12 +39,29 @@ export interface OpcoesTela {
   orgaoDestaque?: string | null;
   /** Submapa: setores em destaque (contorno grosso e preenchimento leve). null = nenhum. */
   setoresFoco?: string[] | null;
+  /**
+   * Visualização temporária dos setores (pedido do idealizador, 11/12/2026): cor viva e traço próprio por órgão
+   * e preenchimento translúcido de cada setor; onde volumes se sobrepõem (lateralmente ou empilhados) o tom
+   * escurece. Só imagem: não muda a posse do espaço. Padrão: desligado.
+   */
+  realceSetores?: boolean;
   /** Rótulos do mapa de fundo que aparecem (view2d/rotulos.ts). Padrão: todos. */
   rotulos?: Rotulos;
 }
 
 /** Mapa padrão da área do CRCEA-SE: APP-SP, APP-RJ, ACC-BS e ACC-CW (pedido do idealizador, 09/12/2026). */
 export const ORGAOS_MAPA = ['APP-SP', 'APP-RJ', 'ACC-BS', 'ACC-CW'];
+
+/**
+ * Estilo do modo `realceSetores`: cores de alto contraste entre si (matizes ≈ 90° apart) e traço por órgão,
+ * para o órgão ser identificado mesmo sem cor (APP contínuo; ACC-CW tracejado; ACC-BS traço-ponto).
+ * Preenchimento alterna 0,10/0,20 entre setores vizinhos do mesmo órgão. Escolha de projeto (visualização).
+ */
+export const VISUAL_SETORES: Record<string, { cor: string; traco: number[] }> = {
+  'APP-SP': { cor: '#2ecc71', traco: [] }, 'APP-RJ': { cor: '#1fb5f0', traco: [] },
+  'ACC-CW': { cor: '#e056e0', traco: [12, 6] }, 'ACC-BS': { cor: '#f5a623', traco: [14, 4, 2, 4] },
+};
+export const ALFA_REALCE = [0.10, 0.20];
 
 export const COSTA = (JSON.parse(coastRaw).features[0].geometry.coordinates as number[][]).map(([lon, lat]) => paraNM(PROJ_CRCEA_SE, lat, lon));
 
@@ -267,7 +284,9 @@ export class Tela2D {
     // volumes (tracejados: ilustrativos)
     c.lineWidth = 1.4;
     // cor do órgão; setores (ex.: "APP-SP S1", variante TMA-SP 2000) herdam a cor do órgão ("APP-SP")
-    const cor = (o: string) => t.volume[o] ?? t.volume[o.split(' ')[0]] ?? t.mapa;
+    const realce = !!this.op.realceSetores;
+    const cor = (o: string) => (realce ? VISUAL_SETORES[o.split(' ')[0]]?.cor : undefined) ?? t.volume[o] ?? t.volume[o.split(' ')[0]] ?? t.mapa;
+    const nPorOrgao: Record<string, number> = {};
     const rotulos: { x: number; y: number }[] = [];
     const acc: { v: (typeof VOLUMES)[number]; ax: number[]; ay: number[] }[] = [];
     const vis = this.op.orgaosMapa === undefined ? ORGAOS_MAPA : this.op.orgaosMapa;
@@ -280,6 +299,15 @@ export class Tela2D {
       const foco = !!this.op.setoresFoco?.includes(v.props.orgao);
       c.globalAlpha = fora ? 0.3 : 1; c.lineWidth = foco ? 3.2 : 1.4;
       c.strokeStyle = cor(v.props.orgao); c.setLineDash(v.props.ilustrativo ? [6, 5] : []);
+      if (realce) {   // visualização: traço do órgão, linha mais grossa e preenchimento translúcido
+        const org = v.props.orgao.split(' ')[0], k = nPorOrgao[org] = (nPorOrgao[org] ?? -1) + 1;
+        c.setLineDash(VISUAL_SETORES[org]?.traco ?? []); c.lineWidth = foco ? 3.6 : 2;
+        for (const anel of v.aneis) {
+          c.beginPath(); anel.forEach((p, i) => (i ? c.lineTo(this.sx(p.x, p.y), this.sy(p.x, p.y)) : c.moveTo(this.sx(p.x, p.y), this.sy(p.x, p.y))));
+          c.closePath(); c.fillStyle = cor(v.props.orgao); c.globalAlpha = (fora ? 0.3 : 1) * ALFA_REALCE[k % 2]; c.fill();
+        }
+        c.globalAlpha = fora ? 0.3 : 1;
+      }
       if (foco) for (const anel of v.aneis) {   // submapa: preenchimento leve do setor em destaque
         c.beginPath(); anel.forEach((p, i) => (i ? c.lineTo(this.sx(p.x, p.y), this.sy(p.x, p.y)) : c.moveTo(this.sx(p.x, p.y), this.sy(p.x, p.y))));
         c.closePath(); c.fillStyle = cor(v.props.orgao); c.globalAlpha = 0.12; c.fill(); c.globalAlpha = 1;
@@ -313,6 +341,17 @@ export class Tela2D {
     }
     c.textAlign = 'start';
     c.setLineDash([]);
+    if (realce) {   // legenda do modo de visualização (canto inferior esquerdo)
+      const orgs = Object.keys(VISUAL_SETORES).filter(o => !vis || vis.includes(o));
+      const x0 = 12, h = 18, y0 = this.H - 24 - h * (orgs.length + 1);
+      c.globalAlpha = 0.85; c.fillStyle = t.fundo; c.fillRect(x0 - 6, y0 - 16, 300, h * (orgs.length + 1) + 10); c.globalAlpha = 1;
+      c.font = '12px system-ui,sans-serif';
+      orgs.forEach((o, i) => {
+        const y = y0 + i * h; c.strokeStyle = c.fillStyle = VISUAL_SETORES[o].cor; c.lineWidth = 2.5; c.setLineDash(VISUAL_SETORES[o].traco);
+        c.beginPath(); c.moveTo(x0, y - 4); c.lineTo(x0 + 40, y - 4); c.stroke(); c.setLineDash([]); c.fillText(o, x0 + 48, y);
+      });
+      c.fillStyle = t.rotulo; c.fillText('mais escuro = volumes sobrepostos', x0, y0 + orgs.length * h);
+    }
     // pistas e eixo estendido das pistas em uso (marcas a cada 5 NM até 15 NM)
     c.font = '11px system-ui,sans-serif';
     for (const a of AERODROMOS) {

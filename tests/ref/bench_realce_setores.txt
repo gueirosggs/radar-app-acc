@@ -1,0 +1,6 @@
+Realce dos setores (visualização temporária, 11/12/2026) — tela 2D, AIP vigente, 1600×1000, 40 aeronaves, Chromium headless.
+Medida: desenhar() com o fundo invalidado a cada quadro (pior caso; normalmente o fundo fica em cache), 60 quadros.
+Antes (sem o modo):     mediana 6,00 ms · p95 14,40 ms
+Depois, desligado:      mediana 5,70 ms · p95 13,20 ms   → igual
+Depois, ligado:         ligado    {"med":"11.80","p95":"22.00"}  (redesenho do fundo só quando ele muda)
+Erros de página: 0. Navegador F1c 33/33. Testes unitários: 270.

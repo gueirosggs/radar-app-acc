@@ -76,6 +76,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
     <div class="lin"><label for="pms" title="AIC N 50/2024, item 5: chegadas de SBGR sequenciadas no setor T6 por pernas de sequenciamento e merge point (geometria ilustrativa)">Point Merge SBGR</label><input type="checkbox" id="pms"></div>
     <div class="lin"><label for="curva">Curva</label><select id="curva"><option value="desempenho">desempenho (25° de inclinação)</option><option value="padrao">razão padrão (ATM002: 3°/s até 14.000 ft)</option></select></div>
     <div class="lin"><label for="norteM">Norte</label><label class="chk" title="Gira a imagem pela declinação (22°W na área) para o norte magnético ficar no alto, como as proas e rumos falados. Desmarcado: norte verdadeiro no alto."><input type="checkbox" id="norteM"> magnético no alto (gira 22°)</label></div>
+    <div class="lin"><label for="realce">Setores</label><label class="chk" title="Visualização temporária: cor e traço por órgão (APP-SP, APP-RJ, ACC-CW, ACC-BS) e preenchimento translúcido; onde há sobreposição o tom escurece"><input type="checkbox" id="realce"> cores e preenchimento (ver sobreposições)</label></div>
     <div class="lin"><label for="ext">Etiqueta</label><label class="chk"><input type="checkbox" id="ext"> estendida (CFL, ↑↓, tipo/esteira)</label></div>
     <div class="lin soma" id="rotulos" role="group" aria-label="Rótulos do mapa"><span>Rótulos</span>${(Object.keys(ROTULOS_NOMES) as (keyof Rotulos)[]).map(k => `<label class="chk"><input type="checkbox" data-rot="${k}"> ${ROTULOS_NOMES[k]}</label>`).join('')}
       <button id="rotEss" type="button" aria-pressed="false" title="Oculta todos os textos do mapa de fundo. Alvos, etiquetas, contornos, pistas, norte e aviso continuam">Só essencial</button></div>
@@ -311,6 +312,7 @@ export function montarPainel(raiz: HTMLElement, obterSim: () => Simulacao, tela:
   sel('centro').addEventListener('change', () => { tela.op.centroAneis = sel('centro').value; tela.centrarEm(sel('centro').value); });
   $<HTMLInputElement>('norteM').checked = !!tela.op.norteMagnetico;
   $<HTMLInputElement>('norteM').addEventListener('change', e => { tela.op.norteMagnetico = (e.target as HTMLInputElement).checked; tela.invalidarFundo(); });
+  $<HTMLInputElement>('realce').addEventListener('change', e => { tela.op.realceSetores = (e.target as HTMLInputElement).checked; tela.invalidarFundo(); });
   $<HTMLInputElement>('ext').addEventListener('change', e => { tela.op.estendida = (e.target as HTMLInputElement).checked; });
   // rótulos do mapa (declutter): a escolha fica salva no navegador
   tela.op.rotulos = lerRotulos(globalThis.localStorage ?? null);
