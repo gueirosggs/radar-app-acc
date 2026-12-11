@@ -6,7 +6,8 @@ Código: `core/demanda.ts` (leitura e perfil), `ui/demanda_ui.ts` (seção do pa
 ## Regra
 Decisão do idealizador (08/12/2026): o arquivo entra só como **densidade e mistura** — voos por hora em cada
 aeródromo, ponte aérea e tipos. Nenhum indicativo, empresa ou número de voo sai do importador; o cenário
-continua com indicativos fictícios (`SIM`, `TRN`, `EXR`, `CRX`).
+continua com indicativos fictícios (`SIM`, `TRN`, `EXR`, `CRX`). Desde 11/12/2026 há outro caminho, com
+indicativos reais e voo a voo: a grade SIROS (`docs/grade_siros.md`).
 
 ## Fontes
 | Arquivo | O que é | Onde |

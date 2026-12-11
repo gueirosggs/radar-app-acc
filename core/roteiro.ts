@@ -29,10 +29,12 @@ type Pedido = { pedido?: { aposS: number; motivo: string } & (
   | { tipo: 'descida' }) };
 import type { Ponto } from './cenario';
 
-export type ItemRoteiro = Pedido & (
+/** `ind`: indicativo fixo (grade SIROS, `core/grade.ts`); sem ele, o motor sorteia um fictício. */
+export type ItemRoteiro = Pedido & { ind?: string } & (
   | { k: 'reta'; por: Ponto; rumoM: number; emS: number; nivelFt: number; nivelEmPFt?: number; nivelFinalFt?: number; depoisNm?: number; entraS?: number; tipo?: string }
   | { k: 'chegada'; aero: string; portao: number; entraS?: number; tipo?: string }
-  | { k: 'partida'; aero: string; saida: number; entraS?: number; tipo?: string });
+  | { k: 'partida'; aero: string; saida: number; entraS?: number; tipo?: string }
+  | { k: 'ponte'; deSP: boolean; entraS?: number; tipo?: string });
 
 export interface Roteiro {
   id: string;
@@ -54,6 +56,8 @@ export interface Roteiro {
    */
   conflitos?: [number, number][];
   itens: ItemRoteiro[];
+  /** Grade de voos (`core/grade.ts`): hora UTC (min desde 00:00) que corresponde a T+0 — relógio do exercício. */
+  inicioUtcMin?: number;
 }
 
 /** Pontos de cruzamento (NM no plano do CRCEA-SE). Ilustrativos: escolhidos dentro do setor indicado. */

@@ -2,6 +2,7 @@
  * Perfil de demanda a partir dos dados públicos da ANAC (VRA — voos realizados; SIROS/HOTRAN — voos
  * registrados). Decisão do idealizador (08/12/2026, docs/trafego_real_exercicios_pseudopiloto.md §1.4):
  * o arquivo entra só como DENSIDADE e MISTURA. Nenhum indicativo, empresa ou número de voo sai daqui.
+ * (Desde 11/12/2026 a grade com indicativos reais é outro caminho: `core/grade.ts`; este perfil agregado segue igual.)
  *
  * Layout: os nomes exatos das colunas NÃO foram conferidos nesta sessão (portal da ANAC com desafio
  * anti-robô; SIROS fora da rede do ambiente). Por isso as colunas são achadas por apelidos (sem acento,

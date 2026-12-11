@@ -21,6 +21,8 @@ import { carregarOpenAP } from './core/desempenho';
 import { MestrePiloto, montarEstacao, montarSecaoPiloto, transporteEstacao } from './ui/estacao_piloto';
 import { obterSala } from './ui/sala';
 import { montarSecaoDemanda } from './ui/demanda_ui';
+import { montarSecaoGrade } from './ui/grade_ui';
+import { hhmm, utcParaLocal } from './core/grade';
 import { montarSecaoFicha } from './ui/ficha_painel';
 import { montarSecaoRoteiro } from './ui/roteiro_ui';
 import { montarMenuContexto } from './ui/menu_contexto';
@@ -31,6 +33,14 @@ import { montarSecaoSupervisor } from './ui/supervisor_ui';
 import { ESPACO_ATIVO, setoresDoConsole } from './core/cenario';
 import { AlarmeSonoro, type ParAlerta } from './core/alarme_sonoro';
 import { tocar } from './ui/som';
+
+/** Relógio do exercício com grade SIROS: hora UTC e local correspondentes a T+ (core/grade.ts). */
+function relogio(s: { tS: number; cfg: { roteiro: { inicioUtcMin?: number } | null } }) {
+  const i = s.cfg.roteiro?.inicioUtcMin;
+  if (i == null) return '';
+  const m = i + Math.floor(s.tS / 60);
+  return `${hhmm(m)}Z (${hhmm(utcParaLocal(m))}L) · `;
+}
 
 function iniciarPseudopiloto() {
   document.title = 'Pseudopiloto — Radar APP e ACC';
@@ -79,6 +89,7 @@ async function iniciarControlador() {
   void obterSala().then(s => { if (s) mestre.ligarSala(s); });
   montarSecaoPiloto(document.querySelector('#painel')!, mestre);
   montarSecaoDemanda(document.querySelector('#painel')!, d => novo({ demanda: d, roteiro: null }));
+  montarSecaoGrade(document.querySelector('#painel')!, r => novo({ roteiro: r, demanda: null }));
   // gancho para testes automatizados no navegador (Playwright): tela e simulação em uso
   Object.assign(window, { __radar: { tela, obterSim: () => sim } });
   montarMenuContexto(tela, () => sim, () => { painel.atualizar(true); painel.redesenharSel(); });
@@ -135,7 +146,7 @@ async function iniciarControlador() {
     if (t - ultPainel > 500) {
       ultPainel = t; painel.atualizar();
       const h = Math.floor(sim.tS / 3600), m = Math.floor(sim.tS / 60) % 60, s = sim.tS % 60;
-      painel.mostrarMetricas(`T+${[h, m, s].map(v => String(v).padStart(2, '0')).join(':')} · ${sim.trafegos.length} anv · ${M.fps} fps · desenho p95 ${pct(M.desenhoMs, 0.95).toFixed(1).replace('.', ',')} ms · passo do motor p95 ${pct(M.passoMs, 0.95).toFixed(1).replace('.', ',')} ms (indicativo)`);
+      painel.mostrarMetricas(`${relogio(sim)}T+${[h, m, s].map(v => String(v).padStart(2, '0')).join(':')} · ${sim.trafegos.length} anv · ${M.fps} fps · desenho p95 ${pct(M.desenhoMs, 0.95).toFixed(1).replace('.', ',')} ms · passo do motor p95 ${pct(M.passoMs, 0.95).toFixed(1).replace('.', ',')} ms (indicativo)`);
     }
     requestAnimationFrame(quadro);
   }
@@ -197,7 +208,7 @@ async function iniciarSetor() {
     if (t - ultPainel > 500) {
       ultPainel = t; painel.atualizar();
       const h = Math.floor(sim.tS / 3600), m = Math.floor(sim.tS / 60) % 60, s = sim.tS % 60;
-      painel.mostrarMetricas(`T+${[h, m, s].map(v => String(v).padStart(2, '0')).join(':')} · ${sim.trafegos.length} anv · tela de setor ${sim.cfg.operador ?? '(sem posição)'}`);
+      painel.mostrarMetricas(`${relogio(sim)}T+${[h, m, s].map(v => String(v).padStart(2, '0')).join(':')} · ${sim.trafegos.length} anv · tela de setor ${sim.cfg.operador ?? '(sem posição)'}`);
     }
     requestAnimationFrame(quadro);
   }

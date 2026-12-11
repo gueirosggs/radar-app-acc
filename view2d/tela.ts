@@ -402,8 +402,9 @@ export class Tela2D {
     // aviso permanente (prompt principal: polígonos ilustrativos marcados na interface)
     c.fillStyle = t.esmaecido; c.font = '12px system-ui,sans-serif';   // legível (≥ 3:1), não cor de mapa
     // aviso honesto conforme a setorização: AIP vigente (setores publicados) ou desenho ilustrativo
-    c.fillText(ESPACO_ATIVO.id === 'aip-vigente' ? 'SETORES AIP ENR 2.1 (A 23-2026, CONFERIR VIGENTE) · COSTA ILUSTRATIVA · TRÁFEGO FICTÍCIO · NÃO USAR PARA OPERAÇÃO'
-      : 'ESPAÇO AÉREO E COSTA ILUSTRATIVOS · TRÁFEGO FICTÍCIO · NÃO USAR PARA OPERAÇÃO', 12, this.H - 12);
+    const trf = this.sim.cfg.roteiro?.fo === 'GRADE' ? 'TRÁFEGO DA GRADE SIROS/ANAC, ROTAS ILUSTRATIVAS' : 'TRÁFEGO FICTÍCIO';
+    c.fillText(ESPACO_ATIVO.id === 'aip-vigente' ? `SETORES AIP ENR 2.1 (A 23-2026, CONFERIR VIGENTE) · COSTA ILUSTRATIVA · ${trf} · NÃO USAR PARA OPERAÇÃO`
+      : `ESPAÇO AÉREO E COSTA ILUSTRATIVOS · ${trf} · NÃO USAR PARA OPERAÇÃO`, 12, this.H - 12);
     this.fundoSujo = false;
   }
 

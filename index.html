@@ -24,6 +24,10 @@ header p{margin:0;color:var(--mut);font-size:12.5px}
 #painel{overflow-y:auto;background:var(--pn);border-left:1px solid var(--ln);padding:6px 12px 24px}
 .grp{border-bottom:1px solid var(--ln);padding:10px 0}
 .grp h2{font-size:13px;margin:0 0 6px;font-weight:650}
+.grade-tab{max-height:220px;overflow:auto;margin-top:6px}
+.ls-tab{border-collapse:collapse;font-size:11px;width:100%}
+.ls-tab th,.ls-tab td{padding:1px 4px;text-align:left;border-bottom:1px solid var(--ln);white-space:nowrap}
+.ls-tab th{position:sticky;top:0;background:var(--pn)}
 .grp h2 small{color:var(--mut);font-weight:400}
 .lin{display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px;align-items:center;margin:5px 0}
 .lin.soma{display:flex;flex-wrap:wrap;gap:4px 10px}.lin.soma .chk{white-space:nowrap}
@@ -125,7 +129,7 @@ table#efetivo th:first-child,table#efetivo td:first-child{width:34%}
 <div class="app">
   <header>
     <h1>Radar APP e ACC — CRCEA-SE · tela 2D</h1>
-    <p>Setores da AIP vigente (ENR 2.1) ou ilustrativos, conforme a setorização; costa ilustrativa; tráfego fictício. Não usar para operação.</p>
+    <p>Setores da AIP vigente (ENR 2.1) ou ilustrativos, conforme a setorização; costa ilustrativa; tráfego fictício ou da grade SIROS/ANAC (rotas ilustrativas). Não usar para operação.</p>
   </header>
   <div class="escopo"><canvas id="radar" aria-label="Tela radar 2D"></canvas></div>
   <aside id="painel" aria-label="Painel de controle"></aside>

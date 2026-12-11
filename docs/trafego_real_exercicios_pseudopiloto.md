@@ -38,8 +38,12 @@ indicado como "já existe". Valores marcados "de projeto" precisam de validaçã
   A AIP é pública, mas a regra da Fase 1 é polígono e rota ilustrativos. Fica para a fase com dados reais.
 - **Cenário por lista** (`cenario.json`) no lugar do gerador aleatório.
 
-### 1.4 Decisões (idealizador, 08/12/2026)
-1. **Indicativos fictícios.** A HOTRAN/SIROS entra só como **densidade e mistura** (voos por hora, origem e
+### 1.4 Decisões (idealizador, 08/12/2026; item 1 substituído em 11/12/2026)
+> **11/12/2026 — substitui o item 1:** grade SIROS com **indicativos reais**, carregada por dia e hora local/UTC
+> como no simulador de torre ("o objetivo é tornar o simulador 100% próximo do real"). Implementado em
+> `core/grade.ts` (ver `docs/grade_siros.md`). O gerador sintético (indicativos fictícios) continua disponível.
+
+1. ~~**Indicativos fictícios.**~~ A HOTRAN/SIROS entra só como **densidade e mistura** (voos por hora, origem e
    destino, tipos). Nenhum indicativo real no cenário.
 2. **Pico de referência:** segunda-feira, 10–12 UTC.
 3. **STAR/SID reais da AIP a partir da Fase 2.** Na Fase 1, rotas e fixos ilustrativos (nomes sintéticos,

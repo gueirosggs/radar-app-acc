@@ -37,7 +37,7 @@ import frequenciasJson from '../data/frequencias_ilustrativas.json';
 import frequenciasAip from '../data/frequencias_aip.json';
 import { distancia, norm360, rad, rumo, paraMagnetico, paraVerdadeiro, DECLINACAO_W_PADRAO } from './geo';
 import { PROJ_CRCEA_SE, paraNM } from './projection';
-import { type PerfilDemanda, simultaneas } from './demanda';
+import { type PerfilDemanda, simultaneas, TIPOS_CONHECIDOS } from './demanda';
 import type { ItemRoteiro, Roteiro } from './roteiro';
 import { type Aeronave, type CategoriaEsteira, novaAeronave, passo, instruirProa, instruirNivel } from './sim';
 import { STCA_ROTA, STCA_TMA, esteira, stca, type AlertaEsteira, type AlertaSTCA } from './alerts';
@@ -310,6 +310,12 @@ const TIPOS: { tipo: string; est: CategoriaEsteira; p: number }[] = [
   { tipo: 'AT76', est: 'M', p: 8 }, { tipo: 'A321', est: 'M', p: 10 }, { tipo: 'B763', est: 'H', p: 5 },
   { tipo: 'B77W', est: 'H', p: 4 }, { tipo: 'A332', est: 'H', p: 2 }, { tipo: 'C208', est: 'L', p: 1 },
 ];
+/**
+ * Tipo vindo da grade SIROS (`core/grade.ts`) fora da mistura: esteira pela tabela de tipos conhecidos
+ * (`core/demanda.ts`, ICAO Doc 8643 — conferir edição vigente); desconhecido → M. O desempenho vem do OpenAP
+ * (ou do A320, marcado "estimado", se o tipo não tiver dados).
+ */
+const tipoDaGrade = (tipo: string): { tipo: string; est: CategoriaEsteira } => ({ tipo, est: TIPOS_CONHECIDOS[tipo]?.est ?? 'M' });
 /** Prefixos escolhidos para serem fictícios (não conferidos contra o ICAO Doc 8585). */
 const PREFIXOS = ['SIM', 'TRN', 'EXR', 'CRX'];
 
@@ -446,7 +452,7 @@ export class Simulacao {
     this.acomp = this.cfg.roteiro ? { aeronaves: new Map(), menorSep: null, pousos: [], pedidos: [] } : null;
     if (this.cfg.roteiro) {
       const r = this.cfg.roteiro;
-      this.log.add(0, 'sistema', `Cenário pronto ${r.id} (${r.fo}, passo ${r.passo}): ${r.nome} — ${r.itens.length} aeronaves fictícias, seed ${this.cfg.seed}, console sugerido ${r.console ?? 'nenhum (observação)'}`,
+      this.log.add(0, 'sistema', `${r.fo === 'GRADE' ? 'Grade de voos' : 'Cenário pronto'} ${r.id} (${r.fo}, passo ${r.passo}): ${r.nome} — ${r.itens.length} aeronaves ${r.fo === 'GRADE' ? 'da grade SIROS/ANAC (indicativos reais)' : 'fictícias'}, seed ${this.cfg.seed}, console sugerido ${r.console ?? 'nenhum (observação)'}`,
         { roteiro: r.id, fo: r.fo });
       this.agenda = r.itens.map((it, k) => ({ it, k })).sort((p, q) => (p.it.entraS ?? 0) - (q.it.entraS ?? 0));
       this.entrarAgendados(); this.atualizarDonos(false);
@@ -578,14 +584,14 @@ export class Simulacao {
     return { fluxo: 'sobrevoo', rota: [{ ...e, altFt: fl }, { ...s, altFt: fl }], i: 1, dono: null, volume: null, manual: false };
   }
 
-  private criar(base: Base, tipoFixo?: string): Trafego {
-    const t = (tipoFixo && TIPOS.find(x => x.tipo === tipoFixo)) || this.tipo(), perf = this.modelo.perfil(t.tipo);
+  private criar(base: Base, tipoFixo?: string, ind?: string): Trafego {
+    const t = (tipoFixo && (TIPOS.find(x => x.tipo === tipoFixo) ?? tipoDaGrade(tipoFixo))) || this.tipo(), perf = this.modelo.perfil(t.tipo);
     // nível acima do teto do tipo → maior nível do mesmo sentido que cabe (ex.: turboélice em sobrevoo)
     const rota = base.rota.map(f => ({ ...f, altFt: nivelNoTeto(f.altFt, perf.tetoFt) }));
     const p0 = rota[0], p1 = rota[Math.min(1, rota.length - 1)], proa = rumo(p0.x, p0.y, p1.x, p1.y);
     const gs = tasProgramadaKt(perf, 'cruzeiro', p0.altFt, p0.kt) + componenteCauda(this.cfg.vento, proa);
     const a = novaAeronave({
-      id: this.indicativo(), x: p0.x, y: p0.y, altFt: p0.altFt, gsKt: gs, proa,
+      id: ind ?? this.indicativo(), x: p0.x, y: p0.y, altFt: p0.altFt, gsKt: gs, proa,
       tipo: t.tipo, esteira: t.est, destino: base.destino, pista: base.pista,
     });
     const dono = this.dono(a.x, a.y, a.altFt)?.orgao ?? EXTERNO;
@@ -614,8 +620,9 @@ export class Simulacao {
       const { it, k: item } = this.agenda.shift()!;
       const base = it.k === 'chegada' ? this.novaChegada(it.aero, it.portao)
         : it.k === 'partida' ? this.novaPartida(it.aero, it.saida)
+        : it.k === 'ponte' ? this.novaPonte(it.deSP)
         : this.novaReta(it, this.modelo.perfil(it.tipo ?? 'A320'));
-      const tr = this.criar(base, it.tipo);
+      const tr = this.criar(base, it.tipo, it.ind);
       this.trafegos.push(tr);
       let plan = 0, p: Ponto = tr.a;
       for (let k = tr.i; k < tr.rota.length; k++) { plan += distancia(p.x, p.y, tr.rota[k].x, tr.rota[k].y); p = tr.rota[k]; }

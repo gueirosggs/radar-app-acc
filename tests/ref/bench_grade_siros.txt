@@ -1,0 +1,27 @@
+# Bench da grade SIROS (11/12/2026) — npx vite-node tests/bench_grade.ts
+Ambiente: contêiner da sessão (Node, sem navegador). Motor puro, sem desenho. Seg 14/12/2026, seed 1, sem controle humano.
+
+## ANTES — gerador sintético padrão (n=60), 90 min
+ANTES (gerador padrão n=60, 90 min): passo1s mediana 0.31, p95 0.69, máx 3.17; simultâneas 60
+
+## Grade sem espaçamento na entrada (ESPACAMENTO_MIN = 0)
+  pares STCA com perda de separação (sem controle humano): 66
+janela 10h UTC 60 min: itens 119 (ARR 47, DEP 60, PTE 4, SOB 8); simultâneas máx 45
+  portão→pouso (min): n 47, mediana 16.9, p10 14.4, p90 21.1; por aeródromo: SBGL 14.9, SBKP 16.3, SBSP 16.2, SBGR 19.4, SBRJ 14.2
+  passo1s (ms): mediana 0.27, p95 0.61, máx 2.44
+  pares STCA com perda de separação (sem controle humano): 108
+janela 10h UTC 90 min: itens 197 (ARR 67, DEP 98, PTE 10, SOB 22); simultâneas máx 66
+  portão→pouso (min): n 67, mediana 16.9, p10 14.3, p90 20.6; por aeródromo: SBGL 14.9, SBKP 16.3, SBSP 16.0, SBGR 19.1, SBRJ 14.9
+  passo1s (ms): mediana 0.30, p95 0.72, máx 2.18
+
+## DEPOIS — grade com espaçamento de 2 min (padrão)
+janela 10h UTC 60 min: itens 113 (ARR 47, DEP 54, PTE 4, SOB 8); simultâneas máx 44
+  pares STCA com perda de separação (sem controle humano): 22
+  portão→pouso (min): n 47, mediana 16.9, p10 14.4, p90 20.1; por aeródromo: SBGL 14.9, SBKP 16.3, SBSP 16.2, SBGR 18.5, SBRJ 14.2
+  passo1s (ms): mediana 0.29, p95 0.68, máx 2.00
+janela 10h UTC 90 min: itens 190 (ARR 67, DEP 91, PTE 10, SOB 22); simultâneas máx 62
+  pares STCA com perda de separação (sem controle humano): 38
+  portão→pouso (min): n 67, mediana 16.9, p10 14.3, p90 19.4; por aeródromo: SBGL 14.9, SBKP 16.3, SBSP 16.0, SBGR 17.6, SBRJ 14.9
+  passo1s (ms): mediana 0.32, p95 0.89, máx 4.13
+
+## Navegador (vite preview, Chromium): e2e_grade 8/8 — prévia, 07:00 local = 10:00 UTC, troca de fuso, tabela, carga do roteiro, indicativos reais, relógio Z/L, 0 erro de página.

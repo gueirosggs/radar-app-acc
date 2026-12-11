@@ -65,6 +65,7 @@ npm run bench:core -- 150     # tick do núcleo
 - Partidas por SID ilustrativa (fixos `D`/`S`, níveis pela regra semicircular): `docs/plano_de_voo.md` §1.1.
 - Declinação magnética 22° W: proas instruídas e exibidas em graus magnéticos (`docs/plano_de_voo.md`).
 - Demanda pelo VRA/SIROS da ANAC (densidade e mistura, indicativos fictícios): `docs/demanda.md`.
+- Grade de voos programados SIROS/ANAC por dia e hora local/UTC, com indicativos reais: `docs/grade_siros.md`.
 - Proposta: tráfego a partir da HOTRAN/SIROS, exercícios básicos e comandos do pseudopiloto: `docs/trafego_real_exercicios_pseudopiloto.md` (decisões na seção 1.4).
 - Estudo de tela para sala iluminada, handoff, plano de voo, desempenho (BADA/OpenAP) e lado piloto: `docs/estudo_ihm_desempenho_pseudopiloto.md` (decisões pendentes na seção 5).
 - Pendente: F2 (3D), núcleo de dados do anexo, A1–A4.
