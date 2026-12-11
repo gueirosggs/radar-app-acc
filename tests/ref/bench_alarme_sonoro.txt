@@ -1,0 +1,4 @@
+Alarme sonoro (11/12/2026) — Chromium headless, 1400×900, n=150, seed 7, 25 s; antes = dist anterior, depois = com o alarme.
+Mediana por quadro: motor 0,0 → 0,1 ms (resolução do relógio 0,1 ms) · desenho 1,2 → 1,3 ms → custo desprezível.
+Depois: 54 osciladores criados em 25 s (sons tocados; AudioContext espionado), 4 alertas STCA no fim, "2 vermelho(s) ativo(s)". Erros de página: 0.
+Unitário: tests/alarme_sonoro.test.ts (amarelo uma vez; vermelho ao surgir e a cada 3 s; reconhecer silencia; volta → toca). Total 271 testes.

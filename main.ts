@@ -28,7 +28,9 @@ import { MestreEspelho, ReplicaEspelho, canalNavegador, type CanalEspelho } from
 import { canalRede, urlRedeMesmaOrigem } from './core/espelho_rede';
 import { montarSecaoTelas } from './ui/telas_setor';
 import { montarSecaoSupervisor } from './ui/supervisor_ui';
-import { ESPACO_ATIVO } from './core/cenario';
+import { ESPACO_ATIVO, setoresDoConsole } from './core/cenario';
+import { AlarmeSonoro, type ParAlerta } from './core/alarme_sonoro';
+import { tocar } from './ui/som';
 
 function iniciarPseudopiloto() {
   document.title = 'Pseudopiloto — Radar APP e ACC';
@@ -91,6 +93,25 @@ async function iniciarControlador() {
   }, () => sim);
   montarSecaoFicha(document.querySelector('#painel')!, () => sim);
   const telas = montarSecaoTelas(document.querySelector('#painel')!, espelho);
+  // alarme sonoro dos alertas de conflito (amarelo brando, vermelho insistente): só os pares com aeronave do console
+  const alarme = new AlarmeSonoro();
+  const boxAl = document.createElement('section'); boxAl.className = 'grp';
+  boxAl.innerHTML = `<h2>Alarme sonoro</h2><div class="lin"><label class="chk" title="Amarelo: conflito previsto ou esteira (aviso curto). Vermelho: perda de separação (repete a cada 3 s até reconhecer). Clique na página uma vez para o navegador liberar o som."><input type="checkbox" id="somLig" checked> ligado</label>
+    <button id="somRec" type="button" title="Silencia os alertas vermelhos ativos; o alerta visual continua">Reconhecer</button> <span id="somEst" aria-live="polite"></span></div>`;
+  document.querySelector('#painel')!.prepend(boxAl);
+  boxAl.querySelector('#somRec')!.addEventListener('click', () => alarme.reconhecer());
+  const avaliarSom = () => {
+    const meus = new Set(setoresDoConsole(sim.cfg.operador));
+    const dono = new Map(sim.trafegos.map(x => [x.a.id, x.dono]));
+    const doConsole = (...ids: string[]) => !meus.size || ids.some(i => meus.has(dono.get(i) ?? ''));
+    const pares: ParAlerta[] = [
+      ...sim.alertasSTCA.filter(x => doConsole(x.a, x.b)).map(x => ({ chave: [x.a, x.b].sort().join('-'), nivel: x.nivel })),
+      ...sim.alertasEsteira.filter(x => doConsole(x.lider, x.seguidor)).map(x => ({ chave: `est:${x.lider}-${x.seguidor}`, nivel: 'esteira' as const })),
+    ];
+    const n = alarme.avaliar(pares, sim.tS);
+    if (n && (boxAl.querySelector('#somLig') as HTMLInputElement).checked) tocar(n);
+    boxAl.querySelector('#somEst')!.textContent = alarme.vermelhosAtivos ? `${alarme.vermelhosAtivos} vermelho(s) ativo(s)` : '';
+  };
   const nSel = document.querySelector<HTMLSelectElement>('#nAnv'); if (nSel && q.get('n')) nSel.value = q.get('n')!;
 
   // métricas: fps (1 s móvel), tempo de motor e de desenho por quadro
@@ -104,7 +125,7 @@ async function iniciarControlador() {
     M.quadros.push(t); while (M.quadros.length && t - M.quadros[0] > 1000) M.quadros.shift();
     M.fps = M.quadros.length;
     const t0 = performance.now();
-    if (!ctl.pausado) { acum += dt * ctl.velocidade; let k = 0; while (acum >= 1 && k++ < 16) { const p0 = performance.now(); sim.passo1s(); M.passoMs.push(performance.now() - p0); if (M.passoMs.length > 600) M.passoMs.shift(); acum -= 1; } }
+    if (!ctl.pausado) { acum += dt * ctl.velocidade; let k = 0; while (acum >= 1 && k++ < 16) { const p0 = performance.now(); sim.passo1s(); M.passoMs.push(performance.now() - p0); if (M.passoMs.length > 600) M.passoMs.shift(); acum -= 1; } avaliarSom(); }
     const t1 = performance.now();
     tela.desenhar();
     const t2 = performance.now();
