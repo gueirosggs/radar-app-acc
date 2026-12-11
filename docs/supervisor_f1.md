@@ -117,8 +117,10 @@ na edição vigente.
   instrui. A escala, o efetivo e as demais tarefas administrativas do chefe não estão no simulador.
 - F1c: a correspondência das posições T1 a T13 do MOP do APP-SP com os setores APP-SP 01 a 13 foi conferida pela
   frequência principal de cada posição (MOP, tabela de frequências) contra o AIP: T1 a T12 batem; na T13 a
-  frequência do MOP difere da publicada no AIP, mas os limites verticais coincidem. A posição visual e as posições
-  flexíveis do MOP não existem no simulador.
+  frequência do MOP difere da publicada no AIP, mas os limites verticais coincidem. T13 = APP-SP 13 confirmada pelo
+  idealizador (11/12/2026). O simulador mantém a frequência publicada (AIP ENR 2.1, AIRAC A 23-2026,
+  `data/frequencias_aip.json`; decisão de 09/12/2026). A posição visual e as posições flexíveis do MOP não existem
+  no simulador.
 - F1c: no APP-RJ a numeração das posições do MOP não é a dos setores do AIP; o setor em que o MOP não divide a
   coordenação não existe no simulador. Por isso o APP-RJ usa só a divisão funcional (Chegada e Saída), que vale
   para todos os consoles.
