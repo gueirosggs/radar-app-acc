@@ -78,7 +78,7 @@ export const equipado = (a: Aeronave) => a.esteira !== 'L';
  *    0,35 g só em RA de aumento de razão ou reversão (não modelados);
  *  - razão: 1.500 ft/min do RA de subida/descida (FAA, Introduction to TCAS II v7.1) — o motor muda a razão de uma
  *    vez, sem a aceleração de 0,25 g;
- *  - relato e papel do controle: Doc 4444 (16.ª ed., Emenda 8) 15.7.3.2 (não modificar a trajetória até "Clear of
+ *  - relato e papel do controle: Doc 4444 (16.ª ed., Emenda 14) 15.7.3.2 (não modificar a trajetória até "Clear of
  *    Conflict"), 15.7.3.3 (deixa de responder pela separação das afetadas até acusar o retorno ou dar nova
  *    autorização acusada), 12.3.1.2 r)–y) (TCAS RA / ROGER / CLEAR OF CONFLICT… / UNABLE, TCAS RA); a nota do 15.7.3.3
  *    remete o relato do piloto ao Doc 8168, Vol. I, Parte III, Seção 3, Cap. 3, 3.2 c) 4); MCA 100-16 (art. 69: "TCAS RA"; art. 71: "impossibilitado, aviso
@@ -118,7 +118,7 @@ export function avisosAcas(lista: Aeronave[], altura: (a: Aeronave) => number, r
 // ---------------- ocorrências e revisualização ----------------
 export type Classificacao = 'risco crítico' | 'risco potencial' | 'sem perda de separação';
 /**
- * Correspondência com as categorias de AIRPROX da OACI (PANS-ATM, Doc 4444, 16.ª ed. com a Emenda 8, 16.3.2 e definições do cap. 1 — conferir edição vigente): A "risk of
+ * Correspondência com as categorias de AIRPROX da OACI (PANS-ATM, Doc 4444, 16.ª ed. com a Emenda 14, 16.3.2 e definições do cap. 1 — conferir edição vigente): A "risk of
  * collision", B "safety not assured", C "no risk of collision", D "risk not determined". A OACI NÃO fixa distâncias:
  * classifica pelo risco REAL (residual, depois da ação evasiva) na apuração. Os números 0,5 NM / 500 ft são do DECEA
  * (ICA 81-4/2026). Pela ICA, o indeterminado vira risco potencial; aqui o simulador sempre tem os dados, então D

@@ -38,7 +38,7 @@ Números normativos com fonte; conferir a edição vigente de cada documento.
 | nível retomado | "livre de conflito, FLxxx reassumido" | MCA 100-16 art. 72 |
 
 - O TCAS é de bordo: o controlador só sabe do RA pelo relato do piloto.
-- **Regras da OACI para o controlador** (Doc 4444, 16.ª ed. com a Emenda 8 — conferir edição vigente):
+- **Regras da OACI para o controlador** (Doc 4444, 16.ª ed. consolidada até a Emenda 14 — conferir edição vigente):
   - 15.7.3.1: o serviço prestado à aeronave com ACAS é igual ao das sem ACAS; separação, informação de tráfego e ação evasiva seguem os procedimentos normais, sem contar com o ACAS.
   - 15.7.3.2: depois do relato de RA, o controlador não tenta modificar a trajetória até o piloto informar "Clear of Conflict".
   - 15.7.3.3: com o relato, o controlador deixa de responder pela separação entre a aeronave e as afetadas pela manobra. Volta a responder quando acusa o relato de nível/autorização retomados, ou quando acusa o "retornando" e dá nova autorização que o piloto acusa.
@@ -73,12 +73,12 @@ O que não é medido automaticamente (cabe ao instrutor):
 ## 4. Fontes
 
 - FAA, *Introduction to TCAS II Version 7.1*, 2011, tabela 3.
-- OACI, PANS-ATM (Doc 4444), 16.ª edição (2016) com a Emenda 8 — PDF anexado pelo idealizador em 11/12/2026, lido no
+- OACI, PANS-ATM (Doc 4444), 16.ª edição (2016), consolidada até a **Emenda 14** (aplicável em 26/11/2026) — PDF anexado pelo idealizador em 11/12/2026, lido no
   original: definições (cap. 1: risk of collision, safety not assured, no risk of collision, risk not determined), 12.3.1.2
   r)–y), 15.7.2, 15.7.3, 16.3, Apêndice 4. O texto da OACI não fica no repositório (direitos reservados); só a citação.
-- **Vigência informada pelo idealizador (11/12/2026):** Doc 4444, 16.ª ed., **Emenda 14** (aplicável em 26/11/2026);
-  Doc 8168 Vol. I, 6.ª ed. (2018), **Emenda 12** (aplicável em 26/11/2026). O texto lido é o da Emenda 8 (Doc 4444)
-  e do Vol. II de 2006 (Doc 8168): os parágrafos citados aqui precisam ser conferidos nas emendas 9 a 14 e no Vol. I.
+- **Vigência (conferida em 11/12/2026):** o Doc 4444 com a Emenda 14 foi comparado palavra a palavra com o texto da Emenda 8.
+  Os parágrafos 12.3.1.2 r)–y), 15.7.2, 15.7.3 e 16.3 estão iguais; só mudou a diagramação. Doc 8168 Vol. I, 6.ª ed.
+  (2018), Emenda 12 (informada pelo idealizador): ainda não lido, pois os PDFs anexados são do Vol. II.
 - OACI, carta aos Estados AN 11/19-02/82 (30/08/2002): https://www.faa.gov/sites/faa.gov/files/2022-11/ICAO_AN1119-0282.pdf
 - Leitura de apoio:
   - https://skybrary.aero/articles/airprox
@@ -86,5 +86,5 @@ O que não é medido automaticamente (cabe ao instrutor):
 - UKAB (categoria E, só no Reino Unido):
   - https://www.airproxboard.org.uk/Learn-more/Contributory-factors-and-risk-ratings/
   - https://www.airproxboard.org.uk/media/44un34fv/ukab-guidelines-on-factors-and-risk-jun-2019.pdf
-- OACI, PANS-OPS (Doc 8168), Vol. I, Parte III, Seç. 3, Cap. 3 (citado pelo Doc 4444; texto não lido). O PDF anexado em 11/12/2026 é o Vol. II (construção de procedimentos, 5.ª ed., 2006), que não trata de ACAS.
+- OACI, PANS-OPS (Doc 8168), Vol. I, Parte III, Seç. 3, Cap. 3 (citado pelo Doc 4444; texto não lido). Os PDFs anexados em 11/12/2026 são do Vol. II (construção de procedimentos: 5.ª ed., 2006, e 7.ª ed., 2020, com as emendas 1 a 9), que não tratam de ACAS.
 - DECEA, ICA 81-4/2026 (art. 4º) e MCA 100-16/2025 (art. 69–72).
